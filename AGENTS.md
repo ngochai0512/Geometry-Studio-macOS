@@ -240,7 +240,8 @@ var typeCheck: Bool {
 ```
 
 - **Files and types:** `UpperCamelCase` types, one primary type per file where the file is named after it. A new subsystem gets its own file; `SketchModel` behavior belongs in the extension file matching its area. A type split across several files names them `Type_Concern.swift` with an underscore — never `Type+Concern.swift`, which is awkward in paths and in the project file. New folders follow the model–view–controller–service tree above; a view does not import a service, and a service does not mutate the model.
-- **Comments:** one line, one idea. Explain *why*, never restate *what*. When a value comes from a fixed default, cite the constant that defines it (`CanvasSettings.default`, `SketchMetrics.pixelsPerCentimetre`) instead of re-explaining the derivation. No process markers (`NEW`, ownerless `TODO`, conditional-free `FIXME`).
+- **Comments:** one line, one idea (max 2-3). Explain *why*, never restate *what*. When a value comes from a fixed default, cite the constant that defines it (`CanvasSettings.default`, `SketchMetrics.pixelsPerCentimetre`) instead of re-explaining the derivation. No process markers (`NEW`, ownerless `TODO`, conditional-free `FIXME`). 
+Comments should be concise, short and understandable in simple words while maintaining a good of amount of technical values. Each file header should contain a small piece of comment that covers what this file does. 
 - **Magic numbers:** name them in `SketchMetrics` or the relevant enum. A literal is acceptable only where the surrounding expression is the definition.
 - **Accessibility:** icon-only controls get labels; selection state is exposed; nothing clips at larger text sizes — prefer minimum sizes over fixed frames.
 - **UI text:** user-facing copy is product copy — don't "improve" wording unprompted; flag inaccuracies instead.
