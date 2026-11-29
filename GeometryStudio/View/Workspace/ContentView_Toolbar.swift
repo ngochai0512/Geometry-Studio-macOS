@@ -198,6 +198,7 @@ extension ContentView {
 
             Divider()
 
+            Toggle("Snap to Points", isOn: $model.settings.snapToPoints)
             Toggle("Snap to Grid", isOn: $model.settings.snap)
             Toggle("Smart Guides", isOn: $model.settings.smartGuides)
 

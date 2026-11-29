@@ -23,7 +23,8 @@ extension SketchModel {
     func ensurePoint(at p: Vec2, tolerance: Double, anchor: Vec2? = nil) -> UUID {
         let smart = smartSnappedPoint(p, tolerance: tolerance, anchor: anchor)
         let target = smart.point
-        if let existing = existingPoint(near: target, tolerance: tolerance) {
+        if settings.snapToPoints,
+           let existing = existingPoint(near: target, tolerance: tolerance) {
             smartGuides = smart.guides
             return existing
         }
@@ -50,7 +51,8 @@ extension SketchModel {
             smartGuides = smart.guides
             return object.id
         }
-        if let existing = existingPoint(near: target, tolerance: max(tolerance, 0.05)) {
+        if settings.snapToPoints,
+           let existing = existingPoint(near: target, tolerance: max(tolerance, 0.05)) {
             smartGuides = smart.guides
             return existing
         }

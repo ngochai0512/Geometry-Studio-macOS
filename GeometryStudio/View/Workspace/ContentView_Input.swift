@@ -232,6 +232,8 @@ extension ContentView {
                            symbol: "chart.xyaxis.line") { model.settings.axes.toggle() },
             PaletteCommand(title: "Toggle Grid Snapping", category: "View",
                            symbol: "grid.circle") { model.settings.snap.toggle() },
+            PaletteCommand(title: "Toggle Point Snapping", category: "View",
+                           symbol: "scope") { model.settings.snapToPoints.toggle() },
             PaletteCommand(title: "Toggle Inspector", category: "View",
                            symbol: "sidebar.right", shortcut: "⌥⌘I") { model.inspectorVisible.toggle() },
             PaletteCommand(title: "Undo", category: "Edit",

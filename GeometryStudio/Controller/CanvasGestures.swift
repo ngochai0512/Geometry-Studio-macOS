@@ -48,7 +48,6 @@ extension SketchCanvas {
                     holdReached = false
                     holdSelectionDone = false
                     pressStartedAt = Date()
-                    lastSnapWorld = nil
                     dragNeedsHold = false
 
                     if model.tool == .select {
@@ -291,9 +290,15 @@ extension SketchCanvas {
 
                 if model.tool != .pan,
                    [.point, .segment, .ray, .line, .circle, .polygon, .angle].contains(model.tool) {
-                    let preview = model.smartSnappedPoint(start, tolerance: tol)
+                    // Match the anchor the click will use, and stay quiet when
+                    // the hover already announced this same snap target.
+                    let preview = model.smartSnappedPoint(start, tolerance: tol,
+                                                          anchor: model.draftAnchor)
                     if preview.point.distance(to: start) > 1e-6 || !preview.guides.isEmpty {
-                        playSnapHaptic(preview.guides)
+                        if lastSnapWorld != preview.point {
+                            playSnapHaptic(preview.guides)
+                        }
+                        lastSnapWorld = preview.point
                     }
                 }
 
@@ -426,7 +431,7 @@ extension SketchCanvas {
         return nil
     }
 
-    private func playSnapHaptic(_ guides: [SmartGuide]) {
+    func playSnapHaptic(_ guides: [SmartGuide]) {
         if guides.contains(where: { $0.kind == .angle }) {
             Haptics.levelChange()
         } else {

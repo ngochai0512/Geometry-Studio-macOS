@@ -128,12 +128,40 @@ extension SketchModel {
                            excluding: Set<UUID> = [],
                            includeIntersections: Bool = true) -> (point: Vec2, guides: [SmartGuide]) {
         let tol = max(tolerance, 0.02)
-        guard settings.smartGuides else {
+        guard settings.snapToPoints || settings.smartGuides else {
             return (angleSnappedPoint(snapped(point), anchor: anchor), [])
         }
 
         var e = evaluator()
         let visible = objects.filter { $0.visible && !excluding.contains($0.id) }
+
+        // Point snapping is its own mode and wins over the grid: clicking a
+        // point reuses it even when grid snapping would round the click to a
+        // lattice node.
+        if settings.snapToPoints {
+            var best: (point: Vec2, distance: Double)?
+            for object in visible {
+                var mayBePoint = object.isPointLike
+                if case .transformed = object.kind {
+                    mayBePoint = true
+                }
+                guard mayBePoint, let p = e.evaluate(object.id).point else {
+                    continue
+                }
+                let distance = p.distance(to: point)
+                if distance <= tol, distance < (best?.distance ?? .greatestFiniteMagnitude) {
+                    best = (p, distance)
+                }
+            }
+            if let best {
+                return (best.point, [crosshair(at: best.point, kind: .point)])
+            }
+        }
+
+        guard settings.smartGuides else {
+            return (angleSnappedPoint(snapped(point), anchor: anchor), [])
+        }
+
         var geometry: [(point: Vec2, distance: Double, guides: [SmartGuide])] = []
 
         for object in visible {
@@ -141,7 +169,7 @@ extension SketchModel {
             if case .transformed = object.kind {
                 mayBePoint = true
             }
-            if mayBePoint, let p = e.evaluate(object.id).point {
+            if settings.snapToPoints, mayBePoint, let p = e.evaluate(object.id).point {
                 let d = p.distance(to: point)
                 if d <= tol {
                     geometry.append((p, d, [crosshair(at: p, kind: .point)]))
@@ -445,6 +473,7 @@ extension SketchModel {
         current.axesLabels = new.axesLabels
         current.axesLabelStyle = new.axesLabelStyle
         current.snap = new.snap
+        current.snapToPoints = new.snapToPoints
         current.showLabels = new.showLabels
         current.smartGuides = new.smartGuides
         current.angleSnap = new.angleSnap
