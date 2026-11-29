@@ -152,6 +152,17 @@ struct SketchCanvas: View {
                         model.hoverWorld = world
                     }
                     model.lastPointerWorld = world
+                    // A click-built draft previews its next endpoint from the
+                    // hover world, so that is where its snap is felt. Drag-built
+                    // drafts play the same haptic from the drag handler.
+                    if !model.draft.isEmpty, dragPreviewStart == nil {
+                        let preview = draftSnap(at: world, anchor: model.draftAnchor)
+                        if preview.point.distance(to: world) > 1e-6,
+                           lastSnapWorld != preview.point {
+                            lastSnapWorld = preview.point
+                            playSnapHaptic(preview.guides)
+                        }
+                    }
                     if dragStartScreen == nil {
                         let tolerance = 9 / model.settings.scale
                         let hit = model.hitTestLabel(world, tolerance: tolerance)
@@ -162,6 +173,7 @@ struct SketchCanvas: View {
                         updateCursor(for: hit)
                     }
                 case .ended:
+                    lastSnapWorld = nil
                     if model.isPointerOverCanvas {
                         model.isPointerOverCanvas = false
                     }

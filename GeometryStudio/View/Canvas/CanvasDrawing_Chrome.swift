@@ -279,6 +279,19 @@ extension SketchCanvas {
                        with: .color(accent.opacity(0.85)), lineWidth: 1.3)
     }
 
+    /// The snap a pending draft would use for a pointer at `world`. The drawn
+    /// preview and the hover haptic share this so they can never disagree.
+    func draftSnap(at world: Vec2, anchor: Vec2?) -> (point: Vec2, guides: [SmartGuide]) {
+        let exclusions: Set<UUID> = (model.tool == .polygon || model.tool == .angle)
+            ? []
+            : Set(model.draft)
+        return model.smartSnappedPoint(world,
+                                       tolerance: 9 / model.settings.scale,
+                                       anchor: anchor,
+                                       excluding: exclusions,
+                                       includeIntersections: false)
+    }
+
     func drawDraft(context: inout GraphicsContext, size: CGSize) {
         var evaluator = model.evaluator()
         var pending = model.draft.compactMap { evaluator.evaluate($0).point }
@@ -298,14 +311,7 @@ extension SketchCanvas {
         var target = hover
         var guides: [SmartGuide] = []
         if let hover {
-            let exclusions: Set<UUID> = (model.tool == .polygon || model.tool == .angle)
-                ? []
-                : Set(model.draft)
-            let snap = model.smartSnappedPoint(hover,
-                                               tolerance: 9 / model.settings.scale,
-                                               anchor: anchor,
-                                               excluding: exclusions,
-                                               includeIntersections: false)
+            let snap = draftSnap(at: hover, anchor: anchor)
             target = snap.point
             guides = snap.guides
         }
