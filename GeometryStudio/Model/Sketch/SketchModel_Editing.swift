@@ -1,3 +1,5 @@
+// Editing: selection, dragging, labels, duplicate, copy/paste and ordering.
+
 import AppKit
 import SwiftUI
 
@@ -574,10 +576,8 @@ extension SketchModel {
                 let a = atan2(pointOnPath.y - c.y, pointOnPath.x - c.x)
                 let radius = c.distance(to: pointOnPath)
                 pointOnPath = c + Vec2(cos(a), sin(a)) * radius
-                // Round the drag angle to 15° buckets. When the bucket lands
-                // on a horizontal or vertical direction, keep the point's
-                // previous x or y so it does not jitter across a cardinal
-                // point.
+                // Round the drag angle to 15° buckets; on a cardinal direction keep the
+                // previous x or y so the point does not jitter.
                 let bucket = ((Int((a / (Double.pi / 12)).rounded()) % 12) + 12) % 12
                 if let old = path.point(at: oldParam) {
                     if bucket == 0 {

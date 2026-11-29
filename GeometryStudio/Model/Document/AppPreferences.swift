@@ -1,3 +1,5 @@
+// New-sketch defaults and appearance preferences stored in UserDefaults.
+
 import Foundation
 
 /// A coarse object family used by the appearance defaults.

@@ -1,3 +1,5 @@
+// Menu bar commands for editing, constructing, measuring and viewing.
+
 import AppKit
 import SwiftUI
 

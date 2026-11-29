@@ -1,3 +1,5 @@
+// Metal geometry layer: shared pipeline, vertex build and draw.
+
 import AppKit
 import MetalKit
 import SwiftUI

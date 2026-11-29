@@ -1,3 +1,5 @@
+// Coordinate system kinds: Cartesian and polar.
+
 import Foundation
 
 enum CoordinateKind: String, Codable, CaseIterable, Identifiable {

@@ -1,3 +1,5 @@
+// Headless render path used by --screenshot.
+
 #if DEBUG
 import AppKit
 import SwiftUI

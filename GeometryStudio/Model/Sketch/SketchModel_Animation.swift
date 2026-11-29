@@ -1,3 +1,5 @@
+// Animation along a path, tracing and locus construction.
+
 import SwiftUI
 
 extension SketchModel {

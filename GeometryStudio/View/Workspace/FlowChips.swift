@@ -1,3 +1,5 @@
+// A compact grid of small action buttons for guided flows.
+
 import SwiftUI
 
 struct FlowChips: View {

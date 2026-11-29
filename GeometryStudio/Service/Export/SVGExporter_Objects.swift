@@ -1,3 +1,5 @@
+// SVG elements for objects, labels and measurements.
+
 import AppKit
 import Foundation
 

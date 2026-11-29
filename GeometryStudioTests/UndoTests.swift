@@ -1,3 +1,5 @@
+// Tests for undo grouping, coalescing and redo.
+
 import Foundation
 import Testing
 @testable import GeometryStudio

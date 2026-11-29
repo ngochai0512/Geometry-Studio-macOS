@@ -1,3 +1,5 @@
+// Notification names posted by menu commands and received by the workspace.
+
 import Foundation
 
 extension Notification.Name {

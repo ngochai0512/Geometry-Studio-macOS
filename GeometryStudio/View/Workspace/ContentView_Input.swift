@@ -1,3 +1,5 @@
+// Event monitors, keyboard handling and the command palette contents.
+
 import SwiftUI
 import AppKit
 import Combine

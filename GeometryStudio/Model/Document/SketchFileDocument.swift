@@ -1,3 +1,5 @@
+// The observable document SwiftUI reads and writes, plus the JSON snapshot codec.
+
 import Observation
 import SwiftUI
 import UniformTypeIdentifiers

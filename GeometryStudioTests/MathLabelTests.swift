@@ -1,3 +1,5 @@
+// Tests for math label parsing and runs.
+
 import Testing
 @testable import GeometryStudio
 

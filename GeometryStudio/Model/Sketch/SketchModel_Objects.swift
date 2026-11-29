@@ -1,3 +1,5 @@
+// Object lookup, creation, labels and display names.
+
 import SwiftUI
 
 extension SketchModel {

@@ -1,3 +1,5 @@
+// Settings window: General, Appearance, Units and Canvas panes, plus launch at login.
+
 import AppKit
 import Observation
 import ServiceManagement

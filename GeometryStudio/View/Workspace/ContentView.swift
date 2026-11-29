@@ -1,3 +1,5 @@
+// The document window layout, built from small modifier groups.
+
 import SwiftUI
 import AppKit
 import Combine

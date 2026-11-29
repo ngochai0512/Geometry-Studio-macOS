@@ -1,3 +1,5 @@
+// Connects a document to its model and focused values.
+
 import SwiftUI
 
 struct DocumentWorkspace: View {

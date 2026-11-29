@@ -1,11 +1,12 @@
+// Locus sampling: one driven object's path as its driver sweeps.
+
 import Foundation
 
 extension GeometryEval {
 
-    /// Samples a driven object while its driver sweeps the driver's whole
-    /// path. Sketchpad calls this a locus; a point on an open path uses the
-    /// path parameter from 0 to 1, a point on a circle a full counter-clockwise
-    /// turn, matching the animation direction rule.
+    /// Samples a driven object while its driver sweeps its path. An open path
+    /// uses 0...1; a circle uses a full counter-clockwise turn, matching the
+    /// animation direction.
     mutating func locusCurve(driver: UUID, target: UUID) -> [Vec2]? {
         guard let driverObject = objects[driver],
               case .pointOnPath(let pathID, _) = driverObject.kind,

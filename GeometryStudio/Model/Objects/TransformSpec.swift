@@ -1,3 +1,5 @@
+// Transform parameters and the marks they read.
+
 import Foundation
 
 struct TransformSpec: Codable, Hashable {

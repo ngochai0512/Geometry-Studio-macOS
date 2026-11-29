@@ -1,3 +1,5 @@
+// Canvas settings and the versioned SketchDocument with its migration ladder.
+
 import Foundation
 
 enum DocumentError: LocalizedError, Equatable {
@@ -278,10 +280,9 @@ enum TemplateLibrary {
 }
 
 extension CanvasSettings {
-    /// Display tokens for the canvas. The background decides light or dark;
-    /// the theme supplies the paper tint. A dark custom background flips the
-    /// light tokens, and an unreadable grid colour is replaced by a neutral
-    /// with the same alpha.
+    /// Display tokens for the canvas. The background chooses light or dark; the
+    /// theme supplies the paper tint, and an unreadable grid colour falls back to
+    /// a neutral with the same alpha.
     func palette(systemDark: Bool = false) -> CanvasPalette {
         let base = theme.resolved(systemDark: systemDark)
         let paper = theme == .automatic ? base.background : backgroundColor

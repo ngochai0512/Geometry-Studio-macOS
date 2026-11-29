@@ -1,3 +1,5 @@
+// Object vocabulary: ObjectKind and SketchObject, the stored shape of a sketch.
+
 import Foundation
 
 // MARK: - Object model

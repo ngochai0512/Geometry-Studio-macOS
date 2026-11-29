@@ -1,3 +1,5 @@
+// SVG export core and markup.
+
 import CoreGraphics
 import Foundation
 
@@ -15,11 +17,9 @@ enum SVGMetrics {
     static let scaleBarMaximum = 140.0
 }
 
-/// Writes a sketch as SVG.
-///
-/// The canvas draws with SwiftUI; this mirrors its order and constants so a
-/// vector export matches the page the print path produces: white background,
-/// no selection, draft, hover or traces.
+/// Writes a sketch as SVG. The canvas draws with SwiftUI; this mirrors its
+/// order and constants so a vector export matches the printed page: white
+/// background, no selection, draft, hover or traces.
 struct SVGExporter {
     var objects: [SketchObject]
     var settings: CanvasSettings

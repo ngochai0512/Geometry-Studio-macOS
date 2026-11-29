@@ -1,3 +1,5 @@
+// Colours, object styles, canvas themes and the math-label builder.
+
 import SwiftUI
 import AppKit
 

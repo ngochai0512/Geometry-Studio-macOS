@@ -1,3 +1,5 @@
+// The inspector panel frame, tabs and layer list.
+
 import SwiftUI
 import AppKit
 

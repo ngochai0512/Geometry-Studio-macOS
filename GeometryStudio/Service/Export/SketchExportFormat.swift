@@ -1,3 +1,5 @@
+// Export formats and the shared export canvas size.
+
 import CoreGraphics
 import UniformTypeIdentifiers
 

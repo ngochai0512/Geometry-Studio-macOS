@@ -1,3 +1,5 @@
+// Tests for document coding, settings defaults and unit conversion.
+
 import Foundation
 import Testing
 @testable import GeometryStudio

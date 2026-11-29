@@ -1,3 +1,5 @@
+// Tests for editing commands and measurement text.
+
 import Foundation
 import Testing
 @testable import GeometryStudio

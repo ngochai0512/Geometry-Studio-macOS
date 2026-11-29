@@ -1,3 +1,5 @@
+// Evaluates objects into points, paths, fills and labels, parents first.
+
 import Foundation
 
 struct EvalResult {

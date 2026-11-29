@@ -1,3 +1,5 @@
+// Bottom strip with the tool hint, live numbers and fading status.
+
 import SwiftUI
 
 /// The bottom strip. The tool hint is persistent on the left, live pointer and

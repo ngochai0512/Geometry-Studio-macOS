@@ -1,3 +1,5 @@
+// App scenes: document windows, new-document defaults and Settings.
+
 import SwiftUI
 
 struct GeometryStudioApp: App {

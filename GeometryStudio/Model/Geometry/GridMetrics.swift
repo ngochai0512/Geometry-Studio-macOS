@@ -1,11 +1,10 @@
+// Grid spacing and label density shared by the canvas and the SVG exporter.
+
 import Foundation
 
-/// Grid spacing shared by the canvas and the SVG exporter.
-///
-/// The grid is labelled in the chosen distance unit, so a one-inch
-/// grid is one inch wide even though world coordinates are centimetres. Step
-/// the display-unit candidates until one is at least 50 screen points wide,
-/// matching `CanvasDrawing.drawGrid`.
+/// Grid spacing shared by the canvas and the SVG exporter. The grid is
+/// labelled in the chosen display unit, so step the unit candidates until one
+/// cell is at least 50 screen points wide.
 enum GridMetrics {
     private static let candidates: [Double] = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100]
 

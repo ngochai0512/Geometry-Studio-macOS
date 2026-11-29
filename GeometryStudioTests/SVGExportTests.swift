@@ -1,3 +1,5 @@
+// Tests for the SVG export markup.
+
 import CoreGraphics
 import Foundation
 import Testing

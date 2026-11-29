@@ -1,3 +1,5 @@
+// SVG grid, axes and scale bar.
+
 import Foundation
 
 extension SVGExporter {

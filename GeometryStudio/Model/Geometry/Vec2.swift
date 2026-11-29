@@ -1,3 +1,5 @@
+// Vec2 and WorldRect, the 2D value types used across the app.
+
 import Foundation
 import CoreGraphics
 

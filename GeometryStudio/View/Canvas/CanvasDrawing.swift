@@ -1,3 +1,5 @@
+// Canvas entry points: background, foreground and the Metal fallback.
+
 import SwiftUI
 import AppKit
 
@@ -60,10 +62,9 @@ extension SketchCanvas {
         drawCoordinateSystems(context: &context, size: size)
     }
 
-    /// The Metal layer is an enhancement, not the only copy of the geometry.
-    /// Drawing the same fills and strokes here keeps a sketch readable if the
-    /// GPU layer cannot present, which would otherwise leave only the points
-    /// that the foreground canvas draws.
+    /// The Metal layer is an enhancement, not the only copy: drawing the same
+    /// fills and strokes here keeps a sketch readable when the GPU layer cannot
+    /// present, which would otherwise leave only the points.
     func drawMetalFallback(context: inout GraphicsContext, size: CGSize,
                                    rect: WorldRect) {
         var evaluator = model.evaluator()

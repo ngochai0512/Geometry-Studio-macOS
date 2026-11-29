@@ -1,3 +1,5 @@
+// Canvas state, body and pointer hover.
+
 import SwiftUI
 import AppKit
 
@@ -79,10 +81,9 @@ struct SketchCanvas: View {
         !printing && model.settings.useMetalRenderer && MetalCanvas.isSupported
     }
 
-    /// The Canvas closure draws outside the body's observation scope, so read
-    /// the state it depends on here to keep redraws tied to model changes.
-    /// Hover is only a drawing input while a draft is being placed; otherwise
-    /// it belongs to the status bar and must not redraw the whole canvas.
+    /// The Canvas closure draws outside the body's observation scope, so read its
+    /// inputs here to tie redraws to model changes. Hover is a drawing input only
+    /// while a draft is being placed; otherwise the status bar owns it.
     private var observedDrawingState: (
         SketchDocument,
         [UUID],

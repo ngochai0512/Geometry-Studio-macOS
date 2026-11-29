@@ -1,3 +1,5 @@
+// EvalPath: sampled geometry with distance, bounds and point-at-parameter helpers.
+
 import Foundation
 
 private typealias Tolerance = EvalPathTolerance
@@ -275,10 +277,9 @@ enum EvalPath {
         }
     }
 
-    /// Whether a point lies inside a closed polygon, by the winding-number
-    /// rule: walk the vertices, sum `atan2(cross, dot)` for the vectors seen
-    /// from the point, divide by 2π and test the fractional part against 0
-    /// within 1e-12. A non-zero winding count means inside.
+    /// Inside test by winding number: sum `atan2(cross, dot)` for the vectors
+    /// seen from the point, divide by 2π, and treat a result away from zero
+    /// (1e-12) as inside.
     func contains(_ p: Vec2) -> Bool {
         guard case .polygon(let points) = self, points.count >= 3 else {
             return false

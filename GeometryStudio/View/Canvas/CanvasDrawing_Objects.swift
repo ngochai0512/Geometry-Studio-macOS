@@ -1,3 +1,5 @@
+// Object drawing: fills, strokes, points, angles, texts and vectors.
+
 import SwiftUI
 import AppKit
 

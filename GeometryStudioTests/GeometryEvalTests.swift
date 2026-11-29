@@ -1,3 +1,5 @@
+// Tests for parent-first evaluation of the object graph.
+
 import Foundation
 import Testing
 @testable import GeometryStudio

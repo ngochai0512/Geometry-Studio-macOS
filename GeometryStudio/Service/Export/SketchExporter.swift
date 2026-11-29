@@ -1,3 +1,5 @@
+// Save panel, remembered choices, Finder notification and share items.
+
 import AppKit
 import CoreTransferable
 import UniformTypeIdentifiers

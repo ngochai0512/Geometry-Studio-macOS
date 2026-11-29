@@ -1,3 +1,5 @@
+// Inspector sections: layers, style, geometry and measurements.
+
 import SwiftUI
 
 /// The object browser's kind filter.

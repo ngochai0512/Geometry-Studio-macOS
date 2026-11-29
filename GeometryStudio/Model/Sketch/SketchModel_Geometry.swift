@@ -1,3 +1,5 @@
+// Screen and world conversion, snapping, smart guides, zoom and fit.
+
 import SwiftUI
 
 /// A transient alignment aid drawn while a point is being placed or dragged.

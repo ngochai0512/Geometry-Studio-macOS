@@ -1,3 +1,5 @@
+// Bindings for point coordinates, radius, segment length and angles.
+
 import SwiftUI
 import AppKit
 

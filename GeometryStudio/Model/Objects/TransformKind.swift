@@ -1,3 +1,5 @@
+// The four plane transforms.
+
 import Foundation
 
 enum TransformKind: String, Codable, CaseIterable, Identifiable {

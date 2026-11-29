@@ -1,3 +1,5 @@
+// Measurement, angle and calculation results, with their display text.
+
 import Foundation
 
 extension GeometryEval {

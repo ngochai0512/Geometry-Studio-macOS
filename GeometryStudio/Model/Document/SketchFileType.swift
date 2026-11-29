@@ -1,3 +1,5 @@
+// The exported gsp document type.
+
 import UniformTypeIdentifiers
 
 extension UTType {

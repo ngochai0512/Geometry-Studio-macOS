@@ -1,3 +1,5 @@
+// Maps points and paths through reflect, rotate, translate and dilate.
+
 import Foundation
 
 extension GeometryEval {

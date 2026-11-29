@@ -1,3 +1,5 @@
+// Arc geometry and the region an arc fill covers.
+
 import Foundation
 
 extension GeometryEval {

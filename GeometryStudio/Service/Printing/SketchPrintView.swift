@@ -1,11 +1,10 @@
+// One-page print view that centres the fitted image without stretching.
+
 import AppKit
 
-/// A one-page print view.
-///
-/// The sketch is rendered once as an image for the page the print panel opens
-/// with. Page Setup and the print panel can change paper or orientation after
-/// that, so the view asks the running operation for the page it is actually
-/// printing and centres the image inside it instead of stretching it.
+/// A one-page print view. The sketch is rendered once as an image; Page Setup
+/// can change paper afterwards, so the view asks the running operation for the
+/// actual page and centres the image instead of stretching it.
 final class SketchPrintView: NSView {
     private let image: NSImage
     private var pageRect: NSRect

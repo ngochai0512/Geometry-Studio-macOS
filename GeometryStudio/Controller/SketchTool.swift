@@ -1,3 +1,5 @@
+// The drawing tools and their titles, symbols and shortcuts.
+
 import SwiftUI
 
 enum SketchTool: String, CaseIterable, Identifiable {

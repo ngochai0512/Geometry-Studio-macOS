@@ -1,3 +1,5 @@
+// Evaluation for constructed lines and vectors.
+
 import Foundation
 
 extension GeometryEval {

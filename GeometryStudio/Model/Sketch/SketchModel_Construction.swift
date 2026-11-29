@@ -1,3 +1,5 @@
+// Construction commands: midpoints, perpendiculars, circles, tangents and loci.
+
 import SwiftUI
 
 extension SketchModel {

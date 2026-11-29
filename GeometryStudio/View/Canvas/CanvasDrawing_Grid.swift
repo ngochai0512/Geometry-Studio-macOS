@@ -1,3 +1,5 @@
+// Grid, axes and coordinate systems.
+
 import SwiftUI
 import AppKit
 

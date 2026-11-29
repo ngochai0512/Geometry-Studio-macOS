@@ -1,3 +1,5 @@
+// Canvas pointer input: clicks, drags, marquee, handles and haptics.
+
 import SwiftUI
 import AppKit
 

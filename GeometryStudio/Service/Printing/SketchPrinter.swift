@@ -1,3 +1,5 @@
+// Print page fit, NSPrintOperation and page setup.
+
 import AppKit
 
 /// Renders the canvas for printing and drives the standard print panel.

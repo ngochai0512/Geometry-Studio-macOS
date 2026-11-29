@@ -1,3 +1,5 @@
+// The observable sketch model: stored state, lifecycle and document accessors.
+
 import Observation
 import SwiftUI
 

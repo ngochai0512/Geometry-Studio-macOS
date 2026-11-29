@@ -1,3 +1,5 @@
+// Bindings for labels, parameters, graph ranges, coordinates and captions.
+
 import SwiftUI
 import AppKit
 

@@ -1,3 +1,5 @@
+// Constructed straight objects: perpendicular bisector, tangents and radical axis.
+
 import Foundation
 
 /// The constructed straight objects that are not a single segment between two

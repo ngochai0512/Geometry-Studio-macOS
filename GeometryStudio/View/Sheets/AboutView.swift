@@ -1,3 +1,5 @@
+// About sheet and the identity block shared with Settings.
+
 import AppKit
 import SwiftUI
 

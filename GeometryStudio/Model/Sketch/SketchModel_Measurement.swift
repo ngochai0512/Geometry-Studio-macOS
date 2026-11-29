@@ -1,3 +1,5 @@
+// Measurement commands and the value text they produce.
+
 import SwiftUI
 
 extension SketchModel {

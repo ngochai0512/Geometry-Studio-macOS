@@ -1,3 +1,5 @@
+// How an arc fills the region it cuts from its circle.
+
 import Foundation
 
 /// How an arc fills the region it cuts from its circle.

@@ -1,3 +1,5 @@
+// Toolbar, menus, palette overlay and export toast.
+
 import SwiftUI
 import AppKit
 import Combine

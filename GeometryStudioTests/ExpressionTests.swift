@@ -1,3 +1,5 @@
+// Tests for the expression parser and its evaluation.
+
 import Testing
 @testable import GeometryStudio
 

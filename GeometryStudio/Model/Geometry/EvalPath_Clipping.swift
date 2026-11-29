@@ -1,3 +1,5 @@
+// Clips lines to the visible world rectangle.
+
 import Foundation
 
 private typealias Tolerance = EvalPathTolerance

@@ -1,3 +1,5 @@
+// Transform commands and the marks they read.
+
 import SwiftUI
 
 extension SketchModel {

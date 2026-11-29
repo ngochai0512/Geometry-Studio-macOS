@@ -1,3 +1,5 @@
+// Intersections between segments, rays, lines and circles.
+
 import Foundation
 
 private typealias Tolerance = EvalPathTolerance

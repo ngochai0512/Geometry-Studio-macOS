@@ -1,3 +1,5 @@
+// Plain-language construction descriptions for the inspector.
+
 import Foundation
 
 extension GeometryEval {

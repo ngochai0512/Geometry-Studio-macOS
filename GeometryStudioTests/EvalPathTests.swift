@@ -1,3 +1,5 @@
+// Tests for Vec2, path sampling, clipping and intersections.
+
 import Testing
 @testable import GeometryStudio
 

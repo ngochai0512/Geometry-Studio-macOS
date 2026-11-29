@@ -1,3 +1,5 @@
+// Graph evaluation: derivative, integral, tangent and value table.
+
 import Foundation
 
 extension GeometryEval {

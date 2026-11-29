@@ -1,3 +1,5 @@
+// Launch path: the document app, or the headless screenshot runner in debug builds.
+
 import AppKit
 import Foundation
 

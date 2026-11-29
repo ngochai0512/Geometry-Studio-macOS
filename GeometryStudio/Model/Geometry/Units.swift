@@ -1,3 +1,5 @@
+// Units, precision and the canvas metrics constants.
+
 import Foundation
 
 enum LengthUnit: String, Codable, CaseIterable, Identifiable {
@@ -28,12 +30,9 @@ enum LengthUnit: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// Canvases are measured in screen points and converted for display: the
-    /// factor table is `[1, 72 / 2.54, 72]` for pixels, centimetres and
-    /// inches, and a stored value is divided by the selected factor. This
-    /// rebuild stores world coordinates in centimetres, so these are
-    /// centimetres per one display unit. (Pixels means the 72-ppi point, not a
-    /// 96-dpi CSS pixel.)
+    /// World coordinates are stored in centimetres; the factor table is
+    /// `[1, 72/2.54, 72]` for pixels, centimetres and inches, so a stored value is
+    /// divided by the selected factor. A pixel here is the 72-ppi point.
     var perUnit: Double {
         switch self {
         case .cm:

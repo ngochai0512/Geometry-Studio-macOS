@@ -1,3 +1,5 @@
+// Inspector bindings, selection plumbing and undo-checkpointed style edits.
+
 import SwiftUI
 import AppKit
 
@@ -38,10 +40,9 @@ extension InspectorView {
 
     // MARK: - Selection binding
 
-    /// The object list selects through a set; the model keeps click order so
-    /// constructions that read the first picked object still see it. Stay on
-    /// the sketch tab: switching tabs while the list is applying a selection
-    /// tears down the list mid-update and can crash SwiftUI.
+    /// The layer list selects through a set; the model keeps click order so a
+    /// construction sees the first picked object. Stay on the sketch tab while it
+    /// applies: switching mid-update can crash SwiftUI.
     var objectSelection: Binding<Set<UUID>> {
         Binding(
             get: { Set(model.selection) },

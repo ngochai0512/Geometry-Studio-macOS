@@ -1,3 +1,5 @@
+// Kind predicates and display text for the inspector.
+
 import SwiftUI
 import AppKit
 

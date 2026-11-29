@@ -1,3 +1,5 @@
+// A small expression parser for function plots and calculations.
+
 import Foundation
 
 // MARK: - Expression parser

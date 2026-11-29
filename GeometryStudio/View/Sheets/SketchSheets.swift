@@ -1,3 +1,5 @@
+// Modal sheets and the floating command palette.
+
 import AppKit
 import SwiftUI
 

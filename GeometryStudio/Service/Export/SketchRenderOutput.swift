@@ -1,11 +1,11 @@
+// Fitted snapshot rendering for print, PDF and PNG.
+
 import AppKit
 import SwiftUI
 
-/// Renders a sketch for paper and for export.
-///
-/// Printing and exporting both work from a fitted snapshot, so the screen,
-/// the printed page and every exported file frame the sketch the same way.
-/// A snapshot drops editing state: no selection ring, draft, hover or traces.
+/// Renders a sketch for paper and export from a fitted snapshot, so the
+/// screen, the printed page and every file match. A snapshot drops editing
+/// state: no selection, draft, hover or traces.
 @MainActor
 enum SketchRenderOutput {
 

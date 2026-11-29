@@ -1,3 +1,5 @@
+// Graph extras: derivative, integral, tangent and value table.
+
 import Foundation
 
 enum GraphFeature: Codable, Hashable {

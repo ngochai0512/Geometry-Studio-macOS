@@ -1,3 +1,5 @@
+// The measurements a sketch object can display.
+
 import Foundation
 
 enum MeasureKind: String, Codable, CaseIterable, Identifiable {
