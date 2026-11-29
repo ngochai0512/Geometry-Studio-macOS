@@ -60,6 +60,9 @@ struct CanvasSettings: Codable, Hashable {
     var axesLabels: Bool = true
     var axesLabelStyle: AxisLabelStyle = AxisLabelStyle()
     var snap: Bool = false
+    /// Clicking near an existing point reuses it instead of creating a second
+    /// point, and the point wins over grid snapping.
+    var snapToPoints: Bool = true
     var showLabels: Bool = true
     /// Guides that align a new point with existing points, midpoints,
     /// intersections, parallels and perpendiculars.
@@ -94,6 +97,7 @@ struct CanvasSettings: Codable, Hashable {
         axesLabelStyle = try c.decodeIfPresent(AxisLabelStyle.self, forKey: .axesLabelStyle)
             ?? AxisLabelStyle()
         snap = try c.decodeIfPresent(Bool.self, forKey: .snap) ?? false
+        snapToPoints = try c.decodeIfPresent(Bool.self, forKey: .snapToPoints) ?? true
         showLabels = try c.decodeIfPresent(Bool.self, forKey: .showLabels) ?? true
         smartGuides = try c.decodeIfPresent(Bool.self, forKey: .smartGuides) ?? true
         let storedAngleSnap = try c.decodeIfPresent(Double.self, forKey: .angleSnap) ?? 0

@@ -264,6 +264,10 @@ struct SketchCommands: Commands {
                 model?.settings.axes.toggle()
             }
             .disabled(model == nil)
+            Button(model?.settings.snapToPoints == true ? "Turn Point Snapping Off" : "Snap to Points") {
+                model?.settings.snapToPoints.toggle()
+            }
+            .disabled(model == nil)
             Button(model?.settings.snap == true ? "Turn Snapping Off" : "Snap Points to Grid") {
                 model?.settings.snap.toggle()
             }

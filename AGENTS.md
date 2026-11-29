@@ -29,6 +29,35 @@ Read this before exploring; it saves a full README pass.
 
 Before saying "done": build, exercise the screenshot path, confirm zero new warnings, and update `README.md` if user-visible behavior changed. Full checklist in section 9.
 
+### Codebase Knowledge Graph
+
+A Graphify knowledge graph of this project lives in `graphify-out/`
+(`graph.json`, `GRAPH_REPORT.md`).`graph.html` is a human visualization; use the CLI queries instead.
+
+**When to use it.** Use the graph first for structural questions:
+- Architecture: "how does X work?", "what are the main components?"
+- Dependencies: "what calls/uses/imports X?", "what connects A to B?"
+- Impact analysis: before changing a shared component, find everything that depends on it.
+
+Use plain grep or direct file reads for exact strings or a single known file.
+
+**How to query.**
+- `graphify query "<question>"` for a scoped subgraph
+- `graphify explain "<symbol>"` for one node and its connections
+- `graphify path "<A>" "<B>"` for how two things connect
+- Read `graphify-out/GRAPH_REPORT.md` only for a broad overview at the start of a task. Don't load `graph.json` directly.
+
+**Trust and verification.**
+- Edges tagged `EXTRACTED` come directly from the source.
+- Edges tagged `INFERRED` are resolved guesses. Verify them in the actual code before relying on them.
+- A missing edge does not prove two components are unrelated (dynamic calls, runtime wiring).
+- Use the graph to find where to look, then read those files before editing.
+
+**Keeping it fresh.**
+- If you edited code, or pulled or checked out changes, since the graph was built, run `graphify update .` before querying it.
+- If a query returns results that contradict the current code, run `graphify update .` and retry.
+- For a full rebuild, run `/graphify .`
+
 ### Reference Docs
 
 Primary sources for anything unfamiliar. Where a rule below is stricter than a doc, the rule below wins.

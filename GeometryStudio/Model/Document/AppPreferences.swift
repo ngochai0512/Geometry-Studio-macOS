@@ -123,6 +123,7 @@ enum AppPreferences {
         static let axesLabelBold = "newSketch.axesLabelBold"
         static let axesLabelSerif = "newSketch.axesLabelSerif"
         static let snap = "newSketch.snap"
+        static let snapToPoints = "newSketch.snapToPoints"
         static let showLabels = "newSketch.showLabels"
         static let smartGuides = "newSketch.smartGuides"
         static let angleSnap = "newSketch.angleSnap"
@@ -201,6 +202,9 @@ enum AppPreferences {
         if defaults.object(forKey: Keys.snap) != nil {
             settings.snap = defaults.bool(forKey: Keys.snap)
         }
+        if defaults.object(forKey: Keys.snapToPoints) != nil {
+            settings.snapToPoints = defaults.bool(forKey: Keys.snapToPoints)
+        }
         if defaults.object(forKey: Keys.showLabels) != nil {
             settings.showLabels = defaults.bool(forKey: Keys.showLabels)
         }
@@ -241,6 +245,7 @@ enum AppPreferences {
         defaults.set(settings.axesLabelStyle.bold, forKey: Keys.axesLabelBold)
         defaults.set(settings.axesLabelStyle.serif, forKey: Keys.axesLabelSerif)
         defaults.set(settings.snap, forKey: Keys.snap)
+        defaults.set(settings.snapToPoints, forKey: Keys.snapToPoints)
         defaults.set(settings.showLabels, forKey: Keys.showLabels)
         defaults.set(settings.smartGuides, forKey: Keys.smartGuides)
         defaults.set(settings.angleSnap, forKey: Keys.angleSnap)
