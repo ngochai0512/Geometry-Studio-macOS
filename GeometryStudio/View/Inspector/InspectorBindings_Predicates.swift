@@ -197,3 +197,8 @@ extension InspectorView {
         }
     }
 }
+
+#Preview("Inspector predicates") {
+    InspectorView(model: SketchModel.sample())
+        .frame(width: 320, height: 700)
+}

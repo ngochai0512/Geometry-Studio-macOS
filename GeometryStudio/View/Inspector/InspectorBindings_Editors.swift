@@ -272,3 +272,8 @@ extension InspectorView {
         )
     }
 }
+
+#Preview("Inspector editors") {
+    InspectorView(model: SketchModel.sample())
+        .frame(width: 320, height: 700)
+}

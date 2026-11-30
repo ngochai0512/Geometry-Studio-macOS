@@ -373,3 +373,8 @@ extension SketchCanvas {
         }
     }
 }
+
+#Preview("Grid") {
+    SketchCanvas(model: SketchModel.sample(), onTextAt: { _ in })
+        .frame(width: 860, height: 620)
+}

@@ -236,6 +236,8 @@ extension ContentView {
                            symbol: "grid.circle") { model.settings.snap.toggle() },
             PaletteCommand(title: "Toggle Point Snapping", category: "View",
                            symbol: "scope") { model.settings.snapToPoints.toggle() },
+            PaletteCommand(title: "Toggle Intersection Snapping", category: "View",
+                           symbol: "circle.circle") { model.settings.snapToIntersections.toggle() },
             PaletteCommand(title: "Toggle Inspector", category: "View",
                            symbol: "sidebar.right", shortcut: "⌥⌘I") { model.inspectorVisible.toggle() },
             PaletteCommand(title: "Undo", category: "Edit",
@@ -262,4 +264,9 @@ extension ContentView {
         let next = (index + offset + windows.count) % windows.count
         windows[next].makeKeyAndOrderFront(nil)
     }
+}
+
+#Preview("Input") {
+    ContentView(model: SketchModel.sample(), presentsOnboarding: false)
+        .frame(width: 1100, height: 760)
 }

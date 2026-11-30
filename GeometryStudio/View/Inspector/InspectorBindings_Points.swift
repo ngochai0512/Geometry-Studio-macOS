@@ -190,3 +190,8 @@ extension InspectorView {
         return abs(delta)
     }
 }
+
+#Preview("Inspector points") {
+    InspectorView(model: SketchModel.sample())
+        .frame(width: 320, height: 700)
+}

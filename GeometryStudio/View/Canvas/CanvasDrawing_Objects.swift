@@ -509,3 +509,8 @@ extension SketchCanvas {
         return rects
     }
 }
+
+#Preview("Objects") {
+    SketchCanvas(model: SketchModel.sample(), onTextAt: { _ in })
+        .frame(width: 860, height: 620)
+}
