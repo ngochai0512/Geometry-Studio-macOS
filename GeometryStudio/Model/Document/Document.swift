@@ -66,6 +66,8 @@ struct CanvasSettings: Codable, Hashable {
     /// point, and the point wins over grid snapping.
     var snapToPoints: Bool = true
     var showLabels: Bool = true
+    /// Whether the inspector shows a segment's editable length.
+    var showLengths: Bool = true
     /// Guides that align a new point with existing points, midpoints,
     /// intersections, parallels and perpendiculars.
     var smartGuides: Bool = true
@@ -101,6 +103,7 @@ struct CanvasSettings: Codable, Hashable {
         snap = try c.decodeIfPresent(Bool.self, forKey: .snap) ?? false
         snapToPoints = try c.decodeIfPresent(Bool.self, forKey: .snapToPoints) ?? true
         showLabels = try c.decodeIfPresent(Bool.self, forKey: .showLabels) ?? true
+        showLengths = try c.decodeIfPresent(Bool.self, forKey: .showLengths) ?? true
         smartGuides = try c.decodeIfPresent(Bool.self, forKey: .smartGuides) ?? true
         let storedAngleSnap = try c.decodeIfPresent(Double.self, forKey: .angleSnap) ?? 0
         angleSnap = CanvasSettings.angleSnapChoices.contains(storedAngleSnap) ? storedAngleSnap : 0

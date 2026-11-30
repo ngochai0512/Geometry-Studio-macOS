@@ -477,6 +477,7 @@ extension SketchModel {
         current.snap = new.snap
         current.snapToPoints = new.snapToPoints
         current.showLabels = new.showLabels
+        current.showLengths = new.showLengths
         current.smartGuides = new.smartGuides
         current.angleSnap = new.angleSnap
         current.lengthUnit = new.lengthUnit

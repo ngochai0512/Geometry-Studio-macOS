@@ -127,6 +127,7 @@ enum AppPreferences {
         static let snap = "newSketch.snap"
         static let snapToPoints = "newSketch.snapToPoints"
         static let showLabels = "newSketch.showLabels"
+        static let showLengths = "newSketch.showLengths"
         static let smartGuides = "newSketch.smartGuides"
         static let angleSnap = "newSketch.angleSnap"
         static let appearance = "appearance.defaults"
@@ -210,6 +211,9 @@ enum AppPreferences {
         if defaults.object(forKey: Keys.showLabels) != nil {
             settings.showLabels = defaults.bool(forKey: Keys.showLabels)
         }
+        if defaults.object(forKey: Keys.showLengths) != nil {
+            settings.showLengths = defaults.bool(forKey: Keys.showLengths)
+        }
         if defaults.object(forKey: Keys.smartGuides) != nil {
             settings.smartGuides = defaults.bool(forKey: Keys.smartGuides)
         }
@@ -249,6 +253,7 @@ enum AppPreferences {
         defaults.set(settings.snap, forKey: Keys.snap)
         defaults.set(settings.snapToPoints, forKey: Keys.snapToPoints)
         defaults.set(settings.showLabels, forKey: Keys.showLabels)
+        defaults.set(settings.showLengths, forKey: Keys.showLengths)
         defaults.set(settings.smartGuides, forKey: Keys.smartGuides)
         defaults.set(settings.angleSnap, forKey: Keys.angleSnap)
     }

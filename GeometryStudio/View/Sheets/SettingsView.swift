@@ -259,6 +259,7 @@ struct SettingsView: View {
                     .pickerStyle(.menu)
                 }
                 Toggle("Show labels", isOn: $settings.showLabels)
+                Toggle("Show lengths", isOn: $settings.showLengths)
             } header: {
                 Text("Canvas")
             } footer: {
