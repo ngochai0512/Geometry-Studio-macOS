@@ -30,6 +30,35 @@ struct GeometryEval {
         static let scientificThreshold = 1_000_000.0
         static let scientificDigits = 3
         static let maximumFractionDigits = 6
+        /// A function plot has no natural bounds. Sample this half-span (in
+        /// world units) when no other path limits it, wide enough for
+        /// degree-mode trigonometry near the origin.
+        static let plotSpan = 400.0
+        static let plotSteps = 720
+        static let plotValueLimit = 1e7
+        /// Roots closer than this name the same crossing.
+        static let rootMergeDistance = 1e-6
+        /// A refined root must sit closer to its path than this fraction of the
+        /// sampled cell, keeping a graze near an endpoint from counting.
+        static let refineCellFraction = 1e-3
+        /// Intervals across the pointer window when a function plot is snapped.
+        static let snapPlotIntervals = 8
+    }
+
+    /// An unordered parent pair, so both argument orders share one memo entry.
+    private struct ParentPair: Hashable {
+        let first: UUID
+        let second: UUID
+
+        init(_ a: UUID, _ b: UUID) {
+            if a.uuidString <= b.uuidString {
+                first = a
+                second = b
+            } else {
+                first = b
+                second = a
+            }
+        }
     }
 
     struct AngleGeometry {
@@ -44,6 +73,11 @@ struct GeometryEval {
     let settings: CanvasSettings
     var cache: [UUID: EvalResult] = [:]
     var visiting: Set<UUID> = []
+    /// Root lists and root assignments are per draw: the object set cannot
+    /// change while one evaluator is alive, so sibling intersections share
+    /// the same sampled solve instead of repeating it.
+    private var intersectionHits: [ParentPair: [Vec2]] = [:]
+    private var intersectionRoots: [ParentPair: [UUID: Vec2]] = [:]
 
     init(objects: [SketchObject], settings: CanvasSettings) {
         self.objects = Dictionary(uniqueKeysWithValues: objects.map { ($0.id, $0) })
@@ -98,12 +132,9 @@ struct GeometryEval {
             }
 
         case .intersection(let a, let b, let index):
-            if let pa = path(a), let pb = path(b) {
-                let hits = pa.intersections(with: pb)
-                if index >= 0, index < hits.count {
-                    result.point = hits[index]
-                }
-            }
+            result.point = intersectionPoint(a: a, b: b, index: index,
+                                             objectID: object.id,
+                                             anchor: object.position)
 
         case .segment(let a, let b):
             if let pa = point(a), let pb = point(b) {
@@ -256,6 +287,356 @@ struct GeometryEval {
 
     mutating func path(_ id: UUID) -> EvalPath? {
         evaluate(id).path
+    }
+
+    // MARK: - Intersections
+
+    /// Intersections between two objects. Function plots are sampled: a bounded
+    /// path limits the sample range and two plots use sign changes across
+    /// `Metrics.plotSpan`. Results are memoised, so siblings share one solve.
+    mutating func intersections(between first: UUID, and second: UUID) -> [Vec2] {
+        let key = ParentPair(first, second)
+        if let cached = intersectionHits[key] {
+            return cached
+        }
+        let result = computeIntersections(first, second)
+        intersectionHits[key] = result
+        return result
+    }
+
+    private mutating func computeIntersections(_ first: UUID, _ second: UUID) -> [Vec2] {
+        guard let a = path(first), let b = path(second) else {
+            return []
+        }
+        if case .functionPlot(let expression) = a {
+            if case .functionPlot(let other) = b {
+                return plotPlotIntersections(expression, other)
+            }
+            return plotPathIntersections(expression, with: b)
+        }
+        if case .functionPlot(let expression) = b {
+            return plotPathIntersections(expression, with: a)
+        }
+        return a.intersections(with: b)
+    }
+
+    /// The point an intersection object shows. A stored anchor names the root,
+    /// so a change in sampling does not move the point; siblings of the same
+    /// parent pair claim distinct roots before the anchor is consulted.
+    mutating func intersectionPoint(a: UUID, b: UUID, index: Int,
+                                    objectID: UUID, anchor: Vec2?) -> Vec2? {
+        let hits = intersections(between: a, and: b)
+        guard !hits.isEmpty else {
+            return nil
+        }
+        if anchor != nil, let point = resolvedRoots(first: a, second: b, hits: hits)[objectID] {
+            return point
+        }
+        guard index >= 0, index < hits.count else {
+            return nil
+        }
+        return hits[index]
+    }
+
+    /// Assigns roots to the intersection objects of one parent pair, oldest
+    /// first. Two objects anchored on different roots therefore cannot both
+    /// jump to the same root when the parents move.
+    private mutating func resolvedRoots(first: UUID, second: UUID,
+                                        hits: [Vec2]) -> [UUID: Vec2] {
+        let key = ParentPair(first, second)
+        if let cached = intersectionRoots[key] {
+            return cached
+        }
+        let siblings = objects.values
+            .filter { object in
+                guard object.position != nil,
+                      case .intersection(let a, let b, _) = object.kind else {
+                    return false
+                }
+                return ParentPair(a, b) == key
+            }
+            .sorted { $0.order < $1.order }
+        var result: [UUID: Vec2] = [:]
+        var claimed: [Vec2] = []
+        for object in siblings {
+            guard let anchor = object.position else {
+                continue
+            }
+            var best: Vec2?
+            var bestDistance = Double.greatestFiniteMagnitude
+            for hit in hits
+            where !claimed.contains(where: { $0.distance(to: hit) < Metrics.rootMergeDistance }) {
+                let distance = hit.distance(to: anchor)
+                if distance < bestDistance {
+                    best = hit
+                    bestDistance = distance
+                }
+            }
+            if let best {
+                result[object.id] = best
+                claimed.append(best)
+            }
+        }
+        intersectionRoots[key] = result
+        return result
+    }
+
+    private func plotPathIntersections(_ expression: String, with path: EvalPath) -> [Vec2] {
+        guard var parser = Expression(expression) else {
+            return []
+        }
+        parser.setAngleUnit(settings.angleUnit)
+        let range = samplingRange(for: path)
+        if range.maxX - range.minX <= Metrics.epsilon {
+            // A vertical path has no x interval to sweep; its single x decides.
+            return verticalPlotHit(parser, path: path, x: range.minX)
+        }
+        let span = range.maxX - range.minX
+        let steps = min(Metrics.plotSteps, max(64, Int(span * 40)))
+        guard steps > 0 else {
+            return []
+        }
+        var hits: [Vec2] = []
+        var lastSample: Vec2?
+        for index in 0...steps {
+            let x = range.minX + span * Double(index) / Double(steps)
+            if let y = parser.evaluate(x: x), y.isFinite, abs(y) < Metrics.plotValueLimit {
+                let sample = Vec2(x, y)
+                if let lastSample {
+                    let chords = EvalPath.segment(lastSample, sample)
+                    for hit in chords.intersections(with: path) {
+                        hits.append(refine(parser, path: path, near: hit,
+                                           left: lastSample.x, right: sample.x) ?? hit)
+                    }
+                }
+                lastSample = sample
+            } else {
+                lastSample = nil
+            }
+        }
+        return unique(hits)
+    }
+
+    /// The x interval a plot is sampled over. A line or ray has no natural end,
+    /// so it gets a window one `plotSpan` wider on the open side.
+    private func samplingRange(for path: EvalPath) -> (minX: Double, maxX: Double) {
+        let box = path.boundingBox
+        var minX = box?.minX ?? -Metrics.plotSpan
+        var maxX = box?.maxX ?? Metrics.plotSpan
+        switch path {
+        case .line:
+            minX -= Metrics.plotSpan
+            maxX += Metrics.plotSpan
+        case .ray(let a, let b):
+            if b.x >= a.x {
+                maxX += Metrics.plotSpan
+            } else {
+                minX -= Metrics.plotSpan
+            }
+        default:
+            break
+        }
+        return (minX, maxX)
+    }
+
+    /// A plot meets a vertical path only where the path's x meets the curve.
+    private func verticalPlotHit(_ parser: Expression, path: EvalPath,
+                                 x: Double) -> [Vec2] {
+        var evaluator = parser
+        guard let y = evaluator.evaluate(x: x), y.isFinite,
+              abs(y) < Metrics.plotValueLimit else {
+            return []
+        }
+        let point = Vec2(x, y)
+        guard path.distance(to: point) <= Metrics.rootMergeDistance else {
+            return []
+        }
+        return [point]
+    }
+
+    /// Moves a chord crossing onto the curve. The chord is the plot's secant,
+    /// so the true root lies inside that cell; a ternary search on the distance
+    /// to the path converges in a few dozen steps and rejects a jump to another
+    /// branch.
+    private func refine(_ parser: Expression, path: EvalPath, near hit: Vec2,
+                        left: Double, right: Double) -> Vec2? {
+        var evaluator = parser
+        func residual(_ x: Double) -> Double? {
+            guard let y = evaluator.evaluate(x: x), y.isFinite,
+                  abs(y) < Metrics.plotValueLimit else {
+                return nil
+            }
+            return path.distance(to: Vec2(x, y))
+        }
+        var low = min(left, right)
+        var high = max(left, right)
+        guard residual(low) != nil, residual(high) != nil else {
+            return nil
+        }
+        for _ in 0..<48 {
+            let first = low + (high - low) / 3
+            let second = high - (high - low) / 3
+            guard let a = residual(first), let b = residual(second) else {
+                return nil
+            }
+            if a < b {
+                high = second
+            } else {
+                low = first
+            }
+        }
+        let x = (low + high) / 2
+        guard let y = evaluator.evaluate(x: x), y.isFinite,
+              abs(y) < Metrics.plotValueLimit else {
+            return nil
+        }
+        let point = Vec2(x, y)
+        let cell = max(abs(right - left), Metrics.epsilon)
+        // A real crossing converges to distance zero; a chord grazing a path
+        // endpoint stays a fraction of a cell away and is rejected.
+        guard path.distance(to: point) <= max(Metrics.rootMergeDistance,
+                                              cell * Metrics.refineCellFraction),
+              point.distance(to: hit) <= cell * 2 else {
+            return nil
+        }
+        return point
+    }
+
+    private func plotPlotIntersections(_ first: String, _ second: String) -> [Vec2] {
+        guard var f = Expression(first), var g = Expression(second) else {
+            return []
+        }
+        f.setAngleUnit(settings.angleUnit)
+        g.setAngleUnit(settings.angleUnit)
+        let span = Metrics.plotSpan
+        let steps = Metrics.plotSteps
+        var hits: [Vec2] = []
+        var previousX = -span
+        var previous = plotDifference(&f, &g, x: previousX)
+        for index in 1...steps {
+            let x = -span + 2 * span * Double(index) / Double(steps)
+            let difference = plotDifference(&f, &g, x: x)
+            if let d0 = previous, let d1 = difference,
+               (d0 < 0 && d1 >= 0) || (d0 > 0 && d1 <= 0),
+               let root = differenceRoot(f, g, left: previousX, right: x) {
+                hits.append(root)
+            }
+            previousX = x
+            previous = difference
+        }
+        return unique(hits)
+    }
+
+    /// The root of `first - second` inside `[left, right]` where the plots
+    /// change sign. The callers share one sampling grid so a preview and the
+    /// full solve refine the same cell.
+    private func differenceRoot(_ first: Expression, _ second: Expression,
+                                left: Double, right: Double) -> Vec2? {
+        var f = first
+        var g = second
+        guard let d0 = plotDifference(&f, &g, x: left),
+              let d1 = plotDifference(&f, &g, x: right),
+              (d0 < 0 && d1 >= 0) || (d0 > 0 && d1 <= 0) else {
+            return nil
+        }
+        var low = left
+        var high = right
+        var lowValue = d0
+        for _ in 0..<48 {
+            let middle = (low + high) / 2
+            guard let middleValue = plotDifference(&f, &g, x: middle) else {
+                return nil
+            }
+            if (lowValue < 0 && middleValue < 0) || (lowValue > 0 && middleValue > 0) {
+                low = middle
+                lowValue = middleValue
+            } else {
+                high = middle
+            }
+        }
+        let root = (low + high) / 2
+        guard let y = f.evaluate(x: root), y.isFinite else {
+            return nil
+        }
+        return Vec2(root, y)
+    }
+
+    /// Crossings between plots and paths, or between two plots, sampled only
+    /// across the pointer window and refined exactly like the full solve.
+    /// Snapping uses this so the preview shows the root a click will place.
+    func plotCrossings(plots: [String], paths: [EvalPath],
+                       near point: Vec2, tolerance: Double) -> [Vec2] {
+        let tol = max(tolerance, 0)
+        guard tol > 0 else {
+            return []
+        }
+        var parsers: [Expression] = []
+        for source in plots {
+            guard var parser = Expression(source) else {
+                continue
+            }
+            parser.setAngleUnit(settings.angleUnit)
+            parsers.append(parser)
+        }
+        guard !parsers.isEmpty else {
+            return []
+        }
+        let intervals = Metrics.snapPlotIntervals
+        var hits: [Vec2] = []
+        for parser in parsers {
+            var evaluator = parser
+            var lastSample: Vec2?
+            for index in 0...intervals {
+                let x = point.x - tol + 2 * tol * Double(index) / Double(intervals)
+                if let y = evaluator.evaluate(x: x), y.isFinite,
+                   abs(y) < Metrics.plotValueLimit {
+                    let sample = Vec2(x, y)
+                    if let lastSample {
+                        let chord = EvalPath.segment(lastSample, sample)
+                        for path in paths {
+                            for hit in chord.intersections(with: path) {
+                                hits.append(refine(evaluator, path: path, near: hit,
+                                                   left: lastSample.x, right: sample.x) ?? hit)
+                            }
+                        }
+                    }
+                    lastSample = sample
+                } else {
+                    lastSample = nil
+                }
+            }
+        }
+        for first in parsers.indices {
+            for second in parsers.indices where second > first {
+                for index in 0..<intervals {
+                    let left = point.x - tol + 2 * tol * Double(index) / Double(intervals)
+                    let right = point.x - tol + 2 * tol * Double(index + 1) / Double(intervals)
+                    if let root = differenceRoot(parsers[first], parsers[second],
+                                                 left: left, right: right) {
+                        hits.append(root)
+                    }
+                }
+            }
+        }
+        return unique(hits)
+    }
+
+    private func plotDifference(_ f: inout Expression, _ g: inout Expression,
+                                x: Double) -> Double? {
+        guard let first = f.evaluate(x: x), let second = g.evaluate(x: x),
+              first.isFinite, second.isFinite else {
+            return nil
+        }
+        return first - second
+    }
+
+    private func unique(_ points: [Vec2]) -> [Vec2] {
+        var result: [Vec2] = []
+        for point in points
+        where !result.contains(where: { $0.distance(to: point) < 1e-6 }) {
+            result.append(point)
+        }
+        return result
     }
 
     // MARK: - Measurements

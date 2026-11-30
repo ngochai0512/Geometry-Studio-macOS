@@ -126,6 +126,7 @@ enum AppPreferences {
         static let axesLabelSerif = "newSketch.axesLabelSerif"
         static let snap = "newSketch.snap"
         static let snapToPoints = "newSketch.snapToPoints"
+        static let snapToIntersections = "newSketch.snapToIntersections"
         static let showLabels = "newSketch.showLabels"
         static let showLengths = "newSketch.showLengths"
         static let smartGuides = "newSketch.smartGuides"
@@ -208,6 +209,9 @@ enum AppPreferences {
         if defaults.object(forKey: Keys.snapToPoints) != nil {
             settings.snapToPoints = defaults.bool(forKey: Keys.snapToPoints)
         }
+        if defaults.object(forKey: Keys.snapToIntersections) != nil {
+            settings.snapToIntersections = defaults.bool(forKey: Keys.snapToIntersections)
+        }
         if defaults.object(forKey: Keys.showLabels) != nil {
             settings.showLabels = defaults.bool(forKey: Keys.showLabels)
         }
@@ -252,6 +256,7 @@ enum AppPreferences {
         defaults.set(settings.axesLabelStyle.serif, forKey: Keys.axesLabelSerif)
         defaults.set(settings.snap, forKey: Keys.snap)
         defaults.set(settings.snapToPoints, forKey: Keys.snapToPoints)
+        defaults.set(settings.snapToIntersections, forKey: Keys.snapToIntersections)
         defaults.set(settings.showLabels, forKey: Keys.showLabels)
         defaults.set(settings.showLengths, forKey: Keys.showLengths)
         defaults.set(settings.smartGuides, forKey: Keys.smartGuides)

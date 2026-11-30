@@ -247,6 +247,7 @@ struct SettingsView: View {
 
             Section {
                 Toggle("Snap to points", isOn: $settings.snapToPoints)
+                Toggle("Snap to intersections", isOn: $settings.snapToIntersections)
                 Toggle("Snap points to grid", isOn: $settings.snap)
                 Toggle("Smart guides", isOn: $settings.smartGuides)
                 LabeledContent("Angle snap") {

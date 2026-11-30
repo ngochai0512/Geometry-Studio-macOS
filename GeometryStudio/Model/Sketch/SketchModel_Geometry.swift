@@ -19,6 +19,15 @@ struct SmartGuide: Hashable {
     var kind: Kind
 }
 
+/// One crossing of two visible paths, with the parents an intersection object
+/// needs.
+struct PathCrossing {
+    var point: Vec2
+    var first: UUID
+    var second: UUID
+    var index: Int
+}
+
 extension SketchModel {
 
     // MARK: geometry access
@@ -121,25 +130,81 @@ extension SketchModel {
 
     // MARK: smart guides and angle snapping
 
+    /// The visible objects smart snapping examines, in draw order. The crossing
+    /// search, the click lookup and the preview share this window, so a
+    /// previewed crossing can always be placed.
+    func snapCandidates(excluding: Set<UUID> = []) -> [SketchObject] {
+        Array(objects.lazy
+            .filter { $0.visible && !excluding.contains($0.id) }
+            .prefix(SketchMetrics.snapObjectLimit))
+    }
+
+    /// Crossings between visible paths. The full set (no `near`) is cached per
+    /// object revision; a near query filters the paths first, so the pointer,
+    /// not the sketch size, sets the cost. Plots are sampled separately.
+    /// With `near`, only paths within `tolerance` of that point are paired: a
+    /// crossing that close has to lie on both parents, so neither parent can be
+    /// farther away. That makes the cost depend on the pointer, not the sketch.
+    func crossings(near point: Vec2? = nil,
+                   tolerance: Double = 0,
+                   excluding: Set<UUID> = []) -> [PathCrossing] {
+        var e = evaluator()
+        return crossings(near: point, tolerance: tolerance,
+                         excluding: excluding, using: &e)
+    }
+
+    func crossings(near point: Vec2?,
+                   tolerance: Double,
+                   excluding: Set<UUID>,
+                   using e: inout GeometryEval) -> [PathCrossing] {
+        if excluding.isEmpty, point == nil, cachedCrossingsRevision == objectsRevision {
+            return cachedCrossings
+        }
+        var paths: [(id: UUID, path: EvalPath)] = []
+        for object in snapCandidates(excluding: excluding) {
+            if case .functionPlot = object.kind {
+                continue
+            }
+            if let path = e.path(object.id) {
+                paths.append((object.id, path))
+            }
+        }
+        if let point {
+            let limit = max(tolerance, 0)
+            paths = paths.filter { $0.path.distance(to: point) <= limit }
+        }
+        var result: [PathCrossing] = []
+        for i in paths.indices {
+            for j in paths.indices where j > i {
+                let hits = paths[i].path.intersections(with: paths[j].path)
+                for (index, hit) in hits.enumerated() {
+                    result.append(PathCrossing(point: hit,
+                                               first: paths[i].id,
+                                               second: paths[j].id,
+                                               index: index))
+                }
+            }
+        }
+        if excluding.isEmpty, point == nil {
+            cachedCrossings = result
+            cachedCrossingsRevision = objectsRevision
+        }
+        return result
+    }
+
     /// Snaps `point` to geometry worth aligning with and returns the guides to
-    /// draw. Existing points win over angle snapping, which wins over guide
-    /// projections, which win over the grid.
+    /// draw. Existing points win over intersections, which win over midpoints
+    /// and angle snapping, which win over alignment guides and the grid.
     func smartSnappedPoint(_ point: Vec2,
                            tolerance: Double,
                            anchor: Vec2? = nil,
-                           excluding: Set<UUID> = [],
-                           includeIntersections: Bool = true) -> (point: Vec2, guides: [SmartGuide]) {
+                           excluding: Set<UUID> = []) -> (point: Vec2, guides: [SmartGuide]) {
         let tol = max(tolerance, 0.02)
-        guard settings.snapToPoints || settings.smartGuides else {
-            return (angleSnappedPoint(snapped(point), anchor: anchor), [])
-        }
-
         var e = evaluator()
         let visible = objects.filter { $0.visible && !excluding.contains($0.id) }
+        let candidates = Array(visible.prefix(SketchMetrics.snapObjectLimit))
 
-        // Point snapping is its own mode and wins over the grid: clicking a
-        // point reuses it even when grid snapping would round the click to a
-        // lattice node.
+        // 1. Existing points.
         if settings.snapToPoints {
             var best: (point: Vec2, distance: Double)?
             for object in visible {
@@ -160,6 +225,47 @@ extension SketchModel {
             }
         }
 
+        // 2. Intersections beat midpoints, alignment and the grid: a crossing is
+        // a precise target, while the grid is only a fallback.
+        if settings.snapToIntersections, visible.count <= SketchMetrics.snapObjectCeiling {
+            var paths: [EvalPath] = []
+            var plots: [String] = []
+            for object in candidates {
+                if case .functionPlot(let expression) = object.kind {
+                    plots.append(expression)
+                } else if let path = e.evaluate(object.id).path {
+                    paths.append(path)
+                }
+            }
+
+            var best: (point: Vec2, distance: Double)?
+            func consider(_ candidate: Vec2) {
+                let distance = candidate.distance(to: point)
+                guard distance <= tol,
+                      distance < (best?.distance ?? .greatestFiniteMagnitude) else {
+                    return
+                }
+                best = (candidate, distance)
+            }
+
+            for crossing in crossings(near: point, tolerance: tol,
+                                      excluding: excluding, using: &e) {
+                consider(crossing.point)
+            }
+            // A plot has no closed form, so sample it across the tolerance
+            // window only. The evaluator refines the same way the full solve
+            // does, so the guide and the placed point agree.
+            for hit in e.plotCrossings(plots: plots, paths: paths,
+                                       near: point, tolerance: tol) {
+                consider(hit)
+            }
+
+            if let best {
+                return (best.point, [crosshair(at: best.point, kind: .intersection)])
+            }
+        }
+
+        // 3. Smart guides, then grid.
         guard settings.smartGuides else {
             return (angleSnappedPoint(snapped(point), anchor: anchor), [])
         }
@@ -184,27 +290,6 @@ extension SketchModel {
                 let d = mid.distance(to: point)
                 if d <= tol {
                     geometry.append((mid, d, [crosshair(at: mid, kind: .midpoint)]))
-                }
-            }
-        }
-
-        // Intersections only matter while a new point is being placed. Capping
-        // the pair count keeps the drag path responsive on a dense sketch.
-        if includeIntersections, anchor != nil, visible.count <= 240 {
-            var paths: [EvalPath] = []
-            for object in visible.prefix(18) {
-                if let path = e.evaluate(object.id).path {
-                    paths.append(path)
-                }
-            }
-            for i in paths.indices {
-                for j in paths.indices where j > i {
-                    for hit in paths[i].intersections(with: paths[j]) {
-                        let d = hit.distance(to: point)
-                        if d <= tol {
-                            geometry.append((hit, d, [crosshair(at: hit, kind: .intersection)]))
-                        }
-                    }
                 }
             }
         }
@@ -262,6 +347,39 @@ extension SketchModel {
         }
 
         return (angleSnappedPoint(snapped(point), anchor: anchor), [])
+    }
+
+    /// The nearest crossing of two visible paths within `tolerance` of `point`,
+    /// with the parents and hit index an `.intersection` object needs.
+    func crossing(near point: Vec2, tolerance: Double) -> (first: UUID, second: UUID,
+                                                          index: Int, point: Vec2)? {
+        var e = evaluator()
+        var paths: [UUID] = []
+        // Snap candidates are exactly the window the preview examined, so a
+        // crossing the preview offered is found here as well.
+        for object in snapCandidates() where e.path(object.id) != nil {
+            paths.append(object.id)
+        }
+        guard paths.count >= 2 else {
+            return nil
+        }
+        var best: (UUID, UUID, Int, Vec2, Double)?
+        for i in paths.indices {
+            for j in paths.indices where j > i {
+                let hits = e.intersections(between: paths[i], and: paths[j])
+                for (index, hit) in hits.enumerated() {
+                    let distance = hit.distance(to: point)
+                    if distance <= tolerance,
+                       distance < (best?.4 ?? .greatestFiniteMagnitude) {
+                        best = (paths[i], paths[j], index, hit, distance)
+                    }
+                }
+            }
+        }
+        guard let best else {
+            return nil
+        }
+        return (best.0, best.1, best.2, best.3)
     }
 
     /// Rounds the drawing direction around `anchor` to the chosen increment,
@@ -476,6 +594,7 @@ extension SketchModel {
         current.axesLabelStyle = new.axesLabelStyle
         current.snap = new.snap
         current.snapToPoints = new.snapToPoints
+        current.snapToIntersections = new.snapToIntersections
         current.showLabels = new.showLabels
         current.showLengths = new.showLengths
         current.smartGuides = new.smartGuides

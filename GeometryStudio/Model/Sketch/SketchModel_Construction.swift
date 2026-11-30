@@ -230,22 +230,45 @@ extension SketchModel {
             return
         }
         var e = evaluator()
-        guard let p1 = e.path(paths[0]), let p2 = e.path(paths[1]) else {
+        guard e.path(paths[0]) != nil, e.path(paths[1]) != nil else {
             return
         }
-        let hits = p1.intersections(with: p2)
+        let hits = e.intersections(between: paths[0], and: paths[1])
         guard !hits.isEmpty else {
             statusMessage = "Those objects do not meet"
             return
         }
+        // Two plots can meet many times across the plane; construct the ones in
+        // view so the canvas does not fill with off-screen points.
+        var chosen = Array(hits.enumerated())
+        if paths.contains(where: isFunctionPlot) {
+            let rect = visibleRect(size: canvasSize)
+            chosen = Array(chosen.filter { rect.contains($0.element) }
+                .prefix(SketchMetrics.constructedIntersectionLimit))
+        }
+        guard !chosen.isEmpty else {
+            statusMessage = "No intersection in view"
+            return
+        }
         checkpoint("Construct Intersection")
         var created: [UUID] = []
-        for i in hits.indices {
-            let id = commit(kind: .intersection(a: paths[0], b: paths[1], index: i), label: nextPointLabel())
+        for (index, hit) in chosen {
+            let id = commit(kind: .intersection(a: paths[0], b: paths[1], index: index),
+                            label: nextPointLabel())
+            if let i = self.index(of: id) {
+                objects[i].position = hit
+            }
             created.append(id)
         }
         selection = created
         statusMessage = "\(created.count) intersection\(created.count == 1 ? "" : "s") created"
+    }
+
+    private func isFunctionPlot(_ id: UUID) -> Bool {
+        if case .functionPlot = objectByID(id)?.kind {
+            return true
+        }
+        return false
     }
 
     func constructSegment() {

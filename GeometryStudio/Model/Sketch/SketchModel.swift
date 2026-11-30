@@ -57,6 +57,15 @@ final class SketchModel {
     /// Playback multiplier for the clock and the Step button. Clamped at use.
     var animationSpeed: Double = 1
 
+    /// Bumped when the object array changes, so geometry-derived caches can be
+    /// reused between pointer events.
+    @ObservationIgnored
+    private(set) var objectsRevision = 0
+    @ObservationIgnored
+    var cachedCrossings: [PathCrossing] = []
+    @ObservationIgnored
+    var cachedCrossingsRevision = -1
+
     @ObservationIgnored
     var openGroup = false
     @ObservationIgnored
@@ -134,6 +143,7 @@ final class SketchModel {
         }
         set {
             document.objects = newValue
+            objectsRevision &+= 1
         }
     }
     var settings: CanvasSettings {
@@ -181,6 +191,7 @@ final class SketchModel {
         stopAnimationClock()
         animationPointID = nil
         document = newDocument
+        objectsRevision &+= 1
         selection = []
         draft = []
         smartGuides = []

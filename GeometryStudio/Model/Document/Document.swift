@@ -65,6 +65,8 @@ struct CanvasSettings: Codable, Hashable {
     /// Clicking near an existing point reuses it instead of creating a second
     /// point, and the point wins over grid snapping.
     var snapToPoints: Bool = true
+    /// Whether smart snapping may target intersections of paths.
+    var snapToIntersections: Bool = true
     var showLabels: Bool = true
     /// Whether the inspector shows a segment's editable length.
     var showLengths: Bool = true
@@ -102,6 +104,7 @@ struct CanvasSettings: Codable, Hashable {
             ?? AxisLabelStyle()
         snap = try c.decodeIfPresent(Bool.self, forKey: .snap) ?? false
         snapToPoints = try c.decodeIfPresent(Bool.self, forKey: .snapToPoints) ?? true
+        snapToIntersections = try c.decodeIfPresent(Bool.self, forKey: .snapToIntersections) ?? true
         showLabels = try c.decodeIfPresent(Bool.self, forKey: .showLabels) ?? true
         showLengths = try c.decodeIfPresent(Bool.self, forKey: .showLengths) ?? true
         smartGuides = try c.decodeIfPresent(Bool.self, forKey: .smartGuides) ?? true

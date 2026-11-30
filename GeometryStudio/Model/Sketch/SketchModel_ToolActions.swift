@@ -30,6 +30,21 @@ extension SketchModel {
             smartGuides = smart.guides
             return existing
         }
+        // A click on a crossing becomes an intersection that follows both
+        // parents, not a point glued to one of them.
+        if smart.guides.contains(where: { $0.kind == .intersection }),
+           let crossing = crossing(near: target, tolerance: tolerance) {
+            checkpoint("Add Intersection")
+            var object = makeObject(kind: .intersection(a: crossing.first,
+                                                       b: crossing.second,
+                                                       index: crossing.index))
+            object.position = crossing.point
+            object.label = nextPointLabel()
+            object.order = (objects.map(\.order).max() ?? 0) + 1
+            objects.append(object)
+            smartGuides = smart.guides
+            return object.id
+        }
         // Attach to a path when the click is close to one.
         var e = evaluator()
         var bestPath: (UUID, Double)?

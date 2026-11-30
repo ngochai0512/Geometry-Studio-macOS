@@ -62,6 +62,15 @@ enum SketchMetrics {
     static func arrowHeadLength(for length: Double) -> Double {
         min(arrowMaximumLength, max(arrowMinimumLength, length * 0.5))
     }
+
+    /// Visible objects smart snapping and crossing search inspect. One window
+    /// keeps previews, clicks and the crossing lookup in agreement.
+    static let snapObjectLimit = 18
+    /// Above this many visible objects, crossing snapshots skip the pair pass
+    /// so a large sketch stays responsive.
+    static let snapObjectCeiling = 240
+    /// The intersection command creates at most this many points per plot pair.
+    static let constructedIntersectionLimit = 24
 }
 
 enum AngleUnit: String, Codable, CaseIterable, Identifiable {
