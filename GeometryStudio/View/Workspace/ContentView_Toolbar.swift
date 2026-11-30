@@ -201,6 +201,7 @@ extension ContentView {
             Divider()
 
             Toggle("Snap to Points", isOn: $model.settings.snapToPoints)
+            Toggle("Snap to Intersections", isOn: $model.settings.snapToIntersections)
             Toggle("Snap to Grid", isOn: $model.settings.snap)
             Toggle("Smart Guides", isOn: $model.settings.smartGuides)
 
@@ -242,59 +243,7 @@ extension ContentView {
 
     var constructMenu: some View {
         Menu {
-            Button("Midpoint") { model.constructMidpoint() }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
-                .disabled(!model.canConstructMidpoint)
-            Button("Perpendicular Line") { model.constructPerpendicular() }
-                .disabled(!model.canConstructPerpendicular)
-            Button("Parallel Line") { model.constructParallel() }
-                .disabled(!model.canConstructParallel)
-            Button("Angle Bisector") { model.constructBisector() }
-                .disabled(!model.canConstructBisector)
-            Button("Intersection") { model.constructIntersection() }
-                .disabled(!model.canConstructIntersection)
-            Divider()
-            Button("Segment") { model.constructSegment() }
-                .disabled(!model.canConstructSegment)
-            Button("Circle by Center + Point") { model.constructCircle() }
-                .disabled(!model.canConstructCircle)
-            Button("Circle by Center + Radius…") {
-                NotificationCenter.default.post(name: .openCircleRadius, object: nil)
-            }
-            .disabled(!model.canConstructCircleRadius)
-            Button("Arc on Circle") { model.constructArcOnCircle() }
-                .disabled(!model.canConstructArcOnCircle)
-            Button("Arc Through 3 Points") { model.constructArcThroughPoints() }
-                .disabled(!model.canConstructArcThroughPoints)
-            Button("Polygon Interior") { model.constructPolygon() }
-                .disabled(!model.canConstructPolygon)
-            Button("Point on Object") { model.constructPointOnPath() }
-                .disabled(!model.canConstructPointOnPath)
-            Divider()
-            Button("Perpendicular Bisector") { model.constructPerpendicularBisector() }
-                .disabled(!model.canConstructPerpendicularBisector)
-            Button("Tangents") { model.constructTangents() }
-                .disabled(!model.canConstructTangents)
-            Button("Radical Axis") { model.constructRadicalAxis() }
-                .disabled(!model.canConstructRadicalAxis)
-            Button("Vector") { model.constructVector() }
-                .disabled(!model.canConstructVector)
-            Button("Vector Sum") { model.constructVectorSum(subtract: false) }
-                .disabled(!model.canConstructVectorSum)
-            Button("Vector Difference") { model.constructVectorSum(subtract: true) }
-                .disabled(!model.canConstructVectorSum)
-            Button("Parameter") { model.addParameter() }
-            Menu("Coordinate System") {
-                Button("Cartesian") { model.constructCoordinateSystem(.cartesian) }
-                Button("Polar") { model.constructCoordinateSystem(.polar) }
-            }
-            Divider()
-            Button("Locus") { model.constructLocus() }
-                .disabled(!model.canConstructLocus)
-            Divider()
-            Button("Construction Protocol…") {
-                NotificationCenter.default.post(name: .openProtocol, object: nil)
-            }
+            constructCommandMenu(for: model)
         } label: {
             Label("Construct", systemImage: "hammer")
         }
@@ -303,54 +252,252 @@ extension ContentView {
 
     var measureMenu: some View {
         Menu {
-            Button("Distance") { model.measure(.distance) }
-                .disabled(!model.canMeasure(.distance))
-            Button("Length") { model.measure(.length) }
-                .disabled(!model.canMeasure(.length))
-            Button("Perimeter") { model.measure(.perimeter) }
-                .disabled(!model.canMeasure(.perimeter))
-            Button("Circumference") { model.measure(.circumference) }
-                .disabled(!model.canMeasure(.circumference))
-            Button("Angle") { model.measure(.angle) }
-                .disabled(!model.canMeasure(.angle))
-            Button("Arc Angle") { model.measure(.arcAngle) }
-                .disabled(!model.canMeasure(.arcAngle))
-            Button("Arc Length") { model.measure(.arcLength) }
-                .disabled(!model.canMeasure(.arcLength))
-            Button("Area") { model.measure(.area) }
-                .disabled(!model.canMeasure(.area))
-            Button("Radius") { model.measure(.radius) }
-                .disabled(!model.canMeasure(.radius))
-            Button("Ratio") { model.measure(.ratio) }
-                .disabled(!model.canMeasure(.ratio))
-            Divider()
-            Button("Coordinates") { model.measure(.coordinates) }
-                .disabled(!model.canMeasure(.coordinates))
-            Button("Abscissa") { model.measure(.abscissa) }
-                .disabled(!model.canMeasure(.abscissa))
-            Button("Ordinate") { model.measure(.ordinate) }
-                .disabled(!model.canMeasure(.ordinate))
-            Button("Polar Distance") { model.measure(.polarDistance) }
-                .disabled(!model.canMeasure(.polarDistance))
-            Button("Polar Direction") { model.measure(.polarDirection) }
-                .disabled(!model.canMeasure(.polarDirection))
-            Button("Coordinate Distance") { model.measure(.coordinateDistance) }
-                .disabled(!model.canMeasure(.coordinateDistance))
-            Button("Equation") { model.measure(.equation) }
-                .disabled(!model.canMeasure(.equation))
-            Button("Slope") { model.measure(.slope) }
-                .disabled(!model.canMeasure(.slope))
-            Divider()
-            Button("Measure All") { model.measureAll() }
-                .disabled(!model.canMeasureSelection)
-            Divider()
-            Button("Calculate…") {
-                calculationText = ""
-                showCalculation = true
-            }
+            measureCommandMenu(for: model)
         } label: {
             Label("Measure", systemImage: "ruler")
         }
         .help("Measure the selection")
     }
+}
+
+// MARK: - Shared command tables
+
+/// One Construct item. Both the toolbar menu and the menu bar render from this
+/// table so titles, actions and availability cannot drift apart.
+enum ConstructCommand: String, CaseIterable, Identifiable {
+    case midpoint
+    case perpendicular
+    case parallel
+    case bisector
+    case intersection
+    case segment
+    case circle
+    case circleRadius
+    case arcOnCircle
+    case arcThroughPoints
+    case polygon
+    case pointOnPath
+    case perpendicularBisector
+    case tangents
+    case radicalAxis
+    case vector
+    case vectorSum
+    case vectorDifference
+    case parameter
+    case coordinateSystem
+    case locus
+    case constructionProtocol
+
+    var id: String {
+        rawValue
+    }
+
+    var title: String {
+        switch self {
+        case .midpoint:
+            return "Midpoint"
+        case .perpendicular:
+            return "Perpendicular Line"
+        case .parallel:
+            return "Parallel Line"
+        case .bisector:
+            return "Angle Bisector"
+        case .intersection:
+            return "Intersection"
+        case .segment:
+            return "Segment"
+        case .circle:
+            return "Circle by Center + Point"
+        case .circleRadius:
+            return "Circle by Center + Radius…"
+        case .arcOnCircle:
+            return "Arc on Circle"
+        case .arcThroughPoints:
+            return "Arc Through 3 Points"
+        case .polygon:
+            return "Polygon Interior"
+        case .pointOnPath:
+            return "Point on Object"
+        case .perpendicularBisector:
+            return "Perpendicular Bisector"
+        case .tangents:
+            return "Tangents"
+        case .radicalAxis:
+            return "Radical Axis"
+        case .vector:
+            return "Vector"
+        case .vectorSum:
+            return "Vector Sum"
+        case .vectorDifference:
+            return "Vector Difference"
+        case .parameter:
+            return "Parameter"
+        case .coordinateSystem:
+            return "Coordinate System"
+        case .locus:
+            return "Locus"
+        case .constructionProtocol:
+            return "Construction Protocol…"
+        }
+    }
+
+    var dividerBefore: Bool {
+        switch self {
+        case .segment, .perpendicularBisector, .locus, .constructionProtocol:
+            return true
+        default:
+            return false
+        }
+    }
+
+    func isAvailable(in model: SketchModel) -> Bool {
+        switch self {
+        case .midpoint:
+            return model.canConstructMidpoint
+        case .perpendicular:
+            return model.canConstructPerpendicular
+        case .parallel:
+            return model.canConstructParallel
+        case .bisector:
+            return model.canConstructBisector
+        case .intersection:
+            return model.canConstructIntersection
+        case .segment:
+            return model.canConstructSegment
+        case .circle:
+            return model.canConstructCircle
+        case .circleRadius:
+            return model.canConstructCircleRadius
+        case .arcOnCircle:
+            return model.canConstructArcOnCircle
+        case .arcThroughPoints:
+            return model.canConstructArcThroughPoints
+        case .polygon:
+            return model.canConstructPolygon
+        case .pointOnPath:
+            return model.canConstructPointOnPath
+        case .perpendicularBisector:
+            return model.canConstructPerpendicularBisector
+        case .tangents:
+            return model.canConstructTangents
+        case .radicalAxis:
+            return model.canConstructRadicalAxis
+        case .vector:
+            return model.canConstructVector
+        case .vectorSum, .vectorDifference:
+            return model.canConstructVectorSum
+        case .parameter, .coordinateSystem, .constructionProtocol:
+            return true
+        case .locus:
+            return model.canConstructLocus
+        }
+    }
+
+    func perform(on model: SketchModel) {
+        switch self {
+        case .midpoint:
+            model.constructMidpoint()
+        case .perpendicular:
+            model.constructPerpendicular()
+        case .parallel:
+            model.constructParallel()
+        case .bisector:
+            model.constructBisector()
+        case .intersection:
+            model.constructIntersection()
+        case .segment:
+            model.constructSegment()
+        case .circle:
+            model.constructCircle()
+        case .circleRadius:
+            NotificationCenter.default.post(name: .openCircleRadius, object: nil)
+        case .arcOnCircle:
+            model.constructArcOnCircle()
+        case .arcThroughPoints:
+            model.constructArcThroughPoints()
+        case .polygon:
+            model.constructPolygon()
+        case .pointOnPath:
+            model.constructPointOnPath()
+        case .perpendicularBisector:
+            model.constructPerpendicularBisector()
+        case .tangents:
+            model.constructTangents()
+        case .radicalAxis:
+            model.constructRadicalAxis()
+        case .vector:
+            model.constructVector()
+        case .vectorSum:
+            model.constructVectorSum(subtract: false)
+        case .vectorDifference:
+            model.constructVectorSum(subtract: true)
+        case .parameter:
+            model.addParameter()
+        case .coordinateSystem:
+            break // Rendered as its own submenu.
+        case .locus:
+            model.constructLocus()
+        case .constructionProtocol:
+            NotificationCenter.default.post(name: .openProtocol, object: nil)
+        }
+    }
+}
+
+@ViewBuilder
+func constructCommandMenu(for model: SketchModel?) -> some View {
+    ForEach(ConstructCommand.allCases) { command in
+        if command.dividerBefore {
+            Divider()
+        }
+        if command == .coordinateSystem {
+            Menu("Coordinate System") {
+                Button("Cartesian") { model?.constructCoordinateSystem(.cartesian) }
+                Button("Polar") { model?.constructCoordinateSystem(.polar) }
+            }
+            .disabled(model == nil)
+        } else if command == .midpoint {
+            Button(command.title) {
+                if let model {
+                    command.perform(on: model)
+                }
+            }
+            .keyboardShortcut("m", modifiers: [.command, .shift])
+            .disabled(model.map { !command.isAvailable(in: $0) } ?? true)
+        } else {
+            Button(command.title) {
+                if let model {
+                    command.perform(on: model)
+                }
+            }
+            .disabled(model.map { !command.isAvailable(in: $0) } ?? true)
+        }
+    }
+}
+
+@ViewBuilder
+func measureCommandMenu(for model: SketchModel?) -> some View {
+    ForEach(MeasureKind.allCases) { kind in
+        if kind == .coordinates {
+            Divider()
+        }
+        Button(kind.title) {
+            if let model {
+                model.measure(kind)
+            }
+        }
+        .disabled(model.map { !$0.canMeasure(kind) } ?? true)
+    }
+    Divider()
+    Button("Measure All") { model?.measureAll() }
+        .disabled(model.map { !$0.canMeasureSelection } ?? true)
+    Divider()
+    Button("Calculate…") {
+        NotificationCenter.default.post(name: .openCalculation, object: nil)
+    }
+    .disabled(model == nil)
+}
+
+#Preview("Toolbar") {
+    ContentView(model: SketchModel.sample(), presentsOnboarding: false)
+        .frame(width: 1100, height: 760)
 }
