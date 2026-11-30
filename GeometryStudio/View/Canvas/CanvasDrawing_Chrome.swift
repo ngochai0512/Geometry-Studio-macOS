@@ -290,11 +290,22 @@ extension SketchCanvas {
         return model.smartSnappedPoint(world,
                                        tolerance: 9 / model.settings.scale,
                                        anchor: anchor,
-                                       excluding: exclusions,
-                                       includeIntersections: false)
+                                       excluding: exclusions)
+    }
+
+    /// The snap a point click would use at the pointer, shown before the click.
+    func drawPointSnapPreview(context: inout GraphicsContext, size: CGSize) {
+        guard let hover = model.hoverWorld else {
+            return
+        }
+        drawGuides(draftSnap(at: hover, anchor: nil).guides, context: &context, size: size)
     }
 
     func drawDraft(context: inout GraphicsContext, size: CGSize) {
+        if model.tool == .point, model.draft.isEmpty, dragPreviewStart == nil {
+            drawPointSnapPreview(context: &context, size: size)
+            return
+        }
         var evaluator = model.evaluator()
         var pending = model.draft.compactMap { evaluator.evaluate($0).point }
         var previewAnchor: Vec2?
@@ -442,4 +453,9 @@ extension SketchCanvas {
             .foregroundStyle(secondaryInk.opacity(0.65))
         context.draw(label, at: CGPoint(x: x, y: y - 6), anchor: .bottomLeading)
     }
+}
+
+#Preview("Chrome") {
+    SketchCanvas(model: SketchModel.sample(), onTextAt: { _ in })
+        .frame(width: 860, height: 620)
 }

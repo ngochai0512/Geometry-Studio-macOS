@@ -83,7 +83,7 @@ struct SketchCanvas: View {
 
     /// The Canvas closure draws outside the body's observation scope, so read its
     /// inputs here to tie redraws to model changes. Hover is a drawing input only
-    /// while a draft is being placed; otherwise the status bar owns it.
+    /// while a draft is being placed or the point tool previews its snap.
     private var observedDrawingState: (
         SketchDocument,
         [UUID],
@@ -95,7 +95,7 @@ struct SketchCanvas: View {
         [SmartGuide],
         UUID?
     ) {
-        let hover = model.draft.isEmpty ? nil : model.hoverWorld
+        let hover = (model.draft.isEmpty && model.tool != .point) ? nil : model.hoverWorld
         return (model.document, model.selection, model.draft, hover,
                 model.tracedIDs, model.tracePaths, model.tool, model.smartGuides,
                 hoveredObjectID)
@@ -153,10 +153,10 @@ struct SketchCanvas: View {
                         model.hoverWorld = world
                     }
                     model.lastPointerWorld = world
-                    // A click-built draft previews its next endpoint from the
-                    // hover world, so that is where its snap is felt. Drag-built
+                    // A click-built draft and the point tool preview their snap
+                    // from the hover world, so that is where it is felt. Drag-built
                     // drafts play the same haptic from the drag handler.
-                    if !model.draft.isEmpty, dragPreviewStart == nil {
+                    if model.tool == .point || !model.draft.isEmpty, dragPreviewStart == nil {
                         let preview = draftSnap(at: world, anchor: model.draftAnchor)
                         if preview.point.distance(to: world) > 1e-6,
                            lastSnapWorld != preview.point {
