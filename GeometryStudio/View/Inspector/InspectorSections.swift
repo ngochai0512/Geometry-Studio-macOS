@@ -145,8 +145,8 @@ extension InspectorView {
            let object = model.objectByID(id) {
             if case .freePoint = object.kind {
                 Section("Position") {
-                    lengthField("X", pointXBinding(id))
-                    lengthField("Y", pointYBinding(id))
+                    lengthField("x", pointXBinding(id))
+                    lengthField("y", pointYBinding(id))
                 }
             } else if case .circleRadius = object.kind {
                 Section("Geometry") {

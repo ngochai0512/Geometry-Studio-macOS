@@ -134,7 +134,7 @@ extension GeometryEval {
         let unit = settings.lengthUnit
         let x = formatNumber(point.x / unit.perUnit, precision: settings.precision)
         let y = formatNumber(point.y / unit.perUnit, precision: settings.precision)
-        return "(\(x), \(y)) \(unit.short)"
+        return "(\(x),\(y))"
     }
 
     private func transformName(_ kind: TransformKind) -> String {

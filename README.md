@@ -79,7 +79,7 @@ app-bundle binary does not carry it.
 - **Animation and tracing** — animate a point along its constraint at 0.25×–4×, reverse the
   direction, step one frame at a time, trace moving objects, and construct a locus from a
   driver point and the point it drives.
-- **Inspector** — one panel with the selected object above a persistent, collapsible layer list: label, definition, editable X/Y, radius, length and angle, colour, line width, dash, tick marks, angle marker, point shape and size, fill, arc fill, parameters, coordinate systems, units, angle unit and decimal precision.
+- **Inspector** — one panel with the selected object above a persistent, collapsible layer list: label, definition, editable x/y, radius, length and angle, colour, line width, dash, tick marks, angle marker, point shape and size, fill, arc fill, parameters, coordinate systems, units, angle unit and decimal precision.
 - **Construction protocol** — a sheet listing every construction step in order.
 - **Documents** — a document-based app: new, open, save and save as (`.gsp`, JSON document format),
   autosave, Versions, Open Recent, multiple windows and tabs, a revision stamp in the document,
@@ -99,7 +99,7 @@ app-bundle binary does not carry it.
   30°, 45°, 90°); square, dense, triangular, polar and isometric grids. The toolbar grid menu
   switches visibility, style, colour, axes, labels, snapping and angle increments in one place.
 - **Editing** — a persistent layer list with search, kind filter, collapsible groups, lock and
-  front/back order; numeric X/Y, radius, length and angle fields; double-click a free point to
+  front/back order; numeric x/y, radius, length and angle fields; double-click a free point to
   type its coordinates, or a label to rename it; drag any construction by its free points;
   on-canvas scale and rotate handles; duplicate (⌘D), copy and paste across documents, and
   paste in place.

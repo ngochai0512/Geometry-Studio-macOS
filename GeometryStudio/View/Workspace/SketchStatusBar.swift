@@ -39,7 +39,7 @@ struct SketchStatusBar: View {
             Spacer(minLength: 6)
 
             if let hover = model.hoverWorld {
-                Text("x \(fmt(hover.x / model.settings.lengthUnit.perUnit))   y \(fmt(hover.y / model.settings.lengthUnit.perUnit)) \(model.settings.lengthUnit.short)")
+                Text("x \(fmt(hover.x / model.settings.lengthUnit.perUnit))   y \(fmt(hover.y / model.settings.lengthUnit.perUnit))")
                     .font(.system(.caption, design: .monospaced, weight: .medium))
                     .foregroundStyle(.secondary)
             }

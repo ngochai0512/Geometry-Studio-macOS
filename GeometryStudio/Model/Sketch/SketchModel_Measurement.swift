@@ -372,7 +372,7 @@ extension SketchModel {
         let x = formatter.formatNumber(point.x / unit.perUnit, precision: settings.precision)
         let y = formatter.formatNumber(point.y / unit.perUnit, precision: settings.precision)
         var rows: [(String, String)] = [
-            (object.label.isEmpty ? "Point" : object.label, "\(x), \(y) \(unit.short)")
+            (object.label.isEmpty ? "Point" : object.label, "(\(x),\(y))")
         ]
         for measurement in objects {
             guard case .measurement(let kind, let refs) = measurement.kind,

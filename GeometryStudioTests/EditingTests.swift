@@ -149,7 +149,8 @@ struct EditingTests {
         }
         var evaluator = model.evaluator()
         let result = evaluator.evaluate(measurement.id)
-        #expect(result.text?.contains(" in") == true)
+        #expect(result.text?.contains("(1.18,1.57)") == true)
+        #expect(result.text?.contains(" in") == false)
         #expect(abs((result.value ?? 0) - 3) < 1e-9)
     }
 

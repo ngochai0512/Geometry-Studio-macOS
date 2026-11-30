@@ -122,7 +122,7 @@ extension GeometryEval {
                 let x = formatNumber(local.x / framePerUnit, precision: precision)
                 let y = formatNumber(local.y / framePerUnit, precision: precision)
                 result.value = local.x
-                result.text = "\(name) = (\(x), \(y)) \(frameUnit.short)"
+                result.text = "\(name) = (\(x),\(y))"
                 result.anchor = p + Vec2(0.55, 0.5)
             }
         case .abscissa:
