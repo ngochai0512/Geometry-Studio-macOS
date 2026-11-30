@@ -156,6 +156,10 @@ extension SketchModel {
     func headerDefinition(for object: SketchObject) -> String {
         let definition = definition(for: object)
         if case .parameter = object.kind {
+            // The name is the title; keep the value and range only.
+            if let separator = definition.range(of: " = ") {
+                return "Value " + String(definition[separator.upperBound...])
+            }
             return definition
         }
         let name = shortName(for: object)
