@@ -54,7 +54,26 @@ extension SketchCanvas {
 
                     if model.tool == .select {
                         let tol = 9 / model.settings.scale
-                        if let handle = selectionHandleHit(value.startLocation, size: size) {
+                        let hit = model.hitTest(world, tolerance: tol)
+                        let hitObject = hit.flatMap { model.objectByID($0) }
+                        if let labelHit = model.hitTestLabel(world, tolerance: tol),
+                           let object = model.objectByID(labelHit) {
+                            pressHitID = labelHit
+                            dragNeedsHold = !model.selection.contains(labelHit)
+                            dragLabelID = labelHit
+                            dragLabelBaseOffset = object.offset
+                            dragLabelBasePosition = object.position ?? .zero
+                            dragLabelIsCaption = isPositionCard(object)
+                        } else if let hit, let hitObject,
+                                  hitObject.isPointLike || isTransformedPoint(hitObject),
+                                  !hitObject.isLocked {
+                            // A point wins over a bounding-box handle: on an
+                            // axis-aligned segment the corner handles sit on the
+                            // endpoints, and scaling would move both.
+                            pressHitID = hit
+                            dragNeedsHold = !model.selection.contains(hit)
+                            dragPointID = model.beginDrag(at: world, tolerance: tol)
+                        } else if let handle = selectionHandleHit(value.startLocation, size: size) {
                             selectionHandle = handle
                             handleBasePositions = model.movableSelectionPositions()
                             handleCenter = model.movableSelectionBounds()?.center ?? .zero
@@ -62,16 +81,7 @@ extension SketchCanvas {
                             lastRotationDetent = nil
                             pressHitID = nil
                             dragNeedsHold = false
-                        } else if let labelHit = model.hitTestLabel(world, tolerance: tol),
-                                  let object = model.objectByID(labelHit) {
-                            pressHitID = labelHit
-                            dragNeedsHold = !model.selection.contains(labelHit)
-                            dragLabelID = labelHit
-                            dragLabelBaseOffset = object.offset
-                            dragLabelBasePosition = object.position ?? .zero
-                            dragLabelIsCaption = isPositionCard(object)
-                        } else if let hit = model.hitTest(world, tolerance: tol),
-                                  let object = model.objectByID(hit) {
+                        } else if let hit, let object = hitObject {
                             pressHitID = hit
                             dragNeedsHold = !model.selection.contains(hit)
                             if object.isPointLike || isTransformedPoint(object) {
@@ -110,8 +120,7 @@ extension SketchCanvas {
                     let preview = model.smartSnappedPoint(
                         current,
                         tolerance: 9 / model.settings.scale,
-                        anchor: start,
-                        includeIntersections: false
+                        anchor: start
                     )
                     if preview.point.distance(to: current) > 1e-6,
                        lastSnapWorld != preview.point {
