@@ -6,74 +6,102 @@ extension SketchModel {
 
     // MARK: measurement commands
 
-    func measure(_ kind: MeasureKind) {
-        let ids = selection
+    /// Whether the current selection can produce this measurement.
+    func canMeasure(_ kind: MeasureKind) -> Bool {
         var e = evaluator()
+        if case .ready = measurementPlan(kind, evaluator: &e) {
+            return true
+        }
+        return false
+    }
+
+    var canMeasureSelection: Bool {
+        !selection.isEmpty
+    }
+
+    func measure(_ kind: MeasureKind) {
+        var e = evaluator()
+        switch measurementPlan(kind, evaluator: &e) {
+        case .refused(let message):
+            statusMessage = message
+        case .ready(let refs):
+            checkpoint("Measure \(kind.title)")
+            let id = commit(kind: .measurement(kind, refs: refs), label: "")
+            selection = [id]
+            statusMessage = "\(kind.title) measured"
+        }
+    }
+
+    private enum MeasurementPlan {
+        case ready([UUID])
+        case refused(String)
+    }
+
+    /// Resolves the selection into the refs a measurement needs. The command
+    /// and the menu share it, so they cannot disagree.
+    private func measurementPlan(_ kind: MeasureKind,
+                                 evaluator: inout GeometryEval) -> MeasurementPlan {
+        let ids = selection
         var refs: [UUID] = []
         switch kind {
         case .distance:
-            let pts = ids.filter { e.evaluate($0).point != nil }
+            let pts = ids.filter { evaluator.evaluate($0).point != nil }
             guard pts.count >= 2 else {
-                statusMessage = "Select two points"
-                return
+                return .refused("Select two points")
             }
             refs = Array(pts.prefix(2))
         case .length:
             var chosen: UUID?
             for id in ids {
-                if let path = e.path(id), path.length(settings: settings) != nil {
+                if let path = evaluator.path(id), path.length(settings: settings) != nil {
                     chosen = id
                     break
                 }
             }
             guard let chosen else {
-                statusMessage = "Select a path with a finite length"
-                return
+                return .refused("Select a path with a finite length")
             }
             refs = [chosen]
         case .perimeter:
             var chosen: UUID?
             for id in ids {
-                if let path = e.path(id), case .polygon = path {
+                if let path = evaluator.path(id), case .polygon = path {
                     chosen = id
                     break
                 }
             }
             guard let chosen else {
-                statusMessage = "Select a polygon"
-                return
+                return .refused("Select a polygon")
             }
             refs = [chosen]
         case .circumference, .radius:
             var chosen: UUID?
             for id in ids {
-                if let path = e.path(id), case .circle = path {
+                if let path = evaluator.path(id), case .circle = path {
                     chosen = id
                     break
                 }
             }
             guard let chosen else {
-                statusMessage = "Select a circle"
-                return
+                return .refused("Select a circle")
             }
             refs = [chosen]
         case .slope:
             var chosen: UUID?
             for id in ids {
-                if let path = e.path(id), path.straight != nil {
+                if let path = evaluator.path(id), path.straight != nil {
                     chosen = id
                     break
                 }
             }
             guard let chosen else {
-                statusMessage = "Select a straight object"
-                return
+                return .refused("Select a straight object")
             }
             refs = [chosen]
         case .equation:
             var chosen: UUID?
             for id in ids {
-                guard let path = e.path(id) else {
+                guard let path = evaluator.path(id) else {
                     continue
                 }
                 if path.straight != nil {
@@ -86,32 +114,29 @@ extension SketchModel {
                 }
             }
             guard let chosen else {
-                statusMessage = "Select a line or circle"
-                return
+                return .refused("Select a line or circle")
             }
             refs = [chosen]
         case .angle:
-            let pts = ids.filter { e.evaluate($0).point != nil }
+            let pts = ids.filter { evaluator.evaluate($0).point != nil }
             guard pts.count >= 3 else {
-                statusMessage = "Select three points"
-                return
+                return .refused("Select three points")
             }
             refs = Array(pts.prefix(3))
         case .arcAngle, .arcLength:
             guard let id = ids.first(where: { id in
-                if case .arc = e.evaluate(id).path {
+                if case .arc = evaluator.evaluate(id).path {
                     return true
                 }
                 return false
             }) else {
-                statusMessage = "Select an arc"
-                return
+                return .refused("Select an arc")
             }
             refs = [id]
         case .area:
             var chosen: UUID?
             for id in ids {
-                guard let path = e.path(id) else {
+                guard let path = evaluator.path(id) else {
                     continue
                 }
                 if case .polygon = path {
@@ -124,23 +149,21 @@ extension SketchModel {
                 }
             }
             guard let chosen else {
-                statusMessage = "Select a polygon or circle"
-                return
+                return .refused("Select a polygon or circle")
             }
             refs = [chosen]
         case .ratio:
-            let paths = ids.filter { e.evaluate($0).path?.straight != nil }
+            let paths = ids.filter { evaluator.evaluate($0).path?.straight != nil }
             guard paths.count >= 2 else {
-                statusMessage = "Select two segments"
-                return
+                return .refused("Select two segments")
             }
             refs = Array(paths.prefix(2))
-        case .coordinates, .abscissa, .ordinate, .polarDistance, .polarDirection, .coordinateDistance:
-            let pts = ids.filter { e.evaluate($0).point != nil }
+        case .coordinates, .abscissa, .ordinate, .polarDistance, .polarDirection,
+             .coordinateDistance:
+            let pts = ids.filter { evaluator.evaluate($0).point != nil }
             let needed = kind == .coordinateDistance ? 2 : 1
             guard pts.count >= needed else {
-                statusMessage = needed == 2 ? "Select two points" : "Select a point"
-                return
+                return .refused(needed == 2 ? "Select two points" : "Select a point")
             }
             refs = kind == .coordinateDistance ? Array(pts.prefix(2)) : [pts[0]]
             if let system = ids.first(where: { id in
@@ -152,14 +175,10 @@ extension SketchModel {
                 refs.append(system)
             }
         }
-        guard measurementFits(kind, refs: refs, evaluator: &e) else {
-            statusMessage = "That selection cannot be measured as \(kind.title)"
-            return
+        guard measurementFits(kind, refs: refs, evaluator: &evaluator) else {
+            return .refused("That selection cannot be measured as \(kind.title)")
         }
-        checkpoint("Measure \(kind.title)")
-        let id = commit(kind: .measurement(kind, refs: refs), label: "")
-        selection = [id]
-        statusMessage = "\(kind.title) measured"
+        return .ready(refs)
     }
 
     /// Rejects a measurement whose selected objects cannot produce a value,
