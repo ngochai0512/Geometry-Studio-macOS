@@ -52,6 +52,9 @@ sketches to centimetres, hundredths and degrees. The distance factor table is
 | Selection highlight | system accent ring | **estimated** |
 | Minimum polygon vertices | 3 | polygon interior definition |
 | Undo history | 80 states | **estimated** |
+| Point and intersection snapping | on by default, independent toggles | both win over the grid |
+| Function-plot intersection sampling | ±400 world units, 720 steps, then 48 bisections | **estimated** |
+| Animation speed | 0.25×–4×, choices 0.25, 0.5, 1, 2, 4 | |
 
 ## Geometry rules implemented
 
@@ -77,8 +80,16 @@ above.
 - Translation by vector `B−A`: `P + (B−A)`.
 - Point on object: the point stores a natural parameter (0–1 on a segment, angle on a circle,
   perimeter fraction on a polygon) and is recomputed when its parent changes.
+- Function-plot intersections: the plot is sampled over the other path's bounds, or ±400 world
+  units for two plots, and roots are refined by bisection. An intersection object stores its
+  crossing point, so a saved root survives a change to the sampling.
+- Coordinate pairs are written `(x,y)` with no unit suffix; scalar lengths keep their unit.
 - Intersection, midpoint, transform and measurement objects keep parent IDs; every canvas
   redraw evaluates parents first, so dragging a free point updates the whole construction.
+- Snapping order: existing points, then path intersections, then midpoints/angle snapping, then
+  alignment guides, then the grid. Crossings are cached per object revision.
+- A point under the pointer wins over a selection bounding-box handle, so dragging a segment
+  endpoint pivots the segment instead of scaling the selection.
 
 ## What this rebuild has
 
@@ -93,17 +104,26 @@ above.
   radius, ratio, coordinates, abscissa/ordinate, polar distance and direction, coordinate
   distance, equation, slope, measure all, and a calculation sheet.
 - Transforms: reflect, rotate, dilate, translate (copies recompute from their source).
+- Construct, Measure and the graph extras are disabled when the selection cannot satisfy them;
+  one measurement plan decides both the command and its menu item.
 - Graph: orthogonal (standard and dense), triangular, polar and isometric grids with a
-  selectable colour and bold style, axes with numbers and label styles, snapping, smart guides,
-  angle snapping, function plots with an expression parser, derivative plots, integral shading,
-  tangents, value tables and root/intersection solvers.
-- Animation and tracing: a point on a path can be animated to the 60 Hz canvas clock, traced
-  objects leave a sampled trail, and traces can be erased.
+  selectable colour and bold style, axes with numbers and label styles, snapping to points, path
+  intersections (including sampled function plots), the grid, smart guides and angle increments,
+  function plots with an expression parser, derivative plots, integral shading, tangents, value
+  tables and root/intersection solvers.
+- Expression grammar: implicit multiplication (`2x`, `2(x+1)`, `3cos(2x)`), functions with or
+  without parentheses (`sin x`), and optional `y=` / `f(x)=` prefixes. Unconsumed tokens make the
+  expression invalid instead of plotting a prefix.
+- Animation and tracing: a point on a path can be animated to the 60 Hz clock at 0.25×–4×, with
+  a forward/reverse direction and a single-step command; the direction survives pause and resume.
+  Traced objects leave a sampled trail, and traces can be erased.
 - Inspector with one persistent panel: selected-object details and style above a searchable,
-  collapsible layer list with lock and front/back order. Labels, definitions, visibility,
-  colour, line weight, dash, ticks, angle markers, point shape and size, fills, parameters and
-  coordinate systems, plus editable X/Y, radius, length and angle for the objects that define
-  them.
+  collapsible layer list with lock and front/back order. The selection header leads with the
+  object's name and one definition that does not repeat the type or the name, except for a
+  parameter, which shows its value. Labels, definitions, visibility, colour, line weight, dash,
+  ticks, angle markers, point shape and size, fills, parameters and coordinate systems, plus
+  editable x/y, radius, length and angle for the objects that define them. "Show lengths" hides
+  the segment length row.
 - Canvas: automatic (following the system appearance), light, dark, paper and custom themes,
   with paper/notebook tints, automatic inverse tokens on dark backgrounds, and an optional
   Metal renderer for geometry.

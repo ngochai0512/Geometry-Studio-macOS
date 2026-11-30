@@ -93,11 +93,12 @@ app-bundle binary does not carry it.
 - **Preferences** — General, Appearance, Units and Canvas panes, covering start at login,
   default object colours, GPU rendering, canvas theme and background, and the default length
   unit, angle unit, precision, grid, axes, snapping, labels and lengths for new sketches.
-- **Drawing aids** — point snapping that reuses an existing point under the pointer (it wins over
-  the grid, so a click on a point never lands on a lattice node), smart guides that snap to points,
-  midpoints, intersections, parallel and perpendicular lines; selectable angle increments (5°, 15°,
-  30°, 45°, 90°); square, dense, triangular, polar and isometric grids. The toolbar grid menu
-  switches visibility, style, colour, axes, labels, snapping and angle increments in one place.
+- **Drawing aids** — point and intersection snapping that reuse an existing point or a path
+  crossing under the pointer; a point wins over the grid, so clicking it never lands on a lattice
+  node. Smart guides snap to midpoints, parallel and perpendicular lines; selectable angle
+  increments (5°, 15°, 30°, 45°, 90°); square, dense, triangular, polar and isometric grids. The
+  toolbar grid menu switches visibility, style, colour, axes, labels, snapping and angle
+  increments in one place.
 - **Editing** — a persistent layer list with search, kind filter, collapsible groups, lock and
   front/back order; numeric x/y, radius, length and angle fields; double-click a free point to
   type its coordinates, or a label to rename it; drag any construction by its free points;
