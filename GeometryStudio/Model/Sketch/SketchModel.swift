@@ -53,8 +53,9 @@ final class SketchModel {
     var tracePaths: [UUID: [Vec2]] = [:]
     @ObservationIgnored
     var animationTimer: Timer?
-    @ObservationIgnored
     var animationDirection: Double = 1
+    /// Playback multiplier for the clock and the Step button. Clamped at use.
+    var animationSpeed: Double = 1
 
     @ObservationIgnored
     var openGroup = false

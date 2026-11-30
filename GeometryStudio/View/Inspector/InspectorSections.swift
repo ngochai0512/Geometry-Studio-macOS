@@ -46,19 +46,37 @@ extension InspectorView {
     var objectSection: some View {
         Section("Selection") {
             if model.selection.count == 1, let id = model.selection.first, let object = model.objectByID(id) {
+                let objectName = model.shortName(for: object)
+                let type = typeDescription(object)
+                let definition = model.headerDefinition(for: object)
+                // Segments, rays, lines and polygons have no definition beyond
+                // their kind and name, so that line would only repeat the header.
+                let definitionRepeatsHeader: Bool = {
+                    switch object.kind {
+                    case .segment, .ray, .line, .polygon:
+                        return true
+                    default:
+                        return definition == type || definition == "\(type) \(objectName)"
+                    }
+                }()
                 HStack(spacing: 8) {
                     Image(systemName: model.symbol(for: object))
                         .foregroundStyle(.tint)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(model.displayName(for: object))
+                        Text(objectName.isEmpty ? type : objectName)
                             .font(.callout.weight(.semibold))
-                        Text(typeDescription(object))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text(model.definition(for: object))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
+                        if definitionRepeatsHeader {
+                            if !objectName.isEmpty {
+                                Text(type)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } else {
+                            Text(definition)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
                     }
                 }
 
@@ -134,7 +152,8 @@ extension InspectorView {
                 Section("Geometry") {
                     lengthField("Radius", circleRadiusBinding(id))
                 }
-            } else if case .segment = object.kind, segmentLengthEditable(id) {
+            } else if case .segment = object.kind, segmentLengthEditable(id),
+                      model.settings.showLengths {
                 Section("Geometry") {
                     lengthField("Length", segmentLengthBinding(id))
                 }
@@ -356,6 +375,12 @@ extension InspectorView {
                               systemImage: model.animationPointID == nil ? "play" : "pause")
                     }
                     Button {
+                        model.stepAnimation()
+                    } label: {
+                        Label("Step", systemImage: "arrow.right.to.line")
+                    }
+                    .disabled(model.animationPointID != nil || model.animatablePoint == nil)
+                    Button {
                         model.toggleTrace()
                     } label: {
                         Label(traceLabel,
@@ -365,6 +390,25 @@ extension InspectorView {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .selectionDisabled()
+
+                LabeledContent("Speed") {
+                    Picker("Speed", selection: animationSpeedBinding) {
+                        ForEach(AnimationMetrics.speedChoices, id: \.self) { speed in
+                            Text(AnimationMetrics.speedTitle(speed)).tag(speed)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                }
+
+                LabeledContent("Direction") {
+                    Picker("Direction", selection: animationDirectionBinding) {
+                        Text("Forward").tag(1.0)
+                        Text("Reverse").tag(-1.0)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                }
             }
         }
     }

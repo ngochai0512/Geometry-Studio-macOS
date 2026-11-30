@@ -76,8 +76,9 @@ app-bundle binary does not carry it.
 - **Labels** — lightweight math markup: `^{2}` superscripts, `_{1}` subscripts, `\alpha`-style
   Greek names, `\overline{AB}` overlines and `\widehat{AB}` arcs, rendered on the canvas and
   carried into SVG export as positioning tspans.
-- **Animation and tracing** — animate a point along its constraint, trace moving objects, and
-  construct a locus from a driver point and the point it drives.
+- **Animation and tracing** — animate a point along its constraint at 0.25×–4×, reverse the
+  direction, step one frame at a time, trace moving objects, and construct a locus from a
+  driver point and the point it drives.
 - **Inspector** — one panel with the selected object above a persistent, collapsible layer list: label, definition, editable X/Y, radius, length and angle, colour, line width, dash, tick marks, angle marker, point shape and size, fill, arc fill, parameters, coordinate systems, units, angle unit and decimal precision.
 - **Construction protocol** — a sheet listing every construction step in order.
 - **Documents** — a document-based app: new, open, save and save as (`.gsp`, JSON document format),
@@ -91,7 +92,7 @@ app-bundle binary does not carry it.
   a PDF or PNG through the system share sheet.
 - **Preferences** — General, Appearance, Units and Canvas panes, covering start at login,
   default object colours, GPU rendering, canvas theme and background, and the default length
-  unit, angle unit, precision, grid, axes, snapping and labels for new sketches.
+  unit, angle unit, precision, grid, axes, snapping, labels and lengths for new sketches.
 - **Drawing aids** — point snapping that reuses an existing point under the pointer (it wins over
   the grid, so a click on a point never lands on a lattice node), smart guides that snap to points,
   midpoints, intersections, parallel and perpendicular lines; selectable angle increments (5°, 15°,

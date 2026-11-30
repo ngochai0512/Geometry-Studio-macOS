@@ -2,6 +2,20 @@
 
 import SwiftUI
 
+/// Playback constants shared by the clock, the inspector and the menu.
+enum AnimationMetrics {
+    /// One 60 Hz tick at normal speed.
+    static let circleStep = 0.022
+    static let pathStep = 0.0045
+    static let minimumSpeed = 0.25
+    static let maximumSpeed = 4.0
+    static let speedChoices: [Double] = [0.25, 0.5, 1, 2, 4]
+
+    static func speedTitle(_ speed: Double) -> String {
+        speed == speed.rounded() ? "\(Int(speed))×" : "\(speed)×"
+    }
+}
+
 extension SketchModel {
 
     // MARK: animation, trace and locus
@@ -43,33 +57,34 @@ extension SketchModel {
             statusMessage = "Unlock the point before animating it"
             return
         }
-        animationDirection = 1
         animationPointID = id
         startAnimationClock()
         statusMessage = "Animating \(objectByID(id)?.label ?? "point") — choose Animate again to pause"
     }
 
-    /// Points on straight objects move back and forth; points on circles go
-    /// all the way round, following the motion principles.
-    func advanceAnimation() {
+    /// Moves the animated point one step at the current speed and direction.
+    /// Returns false when the point can no longer move, so the clock can stop.
+    @discardableResult
+    func advance(pointID id: UUID) -> Bool {
         var e = evaluator()
-        guard let id = animationPointID,
-              let i = index(of: id),
+        guard let i = index(of: id),
               !objects[i].isLocked,
               case .pointOnPath(let parent, let param) = objects[i].kind,
               let path = e.path(parent) else {
-            stopAnimationClock()
-            animationPointID = nil
-            return
+            return false
         }
+        let speed = min(max(animationSpeed, AnimationMetrics.minimumSpeed),
+                        AnimationMetrics.maximumSpeed)
+        let direction: Double = animationDirection >= 0 ? 1 : -1
         var next = param
         if case .circle = path {
-            next = (param + 0.022).truncatingRemainder(dividingBy: 2 * .pi)
+            next = (param + AnimationMetrics.circleStep * speed * direction)
+                .truncatingRemainder(dividingBy: 2 * .pi)
             if next < 0 {
                 next += 2 * .pi
             }
         } else {
-            next = param + 0.0045 * animationDirection
+            next = param + AnimationMetrics.pathStep * speed * direction
             if next > 1 {
                 next = 1
                 animationDirection = -1
@@ -81,6 +96,43 @@ extension SketchModel {
         }
         objects[i].kind = .pointOnPath(path: parent, param: next)
         recordTraceSamples()
+        return true
+    }
+
+    /// One tick of the playback clock. Points on straight objects move back and
+    /// forth; points on circles keep going round.
+    func advanceAnimation() {
+        guard let id = animationPointID else {
+            return
+        }
+        if !advance(pointID: id) {
+            stopAnimationClock()
+            animationPointID = nil
+        }
+    }
+
+    /// Advances one step without starting the clock.
+    func stepAnimation() {
+        if animationPointID != nil {
+            advanceAnimation()
+            return
+        }
+        guard let id = animatablePoint else {
+            statusMessage = "Select a point on an object to step"
+            return
+        }
+        if objectByID(id)?.isLocked == true {
+            statusMessage = "Unlock the point before stepping it"
+            return
+        }
+        advance(pointID: id)
+        statusMessage = "Stepped \(objectByID(id)?.label ?? "point")"
+    }
+
+    /// Flips the playback direction. Path animation also flips at each end.
+    func reverseAnimation() {
+        animationDirection = animationDirection >= 0 ? -1 : 1
+        statusMessage = animationDirection > 0 ? "Animation forward" : "Animation reverse"
     }
 
     func toggleTrace() {

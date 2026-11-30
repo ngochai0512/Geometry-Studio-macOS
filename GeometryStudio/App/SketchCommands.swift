@@ -124,45 +124,45 @@ struct SketchCommands: Commands {
         CommandMenu("Construct") {
             Button("Midpoint") { model?.constructMidpoint() }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructMidpoint != true)
             Button("Perpendicular Line") { model?.constructPerpendicular() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructPerpendicular != true)
             Button("Parallel Line") { model?.constructParallel() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructParallel != true)
             Button("Angle Bisector") { model?.constructBisector() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructBisector != true)
             Button("Intersection") { model?.constructIntersection() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructIntersection != true)
             Divider()
             Button("Segment") { model?.constructSegment() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructSegment != true)
             Button("Circle by Center + Point") { model?.constructCircle() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructCircle != true)
             Button("Circle by Center + Radius…") {
                 NotificationCenter.default.post(name: .openCircleRadius, object: nil)
             }
-            .disabled(model == nil)
+            .disabled(model == nil || model?.canConstructCircleRadius != true)
             Button("Arc on Circle") { model?.constructArcOnCircle() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructArcOnCircle != true)
             Button("Arc Through 3 Points") { model?.constructArcThroughPoints() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructArcThroughPoints != true)
             Button("Polygon Interior") { model?.constructPolygon() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructPolygon != true)
             Button("Point on Object") { model?.constructPointOnPath() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructPointOnPath != true)
             Divider()
             Button("Perpendicular Bisector") { model?.constructPerpendicularBisector() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructPerpendicularBisector != true)
             Button("Tangents") { model?.constructTangents() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructTangents != true)
             Button("Radical Axis") { model?.constructRadicalAxis() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructRadicalAxis != true)
             Button("Vector") { model?.constructVector() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructVector != true)
             Button("Vector Sum") { model?.constructVectorSum(subtract: false) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructVectorSum != true)
             Button("Vector Difference") { model?.constructVectorSum(subtract: true) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructVectorSum != true)
             Button("Parameter") { model?.addParameter() }
                 .disabled(model == nil)
             Menu("Coordinate System") {
@@ -172,7 +172,7 @@ struct SketchCommands: Commands {
             .disabled(model == nil)
             Divider()
             Button("Locus from Selection") { model?.constructLocus() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canConstructLocus != true)
             Button("Add Caption") {
                 NotificationCenter.default.post(name: .openTextAnnotation, object: nil)
             }
@@ -186,45 +186,45 @@ struct SketchCommands: Commands {
 
         CommandMenu("Measure") {
             Button("Distance") { model?.measure(.distance) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.distance) != true)
             Button("Length") { model?.measure(.length) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.length) != true)
             Button("Perimeter") { model?.measure(.perimeter) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.perimeter) != true)
             Button("Circumference") { model?.measure(.circumference) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.circumference) != true)
             Button("Angle") { model?.measure(.angle) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.angle) != true)
             Button("Arc Angle") { model?.measure(.arcAngle) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.arcAngle) != true)
             Button("Arc Length") { model?.measure(.arcLength) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.arcLength) != true)
             Button("Area") { model?.measure(.area) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.area) != true)
             Button("Radius") { model?.measure(.radius) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.radius) != true)
             Button("Ratio") { model?.measure(.ratio) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.ratio) != true)
             Divider()
             Button("Coordinates") { model?.measure(.coordinates) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.coordinates) != true)
             Button("Abscissa") { model?.measure(.abscissa) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.abscissa) != true)
             Button("Ordinate") { model?.measure(.ordinate) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.ordinate) != true)
             Button("Polar Distance") { model?.measure(.polarDistance) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.polarDistance) != true)
             Button("Polar Direction") { model?.measure(.polarDirection) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.polarDirection) != true)
             Button("Coordinate Distance") { model?.measure(.coordinateDistance) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.coordinateDistance) != true)
             Button("Equation") { model?.measure(.equation) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.equation) != true)
             Button("Slope") { model?.measure(.slope) }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasure(.slope) != true)
             Divider()
             Button("Measure All") { model?.measureAll() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canMeasureSelection != true)
             Divider()
             Button("Calculate…") {
                 NotificationCenter.default.post(name: .openCalculation, object: nil)
@@ -280,17 +280,17 @@ struct SketchCommands: Commands {
             }
             .disabled(model == nil)
             Button("Plot Derivative") { model?.addDerivativePlot() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canPlotFromFunction != true)
             Button("Shade Integral") { model?.addIntegralPlot() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canPlotFromFunction != true)
             Button("Tangent at x") { model?.addTangentAt() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canPlotFromFunction != true)
             Button("Value Table") { model?.addValueTable() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canPlotFromFunction != true)
             Button("Find Roots") { model?.findFunctionRoots() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canPlotFromFunction != true)
             Button("Find Intersections") { model?.findFunctionIntersections() }
-                .disabled(model == nil)
+                .disabled(model == nil || model?.canPlotFromFunction != true)
         }
 
         CommandMenu("View") {
@@ -334,6 +334,19 @@ struct SketchCommands: Commands {
             }
             .keyboardShortcut("p", modifiers: [.command, .option])
             .disabled(model == nil)
+            Button("Reverse Animation") { model?.reverseAnimation() }
+                .disabled(model == nil)
+            Menu("Animation Speed") {
+                ForEach(AnimationMetrics.speedChoices, id: \.self) { speed in
+                    Button(AnimationMetrics.speedTitle(speed)) {
+                        model?.animationSpeed = speed
+                    }
+                }
+            }
+            .disabled(model == nil)
+            Button("Step Animation") { model?.stepAnimation() }
+                .disabled(model == nil || model?.animationPointID != nil
+                          || model?.animatablePoint == nil)
             Button("Trace Selection") { model?.toggleTrace() }
                 .keyboardShortcut("t", modifiers: [.command, .shift])
                 .disabled(model == nil)

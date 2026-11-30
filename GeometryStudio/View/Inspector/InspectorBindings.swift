@@ -54,6 +54,22 @@ extension InspectorView {
         )
     }
 
+    // MARK: - Animation binding
+
+    var animationSpeedBinding: Binding<Double> {
+        Binding(
+            get: { model.animationSpeed },
+            set: { model.animationSpeed = $0 }
+        )
+    }
+
+    var animationDirectionBinding: Binding<Double> {
+        Binding(
+            get: { model.animationDirection >= 0 ? 1 : -1 },
+            set: { model.animationDirection = $0 }
+        )
+    }
+
     // MARK: - Style bindings
 
     var lineWidthBinding: Binding<Double> {
