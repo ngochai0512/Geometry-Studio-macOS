@@ -19,8 +19,19 @@ struct Expression {
     }
 
     init?(_ source: String) {
+        var text = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Allow what people type into a graph box: "y = 2x+1", "f(x)=sin x".
+        if let equals = text.firstIndex(of: "=") {
+            let lhs = text[..<equals]
+                .replacingOccurrences(of: " ", with: "")
+                .lowercased()
+            if lhs == "y" || lhs == "f(x)" {
+                text = String(text[text.index(after: equals)...])
+                    .trimmingCharacters(in: .whitespaces)
+            }
+        }
         var out: [Token] = []
-        let chars = Array(source.lowercased())
+        let chars = Array(text.lowercased())
         var i = 0
         while i < chars.count {
             let c = chars[i]
@@ -79,7 +90,13 @@ struct Expression {
         index = 0
         var vars = variables
         vars["x"] = x
-        return parseExpression(vars)
+        let value = parseExpression(vars)
+        // Unconsumed tokens mean the source did not parse as a whole; returning
+        // a prefix would plot a wrong curve instead of no curve.
+        guard index == tokens.count else {
+            return nil
+        }
+        return value
     }
 
     private mutating func peek() -> Token? {
@@ -116,14 +133,33 @@ struct Expression {
 
     private mutating func parseTerm(_ vars: [String: Double]) -> Double? {
         var value = parseUnary(vars)
-        while let tok = peek(), case .op(let op) = tok, op == "*" || op == "/" {
-            _ = take()
-            guard let rhs = parseUnary(vars), let lhs = value else {
-                return nil
+        while let tok = peek() {
+            if case .op(let op) = tok, op == "*" || op == "/" {
+                _ = take()
+                guard let rhs = parseUnary(vars), let lhs = value else {
+                    return nil
+                }
+                value = op == "*" ? lhs * rhs : (abs(rhs) < 1e-15 ? nil : lhs / rhs)
+            } else if startsAtom(tok) {
+                // Implicit multiplication: 2x, 2(x+1), 2sin(x).
+                guard let rhs = parseUnary(vars), let lhs = value else {
+                    return nil
+                }
+                value = lhs * rhs
+            } else {
+                break
             }
-            value = op == "*" ? lhs * rhs : (abs(rhs) < 1e-15 ? nil : lhs / rhs)
         }
         return value
+    }
+
+    private func startsAtom(_ token: Token) -> Bool {
+        switch token {
+        case .number, .name, .lparen:
+            return true
+        default:
+            return false
+        }
     }
 
     private mutating func parseUnary(_ vars: [String: Double]) -> Double? {
@@ -176,7 +212,17 @@ struct Expression {
                 return M_E
             case "sin", "cos", "tan", "asin", "acos", "atan", "sqrt", "abs", "ln",
                  "log", "exp", "floor", "ceil", "round":
-                guard match(.lparen), let arg = parseExpression(vars), match(.rparen) else {
+                let argument: Double?
+                if match(.lparen) {
+                    argument = parseExpression(vars)
+                    guard match(.rparen) else {
+                        return nil
+                    }
+                } else {
+                    // A function also applies without parentheses: sin x, sin 2x.
+                    argument = parseTerm(vars)
+                }
+                guard let arg = argument else {
                     return nil
                 }
                 switch name {

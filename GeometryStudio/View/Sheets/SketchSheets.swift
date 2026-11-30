@@ -51,7 +51,7 @@ struct FunctionSheet: View {
                 } header: {
                     Label("Plot a Function", systemImage: "function")
                 } footer: {
-                    Text("Type an expression in x. Examples: sin(x), x^2 - 2, 3cos(2x) + 1.")
+                    Text("Type an expression in x. Examples: sin(x), sin x, 2x + 1, x^2 - 2, 3cos(2x) + 1.")
                 }
             }
             .formStyle(.grouped)

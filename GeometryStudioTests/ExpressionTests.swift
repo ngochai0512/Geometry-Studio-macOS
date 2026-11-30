@@ -34,6 +34,23 @@ struct ExpressionTests {
         #expect(abs(try #require(try value("sin(pi/2)")) - 1) < 1e-12)
     }
 
+    @Test("implicit multiplication and unparenthesised functions")
+    func implicitForms() throws {
+        #expect(try value("2x+1", x: 3) == 7)
+        #expect(try value("2(x+1)", x: 2) == 6)
+        #expect(abs(try #require(try value("sin x", x: .pi / 2)) - 1) < 1e-12)
+        #expect(abs(try #require(try value("2sin x", x: .pi / 2)) - 2) < 1e-12)
+        #expect(abs(try #require(try value("f(x)=sin x", x: .pi / 2)) - 1) < 1e-12)
+        #expect(try value("y = 2x+1", x: 3) == 7)
+    }
+
+    @Test("unconsumed tokens are rejected, not silently dropped")
+    func trailingTokens() throws {
+        #expect(try value("2x+1", x: 10) == 21)
+        #expect(try value("2x+1)") == nil)
+        #expect(try value("1+") == nil)
+    }
+
     @Test("x is bound from the argument")
     func xBinding() throws {
         #expect(try value("x*2", x: 3) == 6)
