@@ -150,6 +150,27 @@ extension SketchModel {
         return eval.definition(of: object.id)
     }
 
+    /// The definition with the object's own name removed, for the inspector
+    /// header where the name is already the bold title. Parameters keep their
+    /// name: the value means little without it.
+    func headerDefinition(for object: SketchObject) -> String {
+        let definition = definition(for: object)
+        if case .parameter = object.kind {
+            return definition
+        }
+        let name = shortName(for: object)
+        guard !name.isEmpty else {
+            return definition
+        }
+        for token in [" \(name) ", " \(name)"] {
+            if let range = definition.range(of: token) {
+                return definition.replacingCharacters(in: range, with: " ")
+                    .trimmingCharacters(in: .whitespaces)
+            }
+        }
+        return definition
+    }
+
     func hideSelection() {
         guard !selection.isEmpty else {
             return

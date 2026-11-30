@@ -99,6 +99,16 @@ extension SketchModel {
         }
     }
 
+    /// The object's name alone ("DE", "A"), preferring its own label and
+    /// otherwise falling back to the endpoint name. `displayName` adds the kind.
+    func shortName(for object: SketchObject) -> String {
+        if !object.label.isEmpty {
+            return object.label
+        }
+        let e = evaluator()
+        return e.name(of: object.id)
+    }
+
     func displayName(for object: SketchObject) -> String {
         switch object.kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
