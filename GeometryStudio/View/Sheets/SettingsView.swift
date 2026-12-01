@@ -6,7 +6,7 @@ import ServiceManagement
 import SwiftUI
 
 struct SettingsView: View {
-    private enum Tab: Hashable {
+    private enum SettingsTab: Hashable {
         case general
         case appearance
         case units
@@ -16,31 +16,23 @@ struct SettingsView: View {
     @State private var settings = ActiveSketch.model?.settings ?? AppPreferences.canvasSettings()
     @State private var appearance = AppPreferences.appearance()
     @State private var launchAtLogin = LaunchAtLogin()
-    @State private var tab: Tab = .general
+    @State private var tab: SettingsTab = .general
 
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $tab) {
-                generalTab
-                    .tabItem {
-                        Label("General", systemImage: "gearshape")
-                    }
-                    .tag(Tab.general)
-                appearanceTab
-                    .tabItem {
-                        Label("Appearance", systemImage: "paintpalette")
-                    }
-                    .tag(Tab.appearance)
-                unitsTab
-                    .tabItem {
-                        Label("Units", systemImage: "ruler")
-                    }
-                    .tag(Tab.units)
-                canvasTab
-                    .tabItem {
-                        Label("Canvas", systemImage: "squareshape.split.2x2")
-                    }
-                    .tag(Tab.canvas)
+                Tab("General", systemImage: "gearshape", value: SettingsTab.general) {
+                    generalTab
+                }
+                Tab("Appearance", systemImage: "paintpalette", value: SettingsTab.appearance) {
+                    appearanceTab
+                }
+                Tab("Units", systemImage: "ruler", value: SettingsTab.units) {
+                    unitsTab
+                }
+                Tab("Canvas", systemImage: "squareshape.split.2x2", value: SettingsTab.canvas) {
+                    canvasTab
+                }
             }
 
             if showsSketchActions {

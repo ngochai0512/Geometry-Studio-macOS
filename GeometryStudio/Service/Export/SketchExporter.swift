@@ -141,8 +141,9 @@ private func writeTemporaryExport(
     }
     let base = name.isEmpty ? "Sketch" : name
     let directory = FileManager.default.temporaryDirectory
-        .appendingPathComponent("GeometryStudioShare-\(UUID().uuidString)", isDirectory: true)
-    let url = directory.appendingPathComponent("\(base).\(pathExtension)")
+        .appending(path: "GeometryStudioShare-\(UUID().uuidString)",
+                   directoryHint: .isDirectory)
+    let url = directory.appending(path: "\(base).\(pathExtension)")
     do {
         try FileManager.default.createDirectory(at: directory,
                                                 withIntermediateDirectories: true)

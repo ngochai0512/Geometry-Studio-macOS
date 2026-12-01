@@ -87,7 +87,7 @@ enum ScreenshotRunner {
     }
 
     private static func write(_ data: Data, to path: String) -> Bool {
-        let url = URL(fileURLWithPath: path)
+        let url = URL(filePath: path)
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
