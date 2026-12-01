@@ -86,9 +86,15 @@ open GeometryStudio.xcodeproj
 No third-party dependencies — Xcode command-line tools are enough.
 
 ## Status & roadmap
+- Core sketching, constructions, measurements, transforms, graphing, animation, printing, and export are in. Still to come: custom tools, tables, iterations, action buttons, pictures, and multiple pages. See `PLAN.md` for the full backlog.
 
-Core sketching, constructions, measurements, transforms, graphing, animation, printing, and export are in. Still to come: custom tools, tables, iterations, action buttons, pictures, and multiple pages. See `PLAN.md` for the full backlog.
-
+- The app is not signed and notarised by Apple, and Gatekeeper will block it. You will need to do the following steps:
+1. go to System Settings 
+2. click Privacy and Security
+3. scroll down to the bottom
+4. look for a section that says, “App name” was blocked from use because it is not from an identified developer
+5. click Open Anyway button
+ 
 ## Credits
 
 © 2026 Ngoc Hari. Developed by a Hanoian student. Released under the [GPLv3](LICENSE).

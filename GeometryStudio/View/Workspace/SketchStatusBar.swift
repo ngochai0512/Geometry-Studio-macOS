@@ -87,11 +87,15 @@ struct SketchStatusBar: View {
         }
     }
 
+    /// Formats a length for the pointer readout with the sketch's precision
+    /// setting, clamped to 0…6 decimal places.
     private func fmt(_ v: Double) -> String {
         let digits = max(0, min(model.settings.precision, 6))
         return String(format: "%.\(digits)f", v)
     }
 
+    /// Builds the area and perimeter line for the selection, leaving out zero
+    /// measurements and formatting both in the sketch's units.
     private func selectionMetricsText(_ metrics: SketchModel.SelectionMetrics) -> String {
         let formatter = model.evaluator()
         var parts: [String] = []

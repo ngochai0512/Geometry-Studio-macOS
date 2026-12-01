@@ -5,6 +5,9 @@ import AppKit
 /// Renders the canvas for printing and drives the standard print panel.
 @MainActor
 enum SketchPrinter {
+    /// Renders the sketch for the current page and runs the standard print panel.
+    /// Fits the image to the imageable area first; `SketchPrintView` refits it if
+    /// paper or orientation changes. Cancelling reports through `statusMessage`.
     static func printSketch(_ model: SketchModel) {
         // Render for the page the panel opens with; SketchPrintView refits the
         // image if the panel changes paper or orientation.
@@ -27,12 +30,15 @@ enum SketchPrinter {
             : "Printing cancelled"
     }
 
+    /// Opens AppKit's page setup panel against the shared print info.
+    /// Changes apply to the next print job; the result is not inspected.
     static func runPageSetup() {
         _ = NSPageLayout().runModal(with: NSPrintInfo.shared)
     }
 
     /// The page area inside the margins, so one page holds the whole sketch.
     private static func imageableSize() -> CGSize {
+        // Prefer the reported imageable bounds: margins already excluded.
         let info = NSPrintInfo.shared
         let imageable = info.imageablePageBounds.size
         if imageable.width >= 100, imageable.height >= 100 {

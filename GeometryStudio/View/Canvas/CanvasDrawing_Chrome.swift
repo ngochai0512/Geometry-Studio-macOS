@@ -5,6 +5,8 @@ import AppKit
 
 extension SketchCanvas {
 
+    /// Draws the marquee between its start and current corners as a 2-point
+    /// rounded rectangle, filled with the accent at 0.08 and stroked at 0.7.
     func drawMarquee(context: inout GraphicsContext, size: CGSize) {
         guard let ms = marqueeStart, let mc = marqueeCurrent else {
             return
@@ -15,8 +17,13 @@ extension SketchCanvas {
         context.stroke(Path(roundedRect: rect, cornerRadius: 2), with: .color(accent.opacity(0.7)), lineWidth: 1)
     }
 
+    /// Builds the floating editor cards drawn over the canvas: the drag readout,
+    /// the label field and the x/y coordinate fields. Each sits off its screen
+    /// anchor and is clamped inside the canvas, 100–130 points from the sides and
+    /// at least 26 from the top.
     @ViewBuilder
     func canvasOverlay(size: CGSize) -> some View {
+        // Drag readout beside the moving point.
         if let id = dragPointID, didMove, let screen = hudScreen {
             let rows = model.dragReadout(for: id)
             VStack(alignment: .leading, spacing: 2) {
@@ -46,6 +53,7 @@ extension SketchCanvas {
             .allowsHitTesting(false)
         }
 
+        // Label field anchored to the object's label point.
         if let id = editingLabelID,
            let object = model.objectByID(id),
            let anchor = model.labelAnchor(for: object) {
@@ -91,6 +99,7 @@ extension SketchCanvas {
             }
         }
 
+        // Coordinate fields anchored to the edited point.
         if let id = editingCoordinateID,
            let object = model.objectByID(id),
            let position = object.position {
@@ -136,27 +145,38 @@ extension SketchCanvas {
         }
     }
 
+    /// Opens the x/y editor for an unlocked free point, seeding both drafts in
+    /// `settings.lengthUnit.perUnit` with `settings.precision` decimals, clamped to
+    /// 0…6. Selects the point and closes any open label editor.
     func beginCoordinateEditing(_ id: UUID) {
         guard let object = model.objectByID(id), !object.isLocked,
               case .freePoint = object.kind,
               let position = object.position else {
             return
         }
+        // Seed both drafts in the displayed unit.
         let unit = model.settings.lengthUnit.perUnit
         let digits = max(0, min(model.settings.precision, 6))
         coordinateDraftX = String(format: "%.\(digits)f", position.x / unit)
         coordinateDraftY = String(format: "%.\(digits)f", position.y / unit)
+        // Select the point and close any label editor in favour of this one.
         model.selection = [id]
         editingLabelID = nil
         editingCoordinateID = id
     }
 
+    /// Applies the x/y drafts to the free point and closes the editor, scaling by
+    /// `settings.lengthUnit.perUnit` and moving under a per-point coalescing key so
+    /// repeated edits fold into one undo step. A comma works as the decimal point;
+    /// unparsable text leaves the editor open for correction.
     func commitCoordinateEdit() {
         guard let id = editingCoordinateID, let object = model.objectByID(id),
               case .freePoint = object.kind else {
             editingCoordinateID = nil
             return
         }
+        /// Parses one coordinate draft: trims whitespace, accepts a comma in place
+        /// of the decimal point and rejects anything that is not a finite `Double`.
         func number(_ text: String) -> Double? {
             let normalized = text
                 .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -170,11 +190,17 @@ extension SketchCanvas {
             return
         }
         let unit = model.settings.lengthUnit.perUnit
+        // Move the point once, in world units.
         model.moveFreePoint(id, to: Vec2(x * unit, y * unit), coalescing: "inline-point-\(id)")
+        // Close the editor now that the point has moved.
         editingCoordinateID = nil
         coordinateFieldFocused = false
     }
 
+    /// Opens the label editor for an unlocked, labelled object; measurement,
+    /// calculation, function-plot and graph cards are skipped because they show a
+    /// computed value. Captions seed the draft with their text, others with the
+    /// label, and the coordinate editor closes.
     func beginLabelEditing(_ id: UUID) {
         guard let object = model.objectByID(id), !object.isLocked else {
             return
@@ -199,6 +225,9 @@ extension SketchCanvas {
         editingLabelID = id
     }
 
+    /// Writes the label draft back to the edited object and closes the field. A
+    /// caption that trims to empty is left unchanged; any other object stores the
+    /// untrimmed text.
     func commitLabelEdit() {
         guard let id = editingLabelID, let object = model.objectByID(id) else {
             editingLabelID = nil
@@ -216,6 +245,8 @@ extension SketchCanvas {
         labelFieldFocused = false
     }
 
+    /// Draws the model's current smart guides, unless this canvas is printing:
+    /// they are transient alignment aids and stay off the printed page.
     func drawSmartGuides(context: inout GraphicsContext, size: CGSize) {
         guard !printing else {
             return
@@ -223,6 +254,9 @@ extension SketchCanvas {
         drawGuides(model.smartGuides, context: &context, size: size)
     }
 
+    /// Strokes each smart guide at its screen position. Point, midpoint and
+    /// intersection guides take a 10-point accent circle at 0.85 opacity; alignment,
+    /// parallel, perpendicular and angle guides take a 5-4 dashed line at 0.45.
     func drawGuides(_ guides: [SmartGuide], context: inout GraphicsContext, size: CGSize) {
         for guide in guides {
             switch guide.kind {
@@ -244,6 +278,9 @@ extension SketchCanvas {
         }
     }
 
+    /// Draws the 4-3 dashed bounds, four 8-point corner handles and the rotate
+    /// handle for the movable selection, unless printing. The rotate handle is a
+    /// 10-point circle on a stem 20 points above the top edge.
     func drawSelectionHandles(context: inout GraphicsContext, size: CGSize) {
         guard !printing, let box = model.movableSelectionBounds() else {
             return
@@ -252,10 +289,12 @@ extension SketchCanvas {
         let b = model.screenPoint(Vec2(box.maxX, box.maxY), size: size)
         let rect = CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
                           width: abs(b.x - a.x), height: abs(b.y - a.y))
+        // Dashed bounds around the movable selection.
         context.stroke(Path(roundedRect: rect, cornerRadius: 2),
                        with: .color(accent.opacity(0.45)),
                        style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
 
+        // Square scale handles at the four corners.
         let corners = [
             CGPoint(x: rect.minX, y: rect.minY),
             CGPoint(x: rect.maxX, y: rect.minY),
@@ -270,6 +309,7 @@ extension SketchCanvas {
                            with: .color(accent.opacity(0.8)), lineWidth: 1.2)
         }
 
+        // Stem and round rotate handle above the top edge.
         let rotate = CGPoint(x: rect.midX, y: rect.minY - 20)
         var stem = Path()
         stem.move(to: CGPoint(x: rect.midX, y: rect.minY))
@@ -281,8 +321,8 @@ extension SketchCanvas {
                        with: .color(accent.opacity(0.85)), lineWidth: 1.3)
     }
 
-    /// The snap a pending draft would use for a pointer at `world`. The drawn
-    /// preview and the hover haptic share this so they can never disagree.
+    /// The snap a pending draft would use for a pointer at `world`, shared by the
+    /// drawn preview and the hover haptic so they can never disagree.
     func draftSnap(at world: Vec2, anchor: Vec2?) -> (point: Vec2, guides: [SmartGuide]) {
         let exclusions: Set<UUID> = (model.tool == .polygon || model.tool == .angle)
             ? []
@@ -301,11 +341,17 @@ extension SketchCanvas {
         drawGuides(draftSnap(at: hover, anchor: nil).guides, context: &context, size: size)
     }
 
+    /// Draws the in-progress shape from the committed draft points to the snapped
+    /// pointer: a 1.4-point dashed rubber band, a preview radius circle, a
+    /// 0.07-opacity polygon fill and a live length or angle readout. The preview
+    /// uses `draftSnap`, so it matches what the click will place.
     func drawDraft(context: inout GraphicsContext, size: CGSize) {
+        // With the point tool idle, only the snap preview shows.
         if model.tool == .point, model.draft.isEmpty, dragPreviewStart == nil {
             drawPointSnapPreview(context: &context, size: size)
             return
         }
+        // Resolve the committed draft points, falling back to the drag preview.
         var evaluator = model.evaluator()
         var pending = model.draft.compactMap { evaluator.evaluate($0).point }
         var previewAnchor: Vec2?
@@ -320,6 +366,7 @@ extension SketchCanvas {
         }
 
         let anchor = previewAnchor ?? pending.last
+        // Snap the pointer target so the preview matches the click.
         let hover = dragPreviewStart == nil ? model.hoverWorld : dragPreviewCurrent
         var target = hover
         var guides: [SmartGuide] = []
@@ -330,6 +377,7 @@ extension SketchCanvas {
         }
         drawGuides(guides, context: &context, size: size)
 
+        // Dashed rubber band through the committed points to the target.
         var p = Path()
         p.move(to: model.screenPoint(first, size: size))
         for point in pending.dropFirst() {
@@ -341,6 +389,7 @@ extension SketchCanvas {
         context.stroke(p, with: .color(accent.opacity(0.7)),
                        style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [6, 4]))
 
+        // Circle tools also preview the radius as a dashed circle.
         if model.tool == .circle {
             let c = model.screenPoint(first, size: size)
             let edge = target ?? first
@@ -351,6 +400,7 @@ extension SketchCanvas {
                            style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
         }
 
+        // A polygon preview fills its three or more committed vertices.
         if pending.count >= 3 && model.tool == .polygon {
             var fill = Path()
             fill.move(to: model.screenPoint(pending[0], size: size))
@@ -361,6 +411,7 @@ extension SketchCanvas {
             context.fill(fill, with: .color(accent.opacity(0.07)))
         }
 
+        // Print the live length or angle at the target.
         if let target {
             let readout: String?
             switch model.tool {
@@ -421,6 +472,9 @@ extension SketchCanvas {
                      anchor: .topLeading)
     }
 
+    /// Draws the scale bar and unit label in the lower-left corner. One length
+    /// unit's on-page length is doubled or halved until it falls between 46 and 140
+    /// points, then drawn 20 points up from the bottom with 3-point end ticks.
     func drawScaleBar(context: inout GraphicsContext, size: CGSize) {
         // A quiet scale reference in the lower-left corner.
         let scale = model.settings.scale
@@ -430,6 +484,7 @@ extension SketchCanvas {
             return
         }
         let target = oneUnit
+        // Keep the bar between 46 and 140 points long.
         var length = target
         while length < 46 {
             length *= 2
@@ -439,6 +494,7 @@ extension SketchCanvas {
         }
         let x: CGFloat = 18
         let y = size.height - 20
+        // Bar with 3-point end ticks, then the measured value above it.
         var p = Path()
         p.move(to: CGPoint(x: x, y: y))
         p.addLine(to: CGPoint(x: x + length, y: y))

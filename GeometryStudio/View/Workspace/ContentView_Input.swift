@@ -6,6 +6,9 @@ import Combine
 
 extension ContentView {
 
+    /// Installs the local scroll-wheel monitor: Command zooms 1.06 or 0.94 per
+    /// notch, Shift pans horizontally and plain scrolling pans both axes. Events
+    /// pass through when the pointer is off the canvas.
     func installScrollMonitor() {
         guard scrollMonitor == nil else {
             return
@@ -27,23 +30,26 @@ extension ContentView {
         }
     }
 
-    /// Tool letters, Return for the polygon draft, arrow-key nudging and
-    /// Space-to-pan. Text fields, command shortcuts and sheets keep their
-    /// normal keyboard behavior.
+    /// Installs the local key monitor for the canvas shortcuts: tool letters switch
+    /// tools, Return closes a polygon draft, arrows nudge or pan, and Space pans
+    /// while held. Text fields, sheets and command shortcuts keep their behaviour.
     func installKeyMonitor() {
         guard keyMonitor == nil else {
             return
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in
+            // Ignore keys aimed at another window.
             guard let window = NSApp.keyWindow, event.window === window else {
                 return event
             }
+            // Releasing Space ends canvas panning.
             if event.type == .keyUp {
                 if event.keyCode == 49 {
                     model.spacePanning = false
                 }
                 return event
             }
+            // Leave keys alone in panels, Settings, text fields, sheets and shortcuts.
             if window is NSPanel {
                 return event
             }
@@ -59,6 +65,7 @@ extension ContentView {
             if !event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
                 return event
             }
+            // In presentation, Escape exits and the arrows page between sketches.
             if model.presentationMode {
                 switch event.keyCode {
                 case 53:
@@ -72,10 +79,13 @@ extension ContentView {
                 }
                 return nil
             }
+            // Hold Space to pan.
             if event.keyCode == 49 {
                 model.spacePanning = true
                 return nil
             }
+            // Nudge the selection by 1 point on screen, or 10 with Shift, converted
+            // to world units through the current scale.
             if [123, 124, 125, 126].contains(event.keyCode) {
                 guard !model.selection.isEmpty else {
                     return event
@@ -101,6 +111,7 @@ extension ContentView {
                 model.nudgeSelection(by: Vec2(dx, dy))
                 return nil
             }
+            // Return closes the polygon draft early.
             if event.keyCode == 36 || event.keyCode == 76 {
                 guard model.tool == .polygon, !model.draft.isEmpty else {
                     return event
@@ -108,6 +119,7 @@ extension ContentView {
                 model.finishPolygon()
                 return nil
             }
+            // A tool letter switches to that tool.
             guard let characters = event.charactersIgnoringModifiers?.lowercased(),
                   let tool = SketchTool.allCases.first(where: {
                       String($0.shortcut.character).lowercased() == characters
@@ -247,8 +259,8 @@ extension ContentView {
         ]
     }
 
-    /// Presentation paging: move to the previous or next open sketch window,
-    /// skipping panels, sheets and the Settings window.
+    /// Moves to the previous or next sketch window for presentation paging,
+    /// skipping panels, sheets and Settings and wrapping at either end.
     func cycleSketchWindow(by offset: Int) {
         let windows = NSApp.orderedWindows.filter { window in
             window.isVisible

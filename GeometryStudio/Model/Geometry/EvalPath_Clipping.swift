@@ -6,8 +6,11 @@ private typealias Tolerance = EvalPathTolerance
 
 // MARK: - Clipping
 
+/// Clips the line through `a` and `b` to `rect` with Liang–Barsky, used to draw
+/// infinite lines and rays inside the viewport. It narrows the 0–1 parameter
+/// window against each edge, rejects a point outside a parallel edge, and returns
+/// the visible ends or nil when nothing is left.
 func clipLine(_ a: Vec2, _ b: Vec2, to rect: WorldRect) -> (Vec2, Vec2)? {
-    // Liang–Barsky, used to draw infinite lines and rays inside the viewport.
     var lower = 0.0
     var upper = 1.0
     let delta = b - a
@@ -50,9 +53,10 @@ func clipLine(_ a: Vec2, _ b: Vec2, to rect: WorldRect) -> (Vec2, Vec2)? {
 // MARK: - Marquee intersection
 
 extension EvalPath {
-    /// True when any part of the path passes through `rect` or lies inside it.
-    /// Marquee selection uses this instead of `boundingBox`, so the empty
-    /// corner of a diagonal segment's rectangle no longer selects it.
+    /// True when any part of the path touches `rect`, so marquee selection no
+    /// longer takes a diagonal segment's empty corner. Straights are clipped,
+    /// circles compare nearest and farthest corner distances, arcs are sampled into
+    /// up to 180 segments, and outlines test each edge.
     func intersects(_ rect: WorldRect) -> Bool {
         switch self {
         case .segment(let a, let b):
@@ -99,6 +103,9 @@ extension EvalPath {
         }
     }
 
+    /// True when any vertex lies in `rect` or any edge crosses one of its sides. A
+    /// single point counts only when inside, and a closed outline also tests the
+    /// closing edge.
     private func openPolylineIntersects(_ points: [Vec2], closed: Bool,
                                         rect: WorldRect) -> Bool {
         guard let first = points.first else {
@@ -119,6 +126,8 @@ extension EvalPath {
         return false
     }
 
+    /// True when the sampled chain reaches `rect`: each sample point and each
+    /// segment between consecutive samples is tested.
     private func sampledSegmentsIntersect(_ rect: WorldRect, count: Int,
                                           point: (Int) -> Vec2) -> Bool {
         var previous = point(0)
@@ -135,6 +144,8 @@ extension EvalPath {
         return false
     }
 
+    /// True when segment `a`–`b` touches `rect`: either end inside counts at once,
+    /// otherwise each of the four sides is tested for a crossing.
     private func segmentIntersectsRect(_ a: Vec2, _ b: Vec2, _ rect: WorldRect) -> Bool {
         if rect.contains(a) || rect.contains(b) {
             return true
@@ -151,6 +162,8 @@ extension EvalPath {
         return false
     }
 
+    /// True when segments `a`–`b` and `c`–`d` cross properly, with each pair of ends
+    /// on opposite sides. Touching ends and collinear overlaps do not count.
     private func segmentsCross(_ a: Vec2, _ b: Vec2, _ c: Vec2, _ d: Vec2) -> Bool {
         let d1 = orientation(a, b, c)
         let d2 = orientation(a, b, d)
@@ -161,6 +174,8 @@ extension EvalPath {
         return first && second
     }
 
+    /// Returns twice the signed area of triangle `a`, `b`, `c`; the sign says which
+    /// side of `a`–`b` the point `c` falls on.
     private func orientation(_ a: Vec2, _ b: Vec2, _ c: Vec2) -> Double {
         (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
     }

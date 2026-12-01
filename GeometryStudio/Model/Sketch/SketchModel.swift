@@ -103,18 +103,22 @@ final class SketchModel {
     /// the action names have an observable dependency to refresh on.
     var undoRevision = 0
 
+    /// Creates a model around a sketch document, which is stored by value.
+    /// Selection, tool and undo history start empty.
     init(document: SketchDocument = SketchDocument()) {
         self.document = document
     }
 
+    /// Releases the animation clock so it cannot keep firing into a freed model.
     deinit {
         animationTimer?.invalidate()
     }
 
     // MARK: animation clock
 
-    /// The clock only exists while an animation is running. An always-on
-    /// timer kept the window redrawing at 60 Hz even when nothing moved.
+    /// Starts the animation clock at 60 Hz, replacing any timer already running.
+    /// It joins the common run-loop mode so it keeps ticking while menus or scrolling hold
+    /// the main loop.
     func startAnimationClock() {
         animationTimer?.invalidate()
         let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
@@ -126,6 +130,7 @@ final class SketchModel {
         animationTimer = timer
     }
 
+    /// Stops the animation clock and drops its timer.
     func stopAnimationClock() {
         animationTimer?.invalidate()
         animationTimer = nil
@@ -170,23 +175,24 @@ final class SketchModel {
 
     // MARK: document lifecycle
 
+    /// Builds a model holding the built-in sample sketch, seeded without undo steps.
     static func sample() -> SketchModel {
         let model = SketchModel()
         model.seedSample()
         return model
     }
 
-    /// Content for a new document. Settings are injected so a new sketch starts
-    /// empty with the user's grid, unit and precision choices instead of
-    /// reading them lazily.
+    /// Builds an empty document that carries the given settings, so a new sketch starts
+    /// with the user's grid, unit and precision choices.
     static func blankDocument(settings: CanvasSettings = CanvasSettings()) -> SketchDocument {
         var document = SketchDocument()
         document.settings = settings
         return document
     }
 
-    /// Swaps in content that changed outside the editor, such as Revert To
-    /// Saved or browsing versions. History belongs to the document, so it resets.
+    /// Swaps in content that changed outside the editor, as Revert To Saved does.
+    /// Stops the animation clock, clears selection, draft and transients, and resets history
+    /// because it belongs to the document rather than the window.
     func adopt(_ newDocument: SketchDocument) {
         stopAnimationClock()
         animationPointID = nil
@@ -200,11 +206,15 @@ final class SketchModel {
         resetHistory()
     }
 
+    /// Fills the sketch with the sample construction: triangle ABC, its midpoints, two
+    /// perpendiculars crossing at O, the circle through A, and angle, length and coordinate cards.
     func seedSample() {
+        // Place the three free points.
         let a = add(kind: .freePoint, label: "A", position: Vec2(-7.0, -3.3), silent: true)
         let b = add(kind: .freePoint, label: "B", position: Vec2(5.0, -3.3), silent: true)
         let c = add(kind: .freePoint, label: "C", position: Vec2(1.2, 5.5), silent: true)
 
+        // Join them into the polygon and its three sides.
         let poly = add(kind: .polygon(vertices: [a, b, c]), silent: true)
         if let idx = index(of: poly) {
             objects[idx].style.color = .accent
@@ -214,6 +224,7 @@ final class SketchModel {
         let bc = add(kind: .segment(a: b, b: c), silent: true)
         _ = add(kind: .segment(a: c, b: a), silent: true)
 
+        // Raise perpendiculars from the midpoints and mark their crossing.
         let d = add(kind: .midpoint(a: a, b: b), label: "D", silent: true)
         let e = add(kind: .midpoint(a: b, b: c), label: "E", silent: true)
         let perp1 = add(kind: .perpendicular(line: ab, point: d), silent: true)
@@ -227,6 +238,7 @@ final class SketchModel {
             objects[i].style.color = .secondaryInk
         }
 
+        // Draw the circle through A around the crossing.
         let o = add(kind: .intersection(a: perp1, b: perp2, index: 0), label: "O", silent: true)
         let circle = add(kind: .circle(center: o, through: a), silent: true)
         if let i = index(of: circle) {
@@ -235,6 +247,7 @@ final class SketchModel {
             objects[i].style.fillOpacity = 0.035
         }
 
+        // Add the angle, length and coordinate cards, then caption the sketch.
         let ang = add(kind: .angle(a: a, vertex: b, c: c),
                       kindLabel: "m∠ABC", silent: true)
         if let i = index(of: ang) {

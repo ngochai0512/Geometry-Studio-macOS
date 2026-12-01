@@ -6,6 +6,7 @@ import Testing
 
 @Suite("Document and units")
 struct DocumentTests {
+    /// Verifies a fresh `CanvasSettings` starts in centimetres, hundredths and degrees.
     @Test("new sketches default to centimetres, hundredths and degrees")
     func observedDefaults() {
         let settings = CanvasSettings()
@@ -14,6 +15,7 @@ struct DocumentTests {
         #expect(settings.angleUnit == .degrees)
     }
 
+    /// Verifies unit factors follow the 72-point inch: an inch is 2.54 cm and a pixel 2.54/72.
     @Test("unit factors follow the 72-point inch")
     func unitFactors() {
         #expect(LengthUnit.cm.perUnit == 1)
@@ -22,8 +24,11 @@ struct DocumentTests {
         #expect(abs(SketchMetrics.pixelsPerCentimetre - 72 / 2.54) < 1e-12)
     }
 
+    /// Verifies a document survives a JSON round trip with its objects, settings and title intact,
+    /// and decodes at `SketchDocument.currentVersion`.
     @Test("a document round-trips through JSON")
     func roundTrip() throws {
+        // Build a document with a distinctive value in every setting.
         var document = SketchDocument()
         var object = SketchObject(kind: .freePoint)
         object.position = Vec2(1.5, -2)
@@ -43,6 +48,7 @@ struct DocumentTests {
         let data = try JSONEncoder().encode(document)
         let decoded = try JSONDecoder().decode(SketchDocument.self, from: data)
 
+        // Every value must come back unchanged.
         #expect(decoded.title == "Round Trip")
         #expect(decoded.objects.count == 1)
         #expect(decoded.objects.first?.position == Vec2(1.5, -2))
@@ -58,8 +64,11 @@ struct DocumentTests {
         #expect(decoded.version == SketchDocument.currentVersion)
     }
 
+    /// Verifies transform marks survive a round trip, and a file without the `marks` key decodes
+    /// with no marks.
     @Test("transform marks round-trip and older files default to none")
     func transformMarksRoundTrip() throws {
+        // Set every kind of mark against real point ids.
         var document = SketchDocument()
         let a = SketchObject(kind: .freePoint)
         let b = SketchObject(kind: .freePoint)
@@ -76,6 +85,7 @@ struct DocumentTests {
 
         #expect(decoded.marks == document.marks)
 
+        // Drop the key as an older file would, then decode it again.
         var root = try #require(jsonObject(from: data))
         root.removeValue(forKey: "marks")
         let legacy = try JSONSerialization.data(withJSONObject: root)
@@ -84,6 +94,8 @@ struct DocumentTests {
         #expect(old.marks.isEmpty)
     }
 
+    /// Verifies the Tier 2 kinds round-trip unchanged: parameter, construction, vector, coordinate
+    /// system and graph.
     @Test("new Tier 2 object kinds round-trip")
     func tierTwoKindsRoundTrip() throws {
         var document = SketchDocument()
@@ -103,6 +115,7 @@ struct DocumentTests {
         #expect(decoded.objects == document.objects)
     }
 
+    /// Verifies a radius circle keeps its radius and its sector fill through a round trip.
     @Test("new object kinds preserve their added data")
     func newObjectKindsRoundTrip() throws {
         var document = SketchDocument()
@@ -123,6 +136,7 @@ struct DocumentTests {
         #expect(decoded.objects.last?.arcFill == .sector)
     }
 
+    /// Verifies a sketch survives the `SketchSnapshot` file codec with no recovery note.
     @Test("a sketch snapshot round-trips through its file codec")
     func fileDocumentRoundTrip() throws {        var document = SketchDocument()
         document.title = "Saved"
@@ -138,6 +152,7 @@ struct DocumentTests {
         #expect(read.recoveryNote == nil)
     }
 
+    /// Verifies `SketchModel.blankDocument()` starts empty and titled "Untitled Sketch".
     @Test("a new document starts blank")
     func newDocumentIsBlank() {
         let document = SketchModel.blankDocument()
@@ -146,8 +161,10 @@ struct DocumentTests {
         #expect(document.title == "Untitled Sketch")
     }
 
+    /// Verifies a file with one unreadable object loads the rest and reports a recovery note.
     @Test("a damaged file loads what still decodes and leaves a note")
     func fileDocumentSalvage() throws {
+        // Build a document, then break the second object's kind.
         var document = SketchDocument()
         document.title = "Damaged"
         document.objects = [
@@ -160,6 +177,7 @@ struct DocumentTests {
         root["objects"] = objects
         let data = try JSONSerialization.data(withJSONObject: root)
 
+        // The readable object and the title survive; the note records the damage.
         let read = try SketchSnapshot.decode(from: data)
 
         #expect(read.sketch.objects.count == 1)
@@ -167,8 +185,11 @@ struct DocumentTests {
         #expect(read.recoveryNote != nil)
     }
 
+    /// Verifies an unversioned document decodes as revision 0 and migrates to the current
+    /// revision with its title intact.
     @Test("an unversioned sketch is revision 0 and migrates")
     func unversionedMigrates() throws {
+        // Encode a current document, then decode a copy with no revision key.
         var document = SketchDocument()
         document.title = "Legacy"
         var root = try #require(jsonObject(from: JSONEncoder().encode(document)))
@@ -181,6 +202,8 @@ struct DocumentTests {
         #expect(decoded.title == "Legacy")
     }
 
+    /// Verifies a sketch missing newer settings keys falls back to documented defaults:
+    /// centimetres, degrees, an orthogonal grid and the 72-point inch scale.
     @Test("a sketch missing newer keys uses defaults")
     func missingKeysUseDefaults() throws {
         let data = try JSONSerialization.data(withJSONObject: [
@@ -210,6 +233,7 @@ struct DocumentTests {
         #expect(decoded.settings.angleSnap == 0)
     }
 
+    /// Verifies the triangle template wires six point-like objects and one three-vertex polygon.
     @Test("the triangle template wires its objects together")
     func triangleTemplate() throws {
         let document = SketchTemplate.triangle.document(settings: CanvasSettings())
@@ -229,6 +253,8 @@ struct DocumentTests {
         #expect(vertices.count == 3)
     }
 
+    /// Verifies an object missing `style`, `showLabel` and `isLocked` decodes with defaults:
+    /// a 1.5 pt line width, a filled point, a visible label and unlocked state.
     @Test("an object missing newer keys uses defaults")
     func objectMissingKeysUsesDefaults() throws {
         var object = SketchObject(kind: .freePoint)
@@ -248,6 +274,8 @@ struct DocumentTests {
         #expect(decoded.style.pointShape == .filled)
     }
 
+    /// Verifies a revision from a newer build is refused with `DocumentError.unsupportedVersion`,
+    /// not silently truncated.
     @Test("a newer document revision is refused, not silently truncated")
     func futureVersionRejected() throws {
         let data = try JSONSerialization.data(withJSONObject: [
@@ -261,8 +289,11 @@ struct DocumentTests {
         }
     }
 
+    /// Verifies `SketchDocument.salvage` keeps the objects that still decode and reports the
+    /// recovered count.
     @Test("salvage keeps the objects that still decode")
     func salvageReadableObjects() throws {
+        // Build a two-object document and break the second.
         var document = SketchDocument()
         document.title = "Damaged"
         let a = SketchObject(kind: .freePoint)
@@ -274,6 +305,7 @@ struct DocumentTests {
         root["objects"] = objects
         let damaged = try JSONSerialization.data(withJSONObject: root)
 
+        // One of the two objects is recovered, and the title rides along.
         let result = try #require(SketchDocument.salvage(from: damaged))
 
         #expect(result.recovered == 1)
@@ -282,6 +314,8 @@ struct DocumentTests {
         #expect(result.document.title == "Damaged")
     }
 
+    /// Reads JSON data as a top-level dictionary so a test can edit or drop keys, or nil when the
+    /// data is not an object.
     private func jsonObject(from data: Data) -> [String: Any]? {
         try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }

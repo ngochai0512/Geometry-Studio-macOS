@@ -6,6 +6,9 @@ import Foundation
 extension SVGExporter {
     // MARK: - Object elements
 
+    /// Emits the filled shape for a path, or nil when the path cannot be filled.
+    /// Polygons need three points; circles use `SVGMetrics.circleFillOpacity` on top
+    /// of the style's own opacity. Everything else is fill-free.
     func fillElement(_ path: EvalPath, style: ObjectStyle) -> String? {
         switch path {
         case .polygon(let points):
@@ -25,6 +28,9 @@ extension SVGExporter {
         }
     }
 
+    /// Emits the stroked outline for a path, or nil when nothing should draw.
+    /// Rays and lines extend 3× and 4× the page span past their points, then clip
+    /// to the visible rect; other paths map to their matching SVG element.
     func strokeElement(_ path: EvalPath, style: ObjectStyle) -> String? {
         let stroke = strokeAttributes(style)
         switch path {
@@ -41,6 +47,7 @@ extension SVGExporter {
                     let uy = dy / length
                     let half = min(5, max(3, length / 12))
                     var d = ""
+                    // Draw up to three tick marks, evenly spaced along the run.
                     for index in 0..<max(0, min(style.tickCount, 3)) {
                         let t = Double(index + 1) / Double(style.tickCount + 1)
                         let cx = start.x + dx * t
@@ -104,6 +111,8 @@ extension SVGExporter {
         }
     }
 
+    /// Emits a `<line>` between two world points.
+    /// Projects both ends with `screen` and appends the given attributes as-is.
     private func lineElement(_ a: Vec2, _ b: Vec2,
                              attributes: [(String, String)]) -> String {
         let p = screen(a)
@@ -124,6 +133,10 @@ extension SVGExporter {
         return element("circle", [("cx", num(p.x)), ("cy", num(p.y)), ("r", num(r))] + attributes)
     }
 
+    /// Emits the angle marker for a measurement's three points.
+    /// The sweep is normalised into −π…π; a right angle becomes a 0.22-unit square
+    /// corner, while single and double arcs sample `SVGMetrics.angleSamples` steps
+    /// at `SVGMetrics.angleRadius` and 0.12 more.
     func angleElement(_ object: SketchObject, result: EvalResult) -> String? {
         guard let (a, vertex, c) = result.anglePoints else {
             return nil
@@ -155,6 +168,7 @@ extension SVGExporter {
                 : [SVGMetrics.angleRadius]
             return radii.map { radius in
                 var points: [Vec2] = []
+                // Sample the arc from the first ray to the second.
                 for i in 0...SVGMetrics.angleSamples {
                     let t = Double(i) / Double(SVGMetrics.angleSamples)
                     let angle = start + delta * t
@@ -168,6 +182,9 @@ extension SVGExporter {
         }
     }
 
+    /// Emits a point's halo, its shape and its label.
+    /// The label sits 7 points right and 10 up when the object shows one, the canvas
+    /// shows labels and the label is non-empty.
     func pointElements(_ object: SketchObject, at position: Vec2) -> [String] {
         let p = screen(position)
         let r = object.style.pointSize
@@ -202,6 +219,8 @@ extension SVGExporter {
         }.joined()
     }
 
+    /// Wraps pre-escaped content in a `<text>` element with the given attributes.
+    /// Unlike `element`, the content is already markup, so it is not escaped again.
     private func textElement(_ attributes: [(String, String)], content: String) -> String {
         var out = "<text"
         for (key, value) in attributes {
@@ -210,6 +229,9 @@ extension SVGExporter {
         return out + ">" + content + "</text>"
     }
 
+    /// Emits the white disc behind a point so overlapping strokes stay legible.
+    /// Pads the point radius by `SVGMetrics.pointHaloPadding` and draws it at
+    /// 0.9 opacity.
     private func pointHaloElement(at p: (x: Double, y: Double), radius: Double) -> String {
         screenCircleElement(at: p, radius: radius + SVGMetrics.pointHaloPadding, attributes: [
             ("fill", "#ffffff"),
@@ -217,6 +239,9 @@ extension SVGExporter {
         ])
     }
 
+    /// Emits the visible marker for a point shape at half the point radius.
+    /// Filled and hollow shapes use circles, square a rounded rect, and cross,
+    /// diamond and triangle are drawn as paths.
     private func pointShapeElement(_ shape: PointShape, at p: (x: Double, y: Double),
                                    radius: Double, color: String) -> String {
         switch shape {
@@ -257,11 +282,16 @@ extension SVGExporter {
         }
     }
 
+    /// Emits a `<circle>` at an already-projected screen position.
+    /// Used for point halos and markers, where no world conversion is needed.
     private func screenCircleElement(at p: (x: Double, y: Double), radius: Double,
                                      attributes: [(String, String)]) -> String {
         element("circle", [("cx", num(p.x)), ("cy", num(p.y)), ("r", num(radius))] + attributes)
     }
 
+    /// Emits a text object or caption, with its measured background box.
+    /// Captions are 13-point italic in a 0.55-opacity box; text objects are 12-point
+    /// upright in a 0.92-opacity box with a hairline border. Padding is 7 by 4 points.
     func textElement(_ object: SketchObject, result: EvalResult) -> String? {
         guard let text = result.text, !text.isEmpty, let anchor = result.anchor else {
             return nil
@@ -290,6 +320,9 @@ extension SVGExporter {
         return [background, element("text", attributes, text: text)].joined(separator: "\n")
     }
 
+    /// Emits the rounded background behind a text object.
+    /// Captions get a white box at 0.55 opacity without a border; text objects get
+    /// 0.92 opacity and a 0.8-point ink border at 0.10 opacity.
     private func textBackgroundElement(isCaption: Bool, minX: Double, minY: Double,
                                        width: Double, height: Double) -> String {
         if isCaption {
@@ -309,6 +342,9 @@ extension SVGExporter {
                                 ("stroke-width", "0.8")])
     }
 
+    /// Builds the `<text>` attributes for a text object.
+    /// The baseline sits at the box top plus the padding and the font ascent;
+    /// captions are italic in secondary ink, other text uses the object colour.
     private func textAttributes(isCaption: Bool, object: SketchObject, minX: Double,
                                 minY: Double, padX: Double, padY: Double, fontSize: Double,
                                 metrics: (width: Double, height: Double, ascent: Double))
@@ -329,6 +365,9 @@ extension SVGExporter {
 
     // MARK: - Function plots
 
+    /// Builds the SVG path data for a function plot across the visible range.
+    /// Samples every `2 / settings.scale` world units, skips non-finite or huge
+    /// values, and breaks the subpath at gaps so asymptotes draw no false line.
     private func functionPath(_ expression: String) -> String? {
         guard var parser = Expression(expression) else {
             return nil
@@ -358,6 +397,9 @@ extension SVGExporter {
 
     // MARK: - Text metrics
 
+    /// Measures a string in the medium system font, italic for captions.
+    /// Returns the rounded-up width and height plus the ascent, in points, so the
+    /// background box can be sized to fit.
     private func textMetrics(_ text: String, size: Double,
                              italic: Bool) -> (width: Double, height: Double, ascent: Double) {
         var font = NSFont.systemFont(ofSize: size, weight: .medium)

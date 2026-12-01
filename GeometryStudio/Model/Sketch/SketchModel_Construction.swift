@@ -6,7 +6,8 @@ extension SketchModel {
 
     // MARK: availability
 
-    /// One evaluator pass over the selection, for the menu predicates below.
+    /// Collects the selected objects into point, path, straight and circle IDs.
+    /// Classifies everything in one evaluator pass so the menu predicates share the cost.
     private func selectionSnapshot() -> (points: [UUID], paths: [UUID],
                                          straights: [UUID], circles: [UUID]) {
         var e = evaluator()
@@ -138,6 +139,7 @@ extension SketchModel {
 
     // MARK: construction commands
 
+    /// Returns the IDs of the selected objects that evaluate to a point.
     func selectedPoints() -> [UUID] {
         selectedObjects.filter { object in
             var e = evaluator()
@@ -145,6 +147,8 @@ extension SketchModel {
         }.map(\.id)
     }
 
+    /// Returns the IDs of the selected objects that evaluate to a path, whether straight,
+    /// circle or plot.
     func selectedPaths() -> [UUID] {
         selectedObjects.filter { object in
             var e = evaluator()
@@ -152,6 +156,8 @@ extension SketchModel {
         }.map(\.id)
     }
 
+    /// Returns the IDs of the selected objects whose path carries a straight, so circles and
+    /// plots drop out.
     func selectedStraights() -> [UUID] {
         selectedObjects.filter { object in
             var e = evaluator()
@@ -163,7 +169,11 @@ extension SketchModel {
         }.map(\.id)
     }
 
+    /// Creates a midpoint from two selected points, or from the ends of a selected straight.
+    /// Inserts silent endpoints at the straight's ends, and reports through `statusMessage`
+    /// when the selection fits neither case.
     func constructMidpoint() {
+        // Two selected points give the midpoint directly.
         let pts = selectedPoints()
         if pts.count >= 2 {
             checkpoint("Construct Midpoint")
@@ -172,6 +182,7 @@ extension SketchModel {
             statusMessage = "Midpoint created"
             return
         }
+        // A single straight uses points inserted silently at its two ends.
         var e = evaluator()
         if let pathID = selectedPaths().first, let s = e.path(pathID)?.straight {
             checkpoint("Construct Midpoint")
@@ -185,6 +196,8 @@ extension SketchModel {
         statusMessage = "Select two points or a segment first"
     }
 
+    /// Creates the perpendicular to the first selected straight through the first selected point.
+    /// Reports through `statusMessage` when either is missing.
     func constructPerpendicular() {
         let points = selectedPoints()
         let straights = selectedStraights()
@@ -198,6 +211,8 @@ extension SketchModel {
         statusMessage = "Perpendicular created"
     }
 
+    /// Creates the parallel to the first selected straight through the first selected point.
+    /// Reports through `statusMessage` when either is missing.
     func constructParallel() {
         let points = selectedPoints()
         let straights = selectedStraights()
@@ -211,6 +226,8 @@ extension SketchModel {
         statusMessage = "Parallel created"
     }
 
+    /// Creates the angle bisector of three selected points.
+    /// The second point is the vertex, so the selection order matters.
     func constructBisector() {
         let pts = selectedPoints()
         guard pts.count >= 3 else {
@@ -223,7 +240,11 @@ extension SketchModel {
         statusMessage = "Angle bisector created"
     }
 
+    /// Creates a point at each crossing of the first two selected paths.
+    /// With a function plot in the pair, keeps only crossings in the visible rectangle,
+    /// capped at `SketchMetrics.constructedIntersectionLimit`.
     func constructIntersection() {
+        // Resolve the two paths to evaluate.
         let paths = selectedPaths()
         guard paths.count >= 2 else {
             statusMessage = "Select two paths first"
@@ -251,6 +272,7 @@ extension SketchModel {
             return
         }
         checkpoint("Construct Intersection")
+        // Commit one point per surviving crossing, stored at the hit position.
         var created: [UUID] = []
         for (index, hit) in chosen {
             let id = commit(kind: .intersection(a: paths[0], b: paths[1], index: index),
@@ -264,6 +286,8 @@ extension SketchModel {
         statusMessage = "\(created.count) intersection\(created.count == 1 ? "" : "s") created"
     }
 
+    /// Returns whether the object is a function plot, read from its stored kind without
+    /// evaluating it.
     private func isFunctionPlot(_ id: UUID) -> Bool {
         if case .functionPlot = objectByID(id)?.kind {
             return true
@@ -271,6 +295,8 @@ extension SketchModel {
         return false
     }
 
+    /// Joins the selected points into a chain of segments, one per neighbouring pair in
+    /// selection order.
     func constructSegment() {
         let pts = selectedPoints()
         guard pts.count >= 2 else {
@@ -286,6 +312,8 @@ extension SketchModel {
         statusMessage = "Segment created"
     }
 
+    /// Creates a circle centred on the first selected point through the second.
+    /// Needs at least two points.
     func constructCircle() {
         let pts = selectedPoints()
         guard pts.count >= 2 else {
@@ -298,6 +326,9 @@ extension SketchModel {
         statusMessage = "Circle created"
     }
 
+    /// Creates a circle at the first selected point with a typed radius.
+    /// Converts it from the display unit with `settings.lengthUnit.perUnit` and rejects a
+    /// radius that is not finite or not greater than zero.
     func constructCircleRadius(_ displayRadius: Double) {
         guard let center = selectedPoints().first else {
             statusMessage = "Select a center point first"
@@ -314,6 +345,9 @@ extension SketchModel {
         statusMessage = "Circle created"
     }
 
+    /// Creates an arc on the selected circle between two selected points.
+    /// Sweeps counter-clockwise from the first point and rejects a sweep that closes
+    /// the circle to within 1e-9.
     func constructArcOnCircle() {
         guard let circle = selectedObjects.first(where: { object in
             switch object.kind {
@@ -355,6 +389,8 @@ extension SketchModel {
         statusMessage = "Arc created"
     }
 
+    /// Creates the arc through three selected points: start, through and end.
+    /// Rejects collinear points by testing the two chords' cross product against 1e-9.
     func constructArcThroughPoints() {
         let pts = selectedPoints()
         guard pts.count >= 3 else {
@@ -376,6 +412,7 @@ extension SketchModel {
         statusMessage = "Arc created"
     }
 
+    /// Creates a closed polygon whose vertices are the selected points, in selection order.
     func constructPolygon() {
         let pts = selectedPoints()
         guard pts.count >= 3 else {
@@ -388,7 +425,12 @@ extension SketchModel {
         statusMessage = "Polygon created"
     }
 
+    /// Attaches a point to the first selected path at the pointer.
+    /// A function plot takes an x value, falling back to the first x in view that
+    /// evaluates (160 samples across the visible rectangle); other paths use the nearest
+    /// parameter.
     func constructPointOnPath() {
+        // Resolve the path and the point of attachment.
         guard let id = selectedPaths().first, let object = objectByID(id) else {
             statusMessage = "Select a path first"
             return
@@ -400,6 +442,7 @@ extension SketchModel {
         }
         let param: Double
         let location = hoverWorld ?? lastPointerWorld ?? settings.center
+        // A plot is parameterised by x, so keep the pointer's x when it evaluates.
         if case .functionPlot(let expression) = path {
             var candidate = location.x
             if var parser = Expression(expression) {
@@ -423,12 +466,15 @@ extension SketchModel {
             param = path.nearestParam(to: location)
         }
         checkpoint("Construct Point on Path")
+        // Record the point at the resolved parameter.
         let newID = commit(kind: .pointOnPath(path: id, param: param),
                             label: nextPointLabel())
         selection = [newID]
         statusMessage = "Point attached to the path"
     }
 
+    /// Returns an existing point near `p`, or appends a new free point there.
+    /// Reuses a point within 0.04 world units and labels a new one with the next point label.
     func ensureSilentPoint(at p: Vec2) -> UUID {
         if let id = existingPoint(near: p, tolerance: 0.04) {
             return id
@@ -441,6 +487,8 @@ extension SketchModel {
         return object.id
     }
 
+    /// Appends a new object of the given kind and returns its ID.
+    /// Sets the label and order, and shows the label only when `isLabelWorthy` accepts the kind.
     func commit(kind: ObjectKind, label: String) -> UUID {
         var object = makeObject(kind: kind)
         object.label = label
@@ -452,6 +500,8 @@ extension SketchModel {
 
     // MARK: parameters, constructors, vectors and coordinate systems
 
+    /// Adds a parameter with value 1 over 0…10, names it with the next free letter,
+    /// places it at the pointer and selects it.
     func addParameter() {
         let name = nextParameterName()
         checkpoint("Add Parameter")
@@ -465,6 +515,7 @@ extension SketchModel {
         statusMessage = "Parameter \(name) created"
     }
 
+    /// Picks an unused parameter name: letters a–z first, then `p1`, `p2` and so on.
     private func nextParameterName() -> String {
         let used = Set(objects.compactMap { object -> String? in
             guard case .parameter = object.kind else {
@@ -488,6 +539,8 @@ extension SketchModel {
         }
     }
 
+    /// Creates the perpendicular bisector of the first two selected points.
+    /// Stores a construction that refers to the two endpoints.
     func constructPerpendicularBisector() {
         let points = selectedPoints()
         guard points.count >= 2 else {
@@ -501,7 +554,11 @@ extension SketchModel {
         statusMessage = "Perpendicular bisector created"
     }
 
+    /// Creates the tangents between two selected circles, or from a point to a circle.
+    /// Commits all four common tangents, or the two through the point, then drops the
+    /// ones the evaluator cannot resolve.
     func constructTangents() {
+        // Collect the circles in the selection.
         var e = evaluator()
         var circles: [UUID] = []
         for object in selectedObjects {
@@ -510,6 +567,7 @@ extension SketchModel {
             }
         }
         let points = selectedPoints()
+        // Two circles share four common tangents; keep only the resolvable ones.
         if circles.count >= 2 {
             checkpoint("Construct Common Tangents")
             var created: [UUID] = []
@@ -528,6 +586,7 @@ extension SketchModel {
             statusMessage = "\(valid.count) common tangent\(valid.count == 1 ? "" : "s") created"
             return
         }
+        // A point and a circle give two tangents through that point.
         if let point = points.first, let circle = circles.first {
             checkpoint("Construct Tangents")
             var created: [UUID] = []
@@ -549,6 +608,8 @@ extension SketchModel {
         statusMessage = "Select a point and a circle, or two circles"
     }
 
+    /// Creates the radical axis of the first two selected circles.
+    /// Needs two circle paths and commits a construction that refers to both.
     func constructRadicalAxis() {
         var e = evaluator()
         var circles: [UUID] = []
@@ -567,6 +628,8 @@ extension SketchModel {
         statusMessage = "Radical axis created"
     }
 
+    /// Creates a vector from the first two selected points, tail then head.
+    /// Reports through `statusMessage` when fewer than two points are selected.
     func constructVector() {
         let points = selectedPoints()
         guard points.count >= 2 else {
@@ -579,6 +642,8 @@ extension SketchModel {
         statusMessage = "Vector created"
     }
 
+    /// Creates the sum or difference of the first two selected vectors.
+    /// `subtract` picks the difference, and the commit refers to both operands.
     func constructVectorSum(subtract: Bool) {
         let vectors = selectedObjects.filter { object in
             if case .vector = object.kind {
@@ -597,12 +662,18 @@ extension SketchModel {
         statusMessage = subtract ? "Vector difference created" : "Vector sum created"
     }
 
+    /// Adds a coordinate system of the given kind at the first selected point, or at a silent
+    /// point under the pointer.
+    /// Sizes its step with `GridMetrics.step` for the current scale and length unit.
     func constructCoordinateSystem(_ kind: CoordinateKind) {
         checkpoint("Add Coordinate System")
+        // Anchor at the selected point, or insert one at the pointer or view centre.
         let origin = selectedPoints().first
             ?? ensureSilentPoint(at: hoverWorld ?? lastPointerWorld ?? settings.center)
+        // Match the label spacing to the current grid.
         let step = GridMetrics.step(scale: settings.scale,
                                     perUnit: settings.lengthUnit.perUnit)
+        // Commit the system in the sketch's display unit.
         let id = commit(kind: .coordinateSystem(kind: kind, origin: origin,
                                                 step: step, unit: settings.lengthUnit),
                         label: "")
@@ -617,6 +688,9 @@ extension SketchModel {
 
     // MARK: graph
 
+    /// Plots a function from its expression text.
+    /// Trims the whitespace, refuses text `Expression` cannot parse, and commits an
+    /// unlabelled plot.
     func addFunctionPlot(expression: String) {
         let trimmed = expression.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, Expression(trimmed) != nil else {
@@ -629,6 +703,8 @@ extension SketchModel {
         statusMessage = "Function plotted"
     }
 
+    /// Returns the expression of the function plot the graph commands extend.
+    /// Prefers a selected plot, then the first visible one, and returns nil when there is none.
     private func currentFunctionExpression() -> String? {
         for object in selectedObjects {
             if case .functionPlot(let expression) = object.kind {
@@ -643,6 +719,8 @@ extension SketchModel {
         return nil
     }
 
+    /// Returns the function plot object the graph commands extend.
+    /// Prefers a selected plot, then the first one in `objects` whether visible or not.
     private func currentFunctionObject() -> SketchObject? {
         if let selected = selectedObjects.first(where: { object in
             if case .functionPlot = object.kind {
@@ -660,6 +738,7 @@ extension SketchModel {
         })
     }
 
+    /// Plots the derivative of the current function as an unlabelled graph and selects it.
     func addDerivativePlot() {
         guard let source = currentFunctionExpression() else {
             statusMessage = "Select or plot a function first"
@@ -671,6 +750,8 @@ extension SketchModel {
         statusMessage = "Derivative plotted"
     }
 
+    /// Shades the definite integral of the current function, defaulting to -5 to 5.
+    /// Rejects non-finite bounds or a span of 1e-6 or less.
     func addIntegralPlot(from: Double = -5, to: Double = 5) {
         guard let source = currentFunctionExpression() else {
             statusMessage = "Select or plot a function first"
@@ -686,6 +767,8 @@ extension SketchModel {
         statusMessage = "Integral shaded"
     }
 
+    /// Plots the tangent to the current function at one x value.
+    /// Uses the given x, else the x of a selected point, else 0, and rejects a non-finite value.
     func addTangentAt(_ x: Double? = nil) {
         guard let source = currentFunctionExpression() else {
             statusMessage = "Select or plot a function first"
@@ -703,6 +786,8 @@ extension SketchModel {
         statusMessage = "Tangent plotted"
     }
 
+    /// Adds a value table for the current function, defaulting to -5 to 5 in steps of 1.
+    /// Rejects a non-finite or near-zero step (1e-6 or less).
     func addValueTable(from: Double = -5, to: Double = 5, step: Double = 1) {
         guard let source = currentFunctionExpression() else {
             statusMessage = "Select or plot a function first"
@@ -718,7 +803,10 @@ extension SketchModel {
         statusMessage = "Value table created"
     }
 
+    /// Finds the roots of the current function and marks them as points on its path.
+    /// Searches -20 to 20 with `numericalRoots` and labels each point with `nextPointLabel()`.
     func findFunctionRoots() {
+        // Locate the function plot to inspect.
         guard let plot = currentFunctionObject(),
               case .functionPlot(let source) = plot.kind else {
             statusMessage = "Select or plot a function first"
@@ -730,6 +818,7 @@ extension SketchModel {
             return
         }
         checkpoint("Find Roots")
+        // Attach a point to the plot at each surviving root.
         let created = roots.map {
             commit(kind: .pointOnPath(path: plot.id, param: $0), label: nextPointLabel())
         }
@@ -737,7 +826,11 @@ extension SketchModel {
         statusMessage = "\(created.count) root\(created.count == 1 ? "" : "s") found"
     }
 
+    /// Finds where two selected function plots cross and marks those points.
+    /// Searches the difference of the two expressions from -20 to 20 with `numericalRoots`
+    /// and attaches each root to the first plot.
     func findFunctionIntersections() {
+        // Collect the two plots whose crossings are wanted.
         let plots = selectedObjects.filter { object in
             if case .functionPlot = object.kind {
                 return true
@@ -752,6 +845,7 @@ extension SketchModel {
               case .functionPlot(let secondExpression) = plots[1].kind else {
             return
         }
+        // A crossing is a root of the first function minus the second.
         let difference = "((\(firstExpression)) - (\(secondExpression)))"
         let roots = numericalRoots(difference, from: -20, to: 20)
         guard !roots.isEmpty else {
@@ -759,6 +853,7 @@ extension SketchModel {
             return
         }
         checkpoint("Find Intersections")
+        // Attach a point to the first plot at each crossing.
         let created = roots.map { x in
             commit(kind: .pointOnPath(path: plots[0].id, param: x),
                    label: nextPointLabel())
@@ -767,6 +862,9 @@ extension SketchModel {
         statusMessage = "\(created.count) intersection\(created.count == 1 ? "" : "s") found"
     }
 
+    /// Evaluates a function source at one x under the current angle unit, parsing the
+    /// text on each call.
+    /// Returns nil when the text does not parse or the value is undefined.
     private func functionValue(_ source: String, at x: Double) -> Double? {
         guard var parser = Expression(source) else {
             return nil
@@ -775,7 +873,11 @@ extension SketchModel {
         return parser.evaluate(x: x)
     }
 
+    /// Scans a function for roots between two x bounds.
+    /// Walks the interval in 0.1 steps, bisects each sign change 40 times and drops
+    /// duplicates closer than 1e-4.
     private func numericalRoots(_ source: String, from: Double, to: Double) -> [Double] {
+        // Walk the interval looking for zeros and sign changes.
         let step = 0.1
         var roots: [Double] = []
         var x = from
@@ -787,6 +889,7 @@ extension SketchModel {
                 if abs(a) < 1e-9 {
                     roots.append(x)
                 }
+                // Bisect a crossing until the bracket is tiny.
                 if a * b < 0 {
                     var low = x
                     var high = next
@@ -807,6 +910,7 @@ extension SketchModel {
             previous = value
             x = next
         }
+        // Merge roots the sampling found more than once.
         var unique: [Double] = []
         for root in roots where !unique.contains(where: { abs($0 - root) < 1e-4 }) {
             unique.append(root)
@@ -816,6 +920,8 @@ extension SketchModel {
 
     // MARK: protocol
 
+    /// Lists the construction steps in the order they were built.
+    /// Sorts by `order` and append position, then asks the evaluator for each definition.
     func constructionProtocol() -> [String] {
         let eval = evaluator()
         let ordered = objects.enumerated()

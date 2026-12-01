@@ -5,6 +5,10 @@ import Foundation
 extension SVGExporter {
     // MARK: - Grid and scale bar
 
+    /// Emits the grid, axes and axis labels as SVG parts.
+    /// The step comes from `GridMetrics.step`, spaced at least 24 points on the
+    /// dense orthogonal grid and 50 otherwise; orthogonal grids add a bolder
+    /// every-fifth set. Returns nothing when grid and axes are both off.
     func gridParts() -> [String] {
         guard settings.grid || settings.axes else {
             return []
@@ -18,6 +22,7 @@ extension SVGExporter {
         }
         var parts: [String] = []
 
+        // Grid lines: minor plus major for orthogonal, one path for the rest.
         if settings.grid {
             let gridColor = hex(settings.gridColor)
             let bold = settings.gridBold
@@ -54,6 +59,7 @@ extension SVGExporter {
             }
         }
 
+        // Axes through the origin, clipped to the page, plus numeric labels.
         if settings.axes {
             let origin = screen(.zero)
             var d = ""
@@ -77,6 +83,9 @@ extension SVGExporter {
         return parts
     }
 
+    /// Builds the path for a triangular grid.
+    /// Rows sit `step × √3/2` apart; two sloped families at ±√3 complete the
+    /// triangles, offset by twice the row height so the lattice stays even.
     private func triangularGridPath(step: Double) -> String {
         let rect = visibleRect
         let height = step * sqrt(3) / 2
@@ -84,6 +93,7 @@ extension SVGExporter {
             return ""
         }
         var d = ""
+        // Horizontal rows across the visible rectangle.
         let firstRow = Int(floor(rect.minY / height)) - 1
         let lastRow = Int(ceil(rect.maxY / height)) + 1
         for row in firstRow...lastRow {
@@ -93,6 +103,7 @@ extension SVGExporter {
             d += "M \(num(a.x)) \(num(a.y)) L \(num(b.x)) \(num(b.y)) "
         }
 
+        // The two sloped families complete the triangles.
         let slope = sqrt(3.0)
         let corners = [
             Vec2(rect.minX, rect.minY),
@@ -117,6 +128,9 @@ extension SVGExporter {
         return d
     }
 
+    /// Builds the path for an isometric grid.
+    /// Columns sit `step × √3/2` apart on x; two sloped families at ±1/√3 cross
+    /// them, so the result reads as 30° isometric paper.
     private func isometricGridPath(step: Double) -> String {
         let rect = visibleRect
         let height = step * sqrt(3) / 2
@@ -124,6 +138,7 @@ extension SVGExporter {
             return ""
         }
         var d = ""
+        // Vertical columns across the visible rectangle.
         let firstColumn = Int(floor(rect.minX / height)) - 1
         let lastColumn = Int(ceil(rect.maxX / height)) + 1
         for column in firstColumn...lastColumn {
@@ -133,6 +148,7 @@ extension SVGExporter {
             d += "M \(num(a.x)) \(num(a.y)) L \(num(b.x)) \(num(b.y)) "
         }
 
+        // The two gentle families cross the columns at 30°.
         let slope = 1 / sqrt(3.0)
         let corners = [
             Vec2(rect.minX, rect.minY),
@@ -156,6 +172,9 @@ extension SVGExporter {
         return d
     }
 
+    /// Builds the path for a polar grid of rings and spokes around the origin.
+    /// Rings step out by `step` and are thinned to at most 240; 24 spokes at π/12
+    /// intervals run past the farthest visible corner.
     private func polarGridPath(step: Double) -> String {
         let rect = visibleRect
         let center = screen(.zero)
@@ -175,6 +194,7 @@ extension SVGExporter {
         let span = lastRing - firstRing + 1
         let ringStride = max(1, Int(ceil(Double(span) / 240.0)))
         var d = ""
+        // Concentric rings, each drawn as two half-circle arcs.
         var ring = firstRing
         while ring <= lastRing {
             let radius = Double(ring) * step * settings.scale
@@ -183,6 +203,7 @@ extension SVGExporter {
             d += "A \(num(radius)) \(num(radius)) 0 1 0 \(num(center.x - radius)) \(num(center.y)) "
             ring += ringStride
         }
+        // Spokes out past the farthest corner.
         let spokeLength = maxRadius * settings.scale + 24
         for index in 0..<24 {
             let angle = Double(index) * .pi / 12
@@ -192,6 +213,9 @@ extension SVGExporter {
         return d
     }
 
+    /// Builds vertical and horizontal grid lines for a square grid step.
+    /// Lines start at the first multiple of `step` at or before the visible edge
+    /// and run one step past the far edge.
     private func gridLines(step: Double) -> String {
         let rect = visibleRect
         var d = ""
@@ -210,6 +234,9 @@ extension SVGExporter {
         return d
     }
 
+    /// Emits numeric labels along both axes, plus an origin "0".
+    /// Labels appear every `GridMetrics.labelEvery` step, skip the origin, and are
+    /// clamped 12/10 points inside the top/bottom and 10/8 inside the sides.
     private func axisLabelParts(step: Double, origin: (x: Double, y: Double)) -> [String] {
         let unit = max(settings.lengthUnit.perUnit, 1e-6)
         let labelEvery = GridMetrics.labelEvery(step: step, scale: settings.scale)
@@ -225,6 +252,7 @@ extension SVGExporter {
         let rect = visibleRect
         var parts: [String] = []
 
+        // X labels below the horizontal axis, centred on each tick.
         var x = floor(rect.minX / step) * step
         while x <= rect.maxX + step {
             let index = Int((x / step).rounded())
@@ -240,6 +268,7 @@ extension SVGExporter {
             x += step
         }
 
+        // Y labels left of the vertical axis, right-aligned on each tick.
         var y = floor(rect.minY / step) * step
         while y <= rect.maxY + step {
             let index = Int((y / step).rounded())
@@ -255,6 +284,7 @@ extension SVGExporter {
             y += step
         }
 
+        // A "0" at the origin when it sits clear of the page edges.
         let clamp = 8.0
         if origin.x > clamp && origin.x < width - clamp
             && origin.y > clamp && origin.y < height - clamp {
@@ -264,6 +294,9 @@ extension SVGExporter {
         return parts
     }
 
+    /// Emits the scale bar and its label in the lower-left corner.
+    /// Doubles or halves one length unit's on-page length until it falls between
+    /// `SVGMetrics.scaleBarMinimum` and `scaleBarMaximum`, then labels that value.
     func scaleBarElement() -> String? {
         let unit = settings.lengthUnit
         let oneUnit = settings.scale * unit.perUnit

@@ -6,6 +6,8 @@ import Testing
 
 @Suite("Snapping")
 struct SnapTests {
+    /// Builds a sketch whose segments AB and CD cross at (0.75, 0.75), added
+    /// silently so the undo history stays untouched.
     private func crossingModel() -> SketchModel {
         let model = SketchModel()
         let a = model.add(kind: .freePoint, label: "A", position: Vec2(0, 0), silent: true)
@@ -17,6 +19,8 @@ struct SnapTests {
         return model
     }
 
+    /// Verifies that an existing point within the tolerance wins over a nearby
+    /// crossing.
     @Test("an existing point wins over a crossing")
     func pointWins() {
         let model = crossingModel()
@@ -25,6 +29,8 @@ struct SnapTests {
         #expect(abs(snapped.point.distance(to: Vec2(0.8, 0.8))) < 1e-6)
     }
 
+    /// Verifies that a crossing beats the grid when snapping is on and smart
+    /// guides are off, and that the guide names the intersection.
     @Test("a crossing wins over the grid")
     func crossingWinsOverGrid() {
         let model = crossingModel()
@@ -35,6 +41,7 @@ struct SnapTests {
         #expect(snapped.guides.contains { $0.kind == .intersection })
     }
 
+    /// Verifies that turning intersection snapping off passes over the crossing.
     @Test("turning intersection snapping off falls back to the grid")
     func intersectionOff() {
         let model = crossingModel()
@@ -45,6 +52,7 @@ struct SnapTests {
         #expect(abs(snapped.point.distance(to: Vec2(0.75, 0.75))) > 1e-6)
     }
 
+    /// Verifies that the crossing of a function plot and a segment is a snap target.
     @Test("a function plot crossing is a snap target")
     func plotCrossing() {
         let model = SketchModel()
@@ -58,9 +66,12 @@ struct SnapTests {
         #expect(abs(snapped.point.distance(to: Vec2(1, 3))) < 1e-6)
     }
 
+    /// Verifies that clicking near a crossing places an intersection object that
+    /// tracks its parents.
     @Test("a placed crossing becomes an intersection that follows its parents")
     func placedIntersection() throws {
         let model = crossingModel()
+        // Place a point by clicking near the crossing.
         model.tool = .point
         model.clickCanvas(at: Vec2(0.76, 0.74), tolerance: 0.3, additive: false)
         let placed = try #require(model.objects.last)
@@ -71,6 +82,7 @@ struct SnapTests {
         let before = try #require(model.evaluated(placed.id).point)
         #expect(abs(before.distance(to: Vec2(0.75, 0.75))) < 1e-6)
 
+        // Locate point B and move it.
         let b = try #require(model.objects.first { object in
             if case .freePoint = object.kind, object.label == "B" {
                 return true
@@ -78,19 +90,24 @@ struct SnapTests {
             return false
         })
         model.objects[try #require(model.index(of: b.id))].position = Vec2(4, 2)
+        // Confirm the placed crossing follows the moved parent.
         let after = try #require(model.evaluated(placed.id).point)
         #expect(after.distance(to: before) > 1e-3)
     }
 
+    /// Verifies that a stored intersection keeps its root when its index no
+    /// longer names that branch.
     @Test("a stored intersection keeps its root when the index is wrong")
     func storedRoot() throws {
         let model = SketchModel()
         model.settings.angleUnit = .radians
         let first = model.add(kind: .functionPlot("sin x"), silent: true)
         let second = model.add(kind: .functionPlot("0.5"), silent: true)
+        // Construct both crossings of the two plots.
         model.selection = [first, second]
         model.constructIntersection()
 
+        // Keep the root near π/6, one of the sine–line crossings.
         let created = model.selection.compactMap { model.objectByID($0) }
         let root = try #require(created.first { object in
             guard let point = model.evaluated(object.id).point else {
@@ -102,12 +119,15 @@ struct SnapTests {
             Issue.record("expected an intersection")
             return
         }
+        // Corrupt the stored index and confirm the root survives.
         model.objects[try #require(model.index(of: root.id))].kind =
             .intersection(a: a, b: b, index: 999)
         let point = try #require(model.evaluated(root.id).point)
         #expect(abs(point.x - .pi / 6) < 1e-3)
     }
 
+    /// Verifies that crossings are cached while the objects stand still and the
+    /// cache revision falls behind once one moves.
     @Test("crossings are cached until the objects change")
     func crossingCache() throws {
         let model = crossingModel()
@@ -118,6 +138,8 @@ struct SnapTests {
         #expect(model.cachedCrossingsRevision != model.objectsRevision)
     }
 
+    /// Verifies that a plot meets a vertical segment where the segment's x meets
+    /// the curve.
     @Test("a plot meets a vertical segment")
     func verticalPlot() throws {
         let model = SketchModel()
@@ -133,6 +155,8 @@ struct SnapTests {
         #expect(hit.distance(to: Vec2(1, 3)) < 1e-6)
     }
 
+    /// Verifies that a plot meets a line beyond its defining points, at the
+    /// positive root of x² − 4 along y = x.
     @Test("a plot meets a line past its defining points")
     func lineBeyondEndpoints() throws {
         let model = SketchModel()
@@ -151,6 +175,8 @@ struct SnapTests {
         #expect(abs(root.y - root.x) < 1e-6)
     }
 
+    /// Verifies that each crossing of a fast-oscillating plot sits on the curve
+    /// within 1e-5 and on y = 0 within 1e-6.
     @Test("a plot crossing sits on the curve, not on a chord")
     func refinedPlotHit() throws {
         let model = SketchModel()
@@ -175,9 +201,12 @@ struct SnapTests {
         }
     }
 
+    /// Verifies that the two crossings of a pair of circles keep separate roots
+    /// and follow their own branch when a parent moves.
     @Test("sibling intersections keep separate roots")
     func siblingRoots() throws {
         let model = SketchModel()
+        // Build two overlapping circles.
         let firstCenter = model.add(kind: .freePoint, position: Vec2(0, 0), silent: true)
         let firstEdge = model.add(kind: .freePoint, position: Vec2(3, 0), silent: true)
         let secondCenter = model.add(kind: .freePoint, position: Vec2(2, 0), silent: true)
@@ -187,6 +216,7 @@ struct SnapTests {
         let secondCircle = model.add(kind: .circle(center: secondCenter, through: secondEdge),
                                      silent: true)
 
+        // Construct both crossings of the two circles.
         model.selection = [firstCircle, secondCircle]
         model.constructIntersection()
         let before = model.selection.compactMap { model.evaluated($0).point }
@@ -195,6 +225,7 @@ struct SnapTests {
             #expect(before[0].distance(to: before[1]) > 1e-3)
         }
 
+        // Move the second centre and confirm each root follows its branch.
         let index = try #require(model.index(of: secondCenter))
         model.objects[index].position = Vec2(2, 0.5)
         let after = model.selection.compactMap { model.evaluated($0).point }

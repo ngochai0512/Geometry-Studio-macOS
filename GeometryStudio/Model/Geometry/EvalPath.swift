@@ -44,6 +44,10 @@ enum EvalPath {
 
     // MARK: - Sampling
 
+    /// Samples the path at `param`: 0–1 along a straight path (unclamped), an angle
+    /// in radians on a circle, a sweep fraction on an arc, and a length fraction on
+    /// an outline (wrapped for polygons, clamped for polylines). Function plots
+    /// return nil because they have no parameter.
     func point(at param: Double) -> Vec2? {
         switch self {
         case .segment(let a, let b), .ray(let a, let b), .line(let a, let b):
@@ -61,10 +65,15 @@ enum EvalPath {
         }
     }
 
+    /// Returns the point on a circle at `angle` radians, anticlockwise from the
+    /// positive x axis.
     private func pointOnCircle(center: Vec2, radius: Double, angle: Double) -> Vec2 {
         center + Vec2(cos(angle), sin(angle)) * radius
     }
 
+    /// Walks the closed outline to `param` of the way round, wrapping it into 0–1
+    /// as a fraction of the perimeter. A polygon with no perimeter collapses onto
+    /// its first point.
     private func pointOnPolygon(_ points: [Vec2], at param: Double) -> Vec2? {
         guard points.count > 1 else {
             return points.first
@@ -90,6 +99,8 @@ enum EvalPath {
         return points.first
     }
 
+    /// Walks the open outline to `param` of the way along, clamping it to 0–1 so
+    /// the ends stay put. A degenerate outline collapses onto its first point.
     private func pointOnPolyline(_ points: [Vec2], at param: Double) -> Vec2? {
         guard points.count > 1 else {
             return points.first
@@ -114,6 +125,9 @@ enum EvalPath {
 
     // MARK: - Distance and parameters
 
+    /// Returns the parameter of the closest point on the path: straight paths clamp
+    /// by kind, circles and arcs report an angle or sweep fraction, and function
+    /// plots use the point's x.
     func nearestParam(to point: Vec2) -> Double {
         switch self {
         case .segment(let a, let b), .ray(let a, let b), .line(let a, let b):
@@ -141,6 +155,9 @@ enum EvalPath {
         }
     }
 
+    /// Returns the shortest distance from `point` to the path. An arc measured
+    /// outside its sweep falls back to the nearer end point; a function plot
+    /// reports infinity because it has no analytic outline.
     func distance(to point: Vec2) -> Double {
         switch self {
         case .segment(let a, let b), .ray(let a, let b), .line(let a, let b):
@@ -169,6 +186,9 @@ enum EvalPath {
         }
     }
 
+    /// Returns the path's finite length in world units, or nil for rays, lines and
+    /// function plots. `settings` is accepted for call-site uniformity and does not
+    /// affect the result.
     func length(settings: CanvasSettings) -> Double? {
         switch self {
         case .segment(let a, let b):
@@ -184,6 +204,8 @@ enum EvalPath {
         }
     }
 
+    /// Restricts a straight parameter to the path's domain: 0–1 for a segment,
+    /// 0 and up for a ray, and unchanged for a line.
     private func clampedStraightParameter(_ parameter: Double) -> Double {
         switch self {
         case .segment:
@@ -195,6 +217,9 @@ enum EvalPath {
         }
     }
 
+    /// Scans every edge for the closest point to `point` and returns its fraction
+    /// along the total length. `closed` adds the closing edge; a degenerate outline
+    /// returns 0.
     private func polylineNearestParam(_ points: [Vec2], closed: Bool, to point: Vec2) -> Double {
         guard points.count > 1 else {
             return 0
@@ -229,6 +254,8 @@ enum EvalPath {
         return best
     }
 
+    /// Returns the smallest distance from `point` to any edge, measuring each edge
+    /// as a segment. A single point measures as the distance to that point.
     private func polylineDistance(_ points: [Vec2], closed: Bool, to point: Vec2) -> Double {
         guard points.count > 1 else {
             return points.first?.distance(to: point) ?? .infinity
@@ -277,9 +304,9 @@ enum EvalPath {
         }
     }
 
-    /// Inside test by winding number: sum `atan2(cross, dot)` for the vectors
-    /// seen from the point, divide by 2π, and treat a result away from zero
-    /// (1e-12) as inside.
+    /// True when `p` lies inside the polygon: sums `atan2(cross, dot)` around `p`,
+    /// so a full turn comes to ±2π, and counts a result beyond π as inside. Shapes
+    /// with fewer than three points hold nothing.
     func contains(_ p: Vec2) -> Bool {
         guard case .polygon(let points) = self, points.count >= 3 else {
             return false
@@ -295,6 +322,9 @@ enum EvalPath {
 
     // MARK: - Arc progress
 
+    /// Maps `angle` onto the arc as a 0–1 fraction of the sweep, or nil when it
+    /// falls outside. Negative sweeps run clockwise, and the 1e-9 boundary
+    /// tolerance keeps edge hits on the arc.
     func arcProgress(of angle: Double, start: Double, sweep: Double) -> Double? {
         guard abs(sweep) > Tolerance.zero else {
             return nil
@@ -328,6 +358,7 @@ enum StraightKind {
     static let line = 2
 }
 
+/// Wraps `angle` radians into the half-open range 0 to 2π.
 private func normalizedAngle(_ angle: Double) -> Double {
     let twoPi = 2 * Double.pi
     var value = angle.truncatingRemainder(dividingBy: twoPi)
@@ -340,6 +371,8 @@ private func normalizedAngle(_ angle: Double) -> Double {
 // MARK: - Bounds helpers
 
 private extension WorldRect {
+    /// Builds the tightest rectangle around `points`, or nil when empty. Starts on
+    /// the first point and widens for each after it.
     init?(points: [Vec2]) {
         guard let first = points.first else {
             return nil
@@ -350,6 +383,7 @@ private extension WorldRect {
         }
     }
 
+    /// Grows the rectangle so `point` falls inside it, leaving the other sides alone.
     mutating func include(_ point: Vec2) {
         minX = min(minX, point.x)
         minY = min(minY, point.y)
@@ -360,6 +394,8 @@ private extension WorldRect {
 
 // MARK: - Polygon measurements
 
+/// Returns the perimeter that walks the points in order and closes back to the
+/// first, so the last-to-first edge counts; fewer than two points give 0.
 func polygonLength(_ points: [Vec2]) -> Double {
     guard points.count > 1 else {
         return 0
@@ -371,9 +407,8 @@ func polygonLength(_ points: [Vec2]) -> Double {
     return total
 }
 
-/// Absolute polygon area. The shoelace sum is accumulated explicitly so both
-/// winding directions work and the compiler never has to solve a long chain of
-/// collection operators.
+/// Returns the absolute polygon area by summing the shoelace terms, so either
+/// winding direction gives a positive result; fewer than three points give 0.
 func polygonArea(_ points: [Vec2]) -> Double {
     guard points.count >= 3 else {
         return 0

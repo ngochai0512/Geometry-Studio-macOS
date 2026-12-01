@@ -18,6 +18,9 @@ struct TransformSpec: Codable, Hashable {
     /// the fallback when either path is gone.
     var ratioMark: RatioMark?
 
+    /// Builds a transform specification with the editor's starting values: a 90° rotation,
+    /// a factor of 2 and a step of one unit along x. The stored `angle`, `factor` and step
+    /// are the fallbacks when the matching mark is gone.
     init(kind: TransformKind, reference: UUID? = nil, secondReference: UUID? = nil,
          angle: Double = 90, factor: Double = 2, dx: Double = 1, dy: Double = 0,
          angleMark: AngleMark? = nil, ratioMark: RatioMark? = nil) {
@@ -32,6 +35,8 @@ struct TransformSpec: Codable, Hashable {
         self.ratioMark = ratioMark
     }
 
+    /// Builds a specification from saved JSON, defaulting the angle to 90°, the factor to
+    /// 2 and the step to (1, 0) when those keys are missing.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         kind = try c.decode(TransformKind.self, forKey: .kind)
@@ -75,6 +80,7 @@ struct TransformMarks: Codable, Hashable {
     var ratio: RatioMark?
     var vector: VectorMark?
 
+    /// Creates an empty mark set, with no mirror, centre, angle, ratio or vector marked.
     init() {}
 
     var isEmpty: Bool {

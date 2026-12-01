@@ -35,6 +35,9 @@ struct ContentView: View {
         var url: URL?
     }
 
+    /// Creates the document window's content for a sketch model.
+    /// `presentsOnboarding` is false for previews and the screenshot runner, so
+    /// neither shows the first-run welcome sheet.
     init(model: SketchModel, presentsOnboarding: Bool = true) {
         _model = Bindable(wrappedValue: model)
         self.presentsOnboarding = presentsOnboarding
@@ -63,6 +66,8 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// Wraps the canvas in the window chrome: inspector column, status bar and
+    /// toolbar, with the inspector and toolbar hidden in presentation mode.
     func chrome<V: View>(_ content: V) -> some View {
         content
             .inspector(isPresented: inspectorVisibleBinding) {
@@ -81,6 +86,8 @@ struct ContentView: View {
                                for: .windowToolbar)
     }
 
+    /// Layers the floating pieces over the canvas: the command palette at the top,
+    /// the export toast at the bottom and, while presenting, the key hint.
     func overlays<V: View>(_ content: V) -> some View {
         content
             .overlay(alignment: .top) {
@@ -106,14 +113,20 @@ struct ContentView: View {
             .background(Color(nsColor: .windowBackgroundColor))
     }
 
+    /// Hooks the view into the model and the window: state changes, focus, event
+    /// monitors, Escape and the first-run welcome sheet.
     func interactions<V: View>(_ content: V) -> some View {
         content
+            // Drop a half-built draft when the tool changes.
             .onChange(of: model.tool) { _, _ in
                 model.draft = []
             }
+            // Follow presentation mode as the model enters or leaves it.
             .onChange(of: model.presentationMode) { _, presenting in
                 applyPresentationChange(presenting)
             }
+            // Hand this window's sketch to the menus while it has focus, and
+            // stop Space-panning once it loses focus.
             .onChange(of: controlActiveState) { _, state in
                 if state != .inactive {
                     ActiveSketch.model = model
@@ -121,20 +134,24 @@ struct ContentView: View {
                     model.spacePanning = false
                 }
             }
+            // Install the scroll and key monitors for the view's lifetime.
             .onAppear(perform: installScrollMonitor)
             .onAppear(perform: installKeyMonitor)
+            // Suspend the tool keys while the palette is open.
             .onChange(of: showPalette) { _, open in
                 applyPaletteChange(open)
             }
             .onAppear {
                 ActiveSketch.model = model
             }
+            // Remove the monitors and release the menu focus on the way out.
             .onDisappear {
                 removeEventMonitors()
                 if ActiveSketch.model === model {
                     ActiveSketch.model = nil
                 }
             }
+            // Escape leaves presentation, then clears the draft or the tool.
             .onExitCommand {
                 if model.presentationMode {
                     model.presentationMode = false
@@ -144,6 +161,7 @@ struct ContentView: View {
                     model.cancelDraft()
                 }
             }
+            // Offer the welcome sheet once, when onboarding is unfinished.
             .onAppear {
                 if presentsOnboarding, !AppPreferences.hasCompletedOnboarding() {
                     welcomeFirstRun = true
@@ -152,6 +170,8 @@ struct ContentView: View {
             }
     }
 
+    /// Opens the sheet for each app menu notification, anchors text at the canvas
+    /// centre, and shows an export notice only in the window that raised it.
     func notifications<V: View>(_ content: V) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .openCircleRadius)) { _ in
@@ -161,9 +181,11 @@ struct ContentView: View {
                 showProtocol = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .exportFinished)) { note in
+                // Ignore an export reported by another window's model.
                 guard note.object as? SketchModel === model else {
                     return
                 }
+                // A file URL wins over a plain message; both fill the toast.
                 if let url = note.userInfo?["url"] as? URL {
                     exportNotice = ExportNotice(message: "Exported \(url.lastPathComponent)",
                                                 url: url)
@@ -195,10 +217,13 @@ struct ContentView: View {
             }
     }
 
+    /// Presents every modal sheet the window owns; closing the welcome sheet marks
+    /// onboarding complete and a caption is added as one undoable step.
     func dialogs<V: View>(_ content: V) -> some View {
         content
             .sheet(isPresented: $showTextSheet) {
                 AddTextSheet(text: $textDraft) { text in
+                    // Add the caption silently, then select it so it can be moved.
                     model.checkpoint("Add Text")
                     let id = model.add(kind: .caption(text), position: textAnchor, silent: true)
                     model.selection = [id]
@@ -238,7 +263,11 @@ struct ContentView: View {
             .sheet(isPresented: $model.showAbout) { AboutView() }
     }
 
+    /// Enters or leaves presentation mode, taking the window full screen.
+    /// Full screen is restored only when this view turned it on, and the key hint
+    /// hides after 5 seconds.
     func applyPresentationChange(_ presenting: Bool) {
+        // Close the palette so nothing covers the slide.
         showPalette = false
         guard let window = NSApp.keyWindow else {
             return
@@ -246,11 +275,13 @@ struct ContentView: View {
         let fullScreen = window.styleMask.contains(.fullScreen)
         if presenting {
             showPresentationHint = true
+            // Go full screen unless the window already is.
             if !fullScreen {
                 enteredFullScreen = true
                 window.toggleFullScreen(nil)
             }
             Task {
+                // `try?` is safe here: a cancelled sleep only means the hint stays.
                 try? await Task.sleep(for: .seconds(5))
                 if model.presentationMode {
                     showPresentationHint = false
@@ -258,12 +289,15 @@ struct ContentView: View {
             }
         } else if enteredFullScreen {
             enteredFullScreen = false
+            // Leave full screen only if this view entered it.
             if window.styleMask.contains(.fullScreen) {
                 window.toggleFullScreen(nil)
             }
         }
     }
 
+    /// Suspends the tool-key monitor while the palette is open, since the search
+    /// field needs the letters, and clears Space-panning either way.
     func applyPaletteChange(_ open: Bool) {
         // Tool letters belong to the palette search while it is open.
         model.spacePanning = false
@@ -277,6 +311,7 @@ struct ContentView: View {
         }
     }
 
+    /// Removes the scroll and key monitors so none outlives the view.
     func removeEventMonitors() {
         if let monitor = scrollMonitor {
             NSEvent.removeMonitor(monitor)
@@ -312,6 +347,9 @@ struct ContentView: View {
 
     // MARK: palette and templates
 
+    /// Starts a new document from a template through the app's new-document action.
+    /// The pending template is dropped after 2 seconds so a cancelled or failed
+    /// action does not seed the next ordinary sketch.
     func openTemplate(_ template: SketchTemplate) {
         TemplateLibrary.pending = template
         newDocument(contentType: .geometryStudioSketch)
@@ -327,6 +365,8 @@ struct ContentView: View {
 
     // MARK: selection helpers
 
+    /// Lists the measurement labels offered as chips, with spaces turned into
+    /// underscores, deduplicated and sorted for a stable order.
     func measurementNames() -> [String] {
         var out: [String] = []
         for object in model.objects {
@@ -337,6 +377,8 @@ struct ContentView: View {
         return Array(Set(out)).sorted()
     }
 
+    /// Returns the first selected object that evaluates to a point, used as the
+    /// radius sheet's centre.
     func selectedPoint() -> UUID? {
         model.selection.first { id in
             guard let object = model.objectByID(id) else {
@@ -346,6 +388,8 @@ struct ContentView: View {
         }
     }
 
+    /// Names the selected point for the radius sheet, falling back to "Point" when
+    /// it is unnamed and returning nil when nothing is selected.
     func circleCenterName() -> String? {
         guard let id = selectedPoint(), let object = model.objectByID(id) else {
             return nil

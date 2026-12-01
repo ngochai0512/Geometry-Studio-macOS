@@ -7,6 +7,8 @@ import Testing
 
 @Suite("SVG export")
 struct SVGExportTests {
+    /// Builds export settings with the grid and axes off at
+    /// `SketchMetrics.pixelsPerCentimetre`, so the markup holds only objects.
     private func settings() -> CanvasSettings {
         var settings = CanvasSettings()
         settings.grid = false
@@ -15,8 +17,11 @@ struct SVGExportTests {
         return settings
     }
 
+    /// Verifies a well-formed SVG: points become circles, the segment a line, and
+    /// text is escaped. `XMLParser` confirms the markup parses.
     @Test("writes a well-formed SVG with paths, points and escaped text")
     func wellFormed() {
+        // Lay out two labelled points, the segment between them and a caption.
         var a = SketchObject(kind: .freePoint)
         a.position = Vec2(0, 0)
         a.label = "A"
@@ -31,8 +36,10 @@ struct SVGExportTests {
                                    settings: settings(),
                                    size: CGSize(width: 400, height: 300),
                                    title: "A & B")
+        // Render the document to a string.
         let svg = exporter.svg()
 
+        // Check the elements and escaping, then the document as a whole.
         #expect(svg.hasPrefix("<?xml"))
         #expect(svg.contains("<title>A &amp; B</title>"))
         #expect(svg.contains("x &lt; y &amp; z"))
@@ -43,8 +50,11 @@ struct SVGExportTests {
         #expect(parser.parse())
     }
 
+    /// Verifies that a dashed polygon carries `stroke-dasharray="7 4"` and 0.2
+    /// opacity as `fill-opacity="0.200"`, to three decimal places.
     @Test("carries dash style and fill opacity into the markup")
     func style() {
+        // Build a triangle whose style differs from the default.
         var a = SketchObject(kind: .freePoint)
         a.position = Vec2(-1, -1)
         var b = SketchObject(kind: .freePoint)

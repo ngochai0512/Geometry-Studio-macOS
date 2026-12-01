@@ -4,11 +4,16 @@ import Foundation
 
 extension GeometryEval {
 
+    /// Resolves one measurement into its value, display text and label anchor.
+    /// Lengths print in `settings.lengthUnit` and angles in `settings.angleUnit` at
+    /// `settings.precision`; a coordinate-system reference supplies the frame, and
+    /// a missing parent leaves the result empty.
     mutating func measurement(kind: MeasureKind, refs: [UUID]) -> EvalResult {
         var result = EvalResult()
         let precision = settings.precision
         var frameOrigin = Vec2.zero
         var frameUnit = settings.lengthUnit
+        // Read the coordinate frame when one of the references names it.
         if refs.count >= 2,
            let object = objects[refs[1]],
            case .coordinateSystem(_, let originID, _, let unit) = object.kind,
@@ -17,9 +22,11 @@ extension GeometryEval {
             frameUnit = unit
         }
         let framePerUnit = max(frameUnit.perUnit, 1e-6)
+        /// Joins the parent names for a label, with no separators.
         func labels(_ ids: [UUID]) -> String {
             ids.map { name(of: $0) }.joined()
         }
+        // Compute the number, its text and where the label sits.
         switch kind {
         case .distance:
             if refs.count >= 2, let a = point(refs[0]), let b = point(refs[1]) {
@@ -200,6 +207,8 @@ extension GeometryEval {
         return result
     }
 
+    /// Places an arc's label one 0.3 unit outside its middle, or returns nil when
+    /// the path is not an arc.
     func arcLabelAnchor(_ path: EvalPath) -> Vec2? {
         guard case .arc(let center, let radius, let start, let sweep) = path else {
             return nil
@@ -208,6 +217,9 @@ extension GeometryEval {
         return center + Vec2(cos(angle), sin(angle)) * (radius + 0.3)
     }
 
+    /// Returns the short name an object is referred to by in labels and definitions.
+    /// Points default to "P", segments and lines join their endpoint labels, circles
+    /// and arcs get a kind word, and others use their own label.
     func name(of id: UUID) -> String {
         guard let object = objects[id] else {
             return "?"
@@ -230,14 +242,20 @@ extension GeometryEval {
         }
     }
 
+    /// Returns the object's own label, or an empty string when it is unknown or
+    /// unlabelled.
     func label(of id: UUID) -> String {
         objects[id]?.label ?? ""
     }
 
+    /// Joins the non-empty labels of several objects with no separators, as a
+    /// segment name does.
     func joinedLabels(_ ids: [UUID]) -> String {
         ids.compactMap { objects[$0]?.label }.filter { !$0.isEmpty }.joined()
     }
 
+    /// Returns the name an arc shows: its own label, else "arc" plus the joined
+    /// endpoint labels, else just "arc".
     func arcName(_ object: SketchObject, labels: String) -> String {
         if !object.label.isEmpty {
             return object.label
@@ -245,10 +263,14 @@ extension GeometryEval {
         return labels.isEmpty ? "arc" : "arc \(labels)"
     }
 
+    /// Evaluates a calculation expression against the sketch's named values from
+    /// `calculationVariables`, printing "expression = value" at `settings.precision`,
+    /// or "undefined" when it cannot be parsed or evaluated.
     mutating func calculationResult(_ expression: String) -> EvalResult {
         var result = EvalResult()
         var parser = Expression(expression)
         parser?.setAngleUnit(settings.angleUnit)
+        // Gather the values the expression may name.
         let variables = calculationVariables()
         guard var parsed = parser, let value = parsed.evaluate(variables: variables) else {
             result.text = "\(expression) = undefined"
@@ -265,9 +287,12 @@ extension GeometryEval {
         return result
     }
 
+    /// Maps every labelled measurement and parameter to the name a calculation can
+    /// use, with spaces turned into underscores.
     mutating func calculationVariables() -> [String: Double] {
         var variables: [String: Double] = [:]
         for object in objects.values {
+            // Measurements contribute their resolved value under their label.
             if case .measurement(let kind, let refs) = object.kind {
                 let result = measurement(kind: kind, refs: refs)
                 if let value = result.value, !object.label.isEmpty {
@@ -281,6 +306,8 @@ extension GeometryEval {
         return variables
     }
 
+    /// Resolves an angle object into its arc points, value and label, placed
+    /// `Metrics.angleLabelRadius` out along the bisector; a label prefixes "label = 42°".
     mutating func angleResult(
         a: UUID,
         vertex: UUID,
@@ -300,6 +327,8 @@ extension GeometryEval {
         return result
     }
 
+    /// Measures the angle at `vertex` between the legs to `a` and `c` and builds the
+    /// bisector used to place its label; nil when any parent is missing.
     mutating func angleGeometry(a: UUID, vertex: UUID, c: UUID) -> AngleGeometry? {
         guard let pa = point(a), let pv = point(vertex), let pc = point(c) else {
             return nil
@@ -310,6 +339,7 @@ extension GeometryEval {
         // Plain degrees are undirected (0–180°); directed degrees and
         // radians keep the sign.
         let value = settings.angleUnit == .degrees ? unsigned : atan2(u.cross(v), u.dot(v))
+        // Fall back to a perpendicular when the legs are back to back.
         var bisector = (u + v).normalized()
         if bisector.length < Metrics.epsilon {
             bisector = u.perpendicular()
@@ -317,6 +347,8 @@ extension GeometryEval {
         return AngleGeometry(start: pa, vertex: pv, end: pc, value: value, bisector: bisector)
     }
 
+    /// Wraps an angle into 0..<2π with one modulo of a full turn, keeping arc
+    /// sweeps and root angles comparable.
     func positiveAngle(_ angle: Double) -> Double {
         let twoPi = 2 * Double.pi
         var value = angle.truncatingRemainder(dividingBy: twoPi)
@@ -326,6 +358,9 @@ extension GeometryEval {
         return value
     }
 
+    /// Formats a number for a label at `precision` decimals, capped at
+    /// `Metrics.maximumFractionDigits`. Non-finite values read "undefined" and large
+    /// magnitudes switch to `Metrics.scientificDigits` significant figures.
     func formatNumber(_ value: Double, precision: Int) -> String {
         if !value.isFinite {
             return "undefined"
@@ -337,17 +372,23 @@ extension GeometryEval {
         return String(format: "%.\(digits)f", value)
     }
 
+    /// Converts a world length to `settings.lengthUnit` and appends its short unit,
+    /// for example "4.25 cm".
     func formatLength(_ cm: Double) -> String {
         let value = cm / settings.lengthUnit.perUnit
         return "\(formatNumber(value, precision: settings.precision)) \(settings.lengthUnit.short)"
     }
 
+    /// Converts a world area to the square of `settings.lengthUnit` and appends the
+    /// short unit with a superscript two.
     func formatArea(_ cm2: Double) -> String {
         let perUnit = settings.lengthUnit.perUnit
         let value = cm2 / (perUnit * perUnit)
         return "\(formatNumber(value, precision: settings.precision)) \(settings.lengthUnit.short)²"
     }
 
+    /// Formats an angle in radians as degrees with a degree sign, or as radians with
+    /// "rad" when `settings.angleUnit` is `.radians`.
     func formatAngle(_ radians: Double) -> String {
         if settings.angleUnit != .radians {
             return "\(formatNumber(radians * 180 / .pi, precision: settings.precision))°"
@@ -355,6 +396,8 @@ extension GeometryEval {
         return "\(formatNumber(radians, precision: settings.precision)) rad"
     }
 
+    /// Returns the equation text a path can show, or nil when it has none. Straight
+    /// paths take the line form and circles the centre-radius form.
     func equationText(for path: EvalPath, name: String) -> String? {
         if let straight = path.straight {
             return lineEquationText(straight, name: name)
@@ -365,6 +408,8 @@ extension GeometryEval {
         return nil
     }
 
+    /// Writes a straight path as "name: y = mx + b" at `settings.precision`, or as
+    /// "name: x = c" when it is vertical within `Metrics.epsilon`.
     func lineEquationText(
         _ straight: (a: Vec2, b: Vec2, kind: Int),
         name: String
@@ -383,6 +428,8 @@ extension GeometryEval {
         return "\(name): y = \(slopeText)x \(sign) \(interceptText)"
     }
 
+    /// Writes a circle as "name: (x − h)² + (y − k)² = r²" in the canvas unit and
+    /// precision, flipping the sign inside each bracket for negative coordinates.
     func circleEquationText(center: Vec2, radius: Double, name: String) -> String {
         let precision = settings.precision
         let perUnit = settings.lengthUnit.perUnit

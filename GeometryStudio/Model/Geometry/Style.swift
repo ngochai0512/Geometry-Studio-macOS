@@ -11,6 +11,8 @@ struct RGBA: Codable, Hashable {
     var b: Double
     var a: Double
 
+    /// Creates a colour from red, green, blue and alpha on the 0–1 scale; alpha
+    /// defaults to fully opaque.
     init(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) {
         self.r = r
         self.g = g
@@ -18,6 +20,8 @@ struct RGBA: Codable, Hashable {
         self.a = a
     }
 
+    /// Creates a colour from a packed 24-bit `0xRRGGBB` value and an optional
+    /// opacity on the 0–1 scale.
     init(hex: UInt32, alpha: Double = 1) {
         self.init(Double((hex >> 16) & 0xFF) / 255,
                   Double((hex >> 8) & 0xFF) / 255,
@@ -25,6 +29,8 @@ struct RGBA: Codable, Hashable {
                   alpha)
     }
 
+    /// Creates an opaque colour from six hex digits with or without a leading `#`,
+    /// or nil when the text is not six hex digits.
     init?(hexString: String) {
         let value = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         guard value.count == 6, let hex = UInt32(value, radix: 16) else {
@@ -47,8 +53,8 @@ struct RGBA: Codable, Hashable {
         NSColor(srgbRed: r, green: g, blue: b, alpha: a)
     }
 
-    /// Perceptual luminance of the RGB channels, ignoring alpha. Used to pick
-    /// a light or dark set of canvas tokens from the background colour.
+    /// Perceptual luminance of the RGB channels, ignoring alpha; a single weight
+    /// for judging how light or dark a colour is.
     var luminance: Double {
         0.2126 * r + 0.7152 * g + 0.0722 * b
     }
@@ -141,13 +147,18 @@ struct AxisLabelStyle: Codable, Hashable {
     var bold = false
     var serif = false
 
+    /// Creates the regular label style, with neither bold nor serif set.
     init() {}
 
+    /// Creates a label style from its bold and serif flags; serif defaults to false,
+    /// so a bold-only call passes one argument.
     init(bold: Bool, serif: Bool = false) {
         self.bold = bold
         self.serif = serif
     }
 
+    /// Reads a label style, treating a missing `bold` or `serif` key as false so
+    /// older sketches still decode.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         bold = try c.decodeIfPresent(Bool.self, forKey: .bold) ?? false
@@ -187,8 +198,12 @@ struct ObjectStyle: Codable, Hashable {
     var tickCount: Int = 0
     var angleMarker: AngleMarkerStyle = .arc
 
+    /// Creates the default style: black, 1.5 point lines, solid dashes, 5.5 point
+    /// filled markers, 0.12 fill opacity, no tick marks and an arc angle marker.
     init() {}
 
+    /// Reads an object style, falling back to each property's default when its key
+    /// is missing so styles saved by older builds load.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         color = try c.decodeIfPresent(RGBA.self, forKey: .color) ?? .black
@@ -254,7 +269,8 @@ enum CanvasTheme: String, Codable, CaseIterable, Identifiable {
         ("Green", RGBA(0.92, 0.96, 0.92))
     ]
 
-    /// Automatic follows the system appearance; every other preset is fixed.
+    /// Returns the theme actually drawn with: `automatic` follows the system
+    /// appearance, and every other preset is returned unchanged.
     func resolved(systemDark: Bool) -> CanvasTheme {
         guard self == .automatic else {
             return self
@@ -276,8 +292,9 @@ struct CanvasPalette {
     var axisLabel: RGBA
     var grid: RGBA
 
-    /// Near-black strokes on a dark canvas (and near-white on a light one)
-    /// follow the ink token; coloured objects keep their own colour.
+    /// Returns the colour actually drawn. On a dark canvas (luminance under 0.32)
+    /// near-black strokes borrow the ink token, and on a light canvas (above 0.92)
+    /// near-white ones do; coloured objects keep their own colour.
     func resolve(_ color: RGBA) -> RGBA {
         if isDark, color.luminance < 0.32 {
             return ink
@@ -329,9 +346,13 @@ enum MathLabel {
     private static let combiningArc = "\u{0311}"
     private static let combiningWideArc = "\u{0361}"
 
+    /// Splits a label into text runs, expanding the canvas markup: `^{…}`
+    /// superscripts, `_{…}` subscripts, `\alpha`-style Greek and symbol names, and
+    /// `\overline{…}`/`\widehat{…}` comb marks. Unknown names lose the backslash.
     static func parse(_ source: String) -> [MathLabelRun] {
         var runs: [MathLabelRun] = []
         var plain = ""
+        /// Appends the pending plain text as its own run and resets the buffer.
         func flushPlain() {
             guard !plain.isEmpty else {
                 return
@@ -344,6 +365,7 @@ enum MathLabel {
         while index < source.endIndex {
             let character = source[index]
 
+            // Fold a backslash name into a symbol or a decorated group.
             if character == "\\" {
                 let afterSlash = source.index(after: index)
                 guard afterSlash < source.endIndex else {
@@ -368,6 +390,7 @@ enum MathLabel {
                 continue
             }
 
+            // Cut a script marker out as its own run before continuing in plain text.
             if character == "^" || character == "_" {
                 flushPlain()
                 let group = readScript(source, from: index)
@@ -386,12 +409,15 @@ enum MathLabel {
         return runs
     }
 
-    /// The spoken/exported form: markup removed, symbols kept as characters.
+    /// Returns the label as plain characters for speech and export: markup removed,
+    /// scripts flattened, symbols kept.
     static func plainText(_ source: String) -> String {
         parse(source).map(\.text).joined()
     }
 
-    /// The canvas form, with scripts sized and raised/lowered per run.
+    /// Builds the drawn label: normal runs use `base`, script runs use `script` and
+    /// are raised by `superscriptOffset` points or lowered by `subscriptOffset`
+    /// points from the baseline.
     static func attributed(_ source: String,
                            base: Font = .body,
                            script: Font = .caption2,
@@ -415,10 +441,14 @@ enum MathLabel {
         return attributed
     }
 
+    /// Looks up a Greek letter or symbol by its backslash name, or nil when the name
+    /// is unknown.
     private static func symbol(for name: String) -> String? {
         greek[name] ?? symbols[name]
     }
 
+    /// Reads the run of letters starting at `index`, returning it with the index
+    /// just past the last letter.
     private static func readName(_ source: String, from index: String.Index)
         -> (name: String, end: String.Index) {
         var cursor = index
@@ -430,6 +460,9 @@ enum MathLabel {
         return (name, cursor)
     }
 
+    /// Reads a braced group from `index`, counting nested braces, and returns its
+    /// text with the index past the closing brace. Without a brace it returns empty
+    /// text; an unclosed group runs to the end of the source.
     private static func readGroup(_ source: String, from index: String.Index)
         -> (text: String, end: String.Index) {
         guard index < source.endIndex, source[index] == "{" else {
@@ -457,6 +490,8 @@ enum MathLabel {
         return (text, cursor)
     }
 
+    /// Reads what `^` or `_` at `index` applies to: a braced group, a single
+    /// `\name` symbol, or one character.
     private static func readScript(_ source: String, from index: String.Index)
         -> (text: String, end: String.Index) {
         let after = source.index(after: index)
@@ -474,6 +509,9 @@ enum MathLabel {
         return (String(source[after]), source.index(after: after))
     }
 
+    /// Puts a combining overline (or arc when `arc` is true) over every visible
+    /// character of `text`; a two-character arc uses the wide glyph, and spaces stay
+    /// bare so word gaps remain clear.
     private static func decorate(_ text: String, arc: Bool) -> String {
         let characters = Array(text)
         guard !characters.isEmpty else {

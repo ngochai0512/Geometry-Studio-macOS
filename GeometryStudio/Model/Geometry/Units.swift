@@ -30,9 +30,8 @@ enum LengthUnit: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// World coordinates are stored in centimetres; the factor table is
-    /// `[1, 72/2.54, 72]` for pixels, centimetres and inches, so a stored value is
-    /// divided by the selected factor. A pixel here is the 72-ppi point.
+    /// Centimetres per selected unit, so a world value divides by this to convert:
+    /// 1 for cm, 2.54 for inches, and the 72-ppi point ratio for pixels.
     var perUnit: Double {
         switch self {
         case .cm:
@@ -58,16 +57,18 @@ enum SketchMetrics {
     static let arrowMaximumLength = 15.0
     static let arrowHalfAngle = 0.45
 
-    /// Short vectors get a proportionally smaller head, never under the minimum.
+    /// Returns the screen length of a vector arrowhead: half the shaft length,
+    /// clamped to `arrowMinimumLength` (10 points) through `arrowMaximumLength`
+    /// (15 points) so short vectors stay legible and long ones stay balanced.
     static func arrowHeadLength(for length: Double) -> Double {
         min(arrowMaximumLength, max(arrowMinimumLength, length * 0.5))
     }
 
-    /// Visible objects smart snapping and crossing search inspect. One window
-    /// keeps previews, clicks and the crossing lookup in agreement.
+    /// How many visible objects smart snapping and the crossing search inspect, so
+    /// previews, clicks and the crossing lookup agree.
     static let snapObjectLimit = 18
-    /// Above this many visible objects, crossing snapshots skip the pair pass
-    /// so a large sketch stays responsive.
+    /// Above this many visible objects, crossing snapshots skip the pair pass so a
+    /// large sketch stays responsive.
     static let snapObjectCeiling = 240
     /// The intersection command creates at most this many points per plot pair.
     static let constructedIntersectionLimit = 24

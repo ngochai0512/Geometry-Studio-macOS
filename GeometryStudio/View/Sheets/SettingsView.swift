@@ -128,6 +128,9 @@ struct SettingsView: View {
         .padding(12)
     }
 
+    /// Builds the colour picker binding for one object family.
+    /// Reads the stored `RGBA` and writes the picked colour back as sRGB, falling
+    /// back to black when the picker gives no sRGB form.
     private func appearanceColorBinding(_ family: AppearanceFamily) -> Binding<Color> {
         Binding(
             get: { appearance.color(for: family).color },
@@ -296,11 +299,14 @@ struct SettingsView: View {
         )
     }
 
+    /// Saves canvas settings as the default for new sketches and applies them to
+    /// the active sketch, so the open canvas follows at once.
     private func persist(_ value: CanvasSettings) {
         AppPreferences.save(value)
         ActiveSketch.model?.applyCanvasDefaults(value)
     }
 
+    /// Labels one angle-snap choice: zero reads as off, anything else as whole degrees.
     private func angleSnapTitle(_ value: Double) -> String {
         value == 0 ? "Off" : "\(Int(value))°"
     }
@@ -352,6 +358,8 @@ struct SettingsView: View {
         }
     }
 
+    /// Draws one paper tint as a 20 pt swatch, ringed at 2 pt in the accent colour
+    /// when selected and 1 pt in secondary otherwise.
     private func paperSwatch(name: String, colour: RGBA) -> some View {
         let selected = settings.backgroundColor == colour
         return Button {
@@ -372,6 +380,8 @@ struct SettingsView: View {
         .accessibilityLabel(selected ? "\(name), selected" : name)
     }
 
+    /// Switches the canvas to the paper theme with the chosen tint, stored as both
+    /// the paper background and the live background colour.
     private func applyPaperTint(_ tint: RGBA) {
         var updated = settings
         updated.theme = .paper
@@ -407,10 +417,13 @@ private final class LaunchAtLogin {
     var needsApproval = false
     var errorMessage: String?
 
+    /// Creates the wrapper and reads the login item's state, which the system owns.
     init() {
         refresh()
     }
 
+    /// Re-reads the login item from the system: enabled ticks the toggle, a pending
+    /// approval shows the notice, every other status reads as off.
     func refresh() {
         switch SMAppService.mainApp.status {
         case .enabled:
@@ -425,6 +438,9 @@ private final class LaunchAtLogin {
         }
     }
 
+    /// Registers or unregisters the app as a login item, then re-reads the system's
+    /// state. Enabling is skipped while approval is pending, and a thrown error
+    /// becomes a short product message.
     func setEnabled(_ enabled: Bool) {
         errorMessage = nil
         // Registering again while the system waits for approval would not

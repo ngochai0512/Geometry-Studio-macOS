@@ -5,6 +5,8 @@ import AppKit
 
 extension InspectorView {
 
+    /// Reports whether the object shows a name label: named points, angles,
+    /// parameters and table graphs do, the other kinds do not.
     func needsLabel(_ object: SketchObject) -> Bool {
         switch object.kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection, .angle, .parameter:
@@ -16,6 +18,8 @@ extension InspectorView {
         }
     }
 
+    /// Reports whether the object has evaluated text worth showing:
+    /// measurements, calculations and angles.
     func isMeasurement(_ object: SketchObject) -> Bool {
         switch object.kind {
         case .measurement, .calculation, .angle:
@@ -25,6 +29,8 @@ extension InspectorView {
         }
     }
 
+    /// Reports whether the object is drawn as a straight path, including
+    /// vectors, constructions and derivative or tangent graph plots.
     func isLineObject(_ object: SketchObject) -> Bool {
         switch object.kind {
         case .segment, .ray, .line, .perpendicular, .parallel, .angleBisector,
@@ -37,6 +43,7 @@ extension InspectorView {
         }
     }
 
+    /// Reports whether the object is an arc on a circle or through three points.
     func isArcObject(_ object: SketchObject) -> Bool {
         switch object.kind {
         case .arcOnCircle, .arcThroughPoints:
@@ -46,6 +53,8 @@ extension InspectorView {
         }
     }
 
+    /// Reports whether the object encloses an area that can be filled: circles,
+    /// polygons and integral shading.
     func isRegionObject(_ object: SketchObject) -> Bool {
         switch object.kind {
         case .circle, .circleRadius, .polygon:
@@ -57,6 +66,8 @@ extension InspectorView {
         }
     }
 
+    /// Reports whether the object belongs in the Measures & Text group:
+    /// measurements, calculations, captions, angles and function plots.
     func isMeasureObject(_ object: SketchObject) -> Bool {
         switch object.kind {
         case .measurement, .calculation, .caption, .angle, .functionPlot:
@@ -66,6 +77,7 @@ extension InspectorView {
         }
     }
 
+    /// Reports whether the object is a two-object construction of any kind.
     func isConstructionObject(_ object: SketchObject) -> Bool {
         if case .construction = object.kind {
             return true
@@ -73,6 +85,7 @@ extension InspectorView {
         return false
     }
 
+    /// Reports whether the object is an adjustable parameter.
     func isParameterObject(_ object: SketchObject) -> Bool {
         if case .parameter = object.kind {
             return true
@@ -80,6 +93,7 @@ extension InspectorView {
         return false
     }
 
+    /// Reports whether the object draws a coordinate system.
     func isCoordinateObject(_ object: SketchObject) -> Bool {
         if case .coordinateSystem = object.kind {
             return true
@@ -87,6 +101,8 @@ extension InspectorView {
         return false
     }
 
+    /// Reports whether the object is a graph feature: derivative, integral,
+    /// tangent or value table.
     func isGraphObject(_ object: SketchObject) -> Bool {
         if case .graph = object.kind {
             return true
@@ -94,6 +110,7 @@ extension InspectorView {
         return false
     }
 
+    /// Reports whether the object is a vector.
     func isVectorObject(_ object: SketchObject) -> Bool {
         if case .vector = object.kind {
             return true
@@ -101,6 +118,8 @@ extension InspectorView {
         return false
     }
 
+    /// Reports whether the object is a reflection, rotation, dilation or
+    /// translation image.
     func isTransformedObject(_ object: SketchObject) -> Bool {
         if case .transformed = object.kind {
             return true
@@ -108,6 +127,7 @@ extension InspectorView {
         return false
     }
 
+    /// Reports whether the object is a locus traced from a driver point.
     func isLocusObject(_ object: SketchObject) -> Bool {
         if case .locus = object.kind {
             return true
@@ -115,6 +135,8 @@ extension InspectorView {
         return false
     }
 
+    /// Returns the short kind name shown under the object's title, reading
+    /// measurement, transform, coordinate and graph names from their sub-kind.
     func typeDescription(_ object: SketchObject) -> String {
         switch object.kind {
         case .freePoint:

@@ -9,6 +9,9 @@ import SwiftUI
 @MainActor
 enum SketchRenderOutput {
 
+    /// Builds a renderable copy of a document fitted to `size`.
+    /// Drops editing state (selection, draft, hover, traces, inspector) and calls
+    /// `fitCanvas`, so paper, PDF and PNG share one framing.
     static func snapshot(of document: SketchDocument, fitting size: CGSize) -> SketchModel {
         let snapshot = SketchModel(document: document)
         snapshot.selection = []
@@ -22,7 +25,7 @@ enum SketchRenderOutput {
     }
 
     /// The white-page rendering shared by print, PDF and PNG. The canvas tint
-    /// and the editing chrome are intentionally absent.
+    /// and editing chrome are deliberately absent.
     static func canvas(for document: SketchDocument, fitting size: CGSize) -> some View {
         let snapshot = snapshot(of: document, fitting: size)
         return SketchCanvas(model: snapshot, onTextAt: { _ in }, printing: true)
@@ -30,6 +33,8 @@ enum SketchRenderOutput {
             .environment(\.colorScheme, .light)
     }
 
+    /// Rasterises the white-page canvas into a `CGImage` at `scale`×.
+    /// The default `SketchExportMetrics.rasterScale` turns 1200×800 into 2400×1600 pixels.
     static func cgImage(for document: SketchDocument, fitting size: CGSize,
                         scale: CGFloat = SketchExportMetrics.rasterScale) -> CGImage? {
         let renderer = ImageRenderer(content: canvas(for: document, fitting: size))
@@ -38,6 +43,8 @@ enum SketchRenderOutput {
         return renderer.cgImage
     }
 
+    /// Wraps the rasterised canvas in an `NSImage` for AppKit printing.
+    /// The image reports `size` in points regardless of the pixel scale used.
     static func image(for document: SketchDocument, fitting size: CGSize,
                       scale: CGFloat = SketchExportMetrics.rasterScale) -> NSImage? {
         guard let cgImage = cgImage(for: document, fitting: size, scale: scale) else {
@@ -46,8 +53,9 @@ enum SketchRenderOutput {
         return NSImage(cgImage: cgImage, size: size)
     }
 
-    /// True vector PDF: `ImageRenderer.render` replays the SwiftUI drawing into
-    /// the PDF context instead of rasterising it first.
+    /// Renders a true vector PDF of the fitted page.
+    /// `ImageRenderer.render` replays the SwiftUI drawing straight into the PDF
+    /// context instead of rasterising it first; the media box matches `size`.
     static func pdf(for document: SketchDocument, fitting size: CGSize) -> Data? {
         let renderer = ImageRenderer(content: canvas(for: document, fitting: size))
         renderer.proposedSize = ProposedViewSize(size)
@@ -70,6 +78,8 @@ enum SketchRenderOutput {
         return data
     }
 
+    /// Encodes the fitted page as PNG data at `scale`×.
+    /// Uses the same canvas path as the other formats, so the file matches the page.
     static func png(for document: SketchDocument, fitting size: CGSize,
                     scale: CGFloat = SketchExportMetrics.rasterScale) -> Data? {
         guard let cgImage = cgImage(for: document, fitting: size, scale: scale) else {

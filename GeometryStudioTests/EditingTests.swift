@@ -7,10 +7,13 @@ import Testing
 @MainActor
 @Suite("Editing and measurement")
 struct EditingTests {
+    /// Adds a free point at the given world position and returns its id, silent so no undo
+    /// checkpoint is recorded.
     private func point(_ model: SketchModel, _ x: Double, _ y: Double) -> UUID {
         model.add(kind: .freePoint, position: Vec2(x, y), silent: true)
     }
 
+    /// Returns the first measurement object in the model, or nil when there is none.
     private func measurement(_ model: SketchModel) -> SketchObject? {
         model.objects.first { object in
             if case .measurement = object.kind {
@@ -20,6 +23,7 @@ struct EditingTests {
         }
     }
 
+    /// Verifies a point near a segment midpoint snaps to it and reports a midpoint guide.
     @Test("smart guides snap to a segment midpoint")
     func smartGuideMidpoint() {
         let model = SketchModel()
@@ -33,6 +37,7 @@ struct EditingTests {
         #expect(result.guides.contains { $0.kind == .midpoint })
     }
 
+    /// Verifies 15° angle snapping turns the direction about the anchor and keeps its length.
     @Test("angle snapping rounds the drawing direction around the anchor")
     func angleSnap() {
         var settings = CanvasSettings()
@@ -47,6 +52,7 @@ struct EditingTests {
         #expect(abs(snapped.length - hypot(10, 6)) < 1e-9)
     }
 
+    /// Verifies duplicating a point produces one copy with a fresh, non-empty label.
     @Test("duplicating a point gives it a fresh label")
     func duplicatePointLabel() {
         let model = SketchModel()
@@ -63,6 +69,7 @@ struct EditingTests {
         #expect(copy.label != "A")
     }
 
+    /// Verifies duplicating a segment also copies its endpoints and rewires the copy to them.
     @Test("duplicating a segment rewires it to copied endpoints")
     func duplicateSegmentWiring() {
         let model = SketchModel()
@@ -75,6 +82,7 @@ struct EditingTests {
         #expect(copies.count == 3)
 
         var copiedSegment: SketchObject?
+        // The copied segment must point only at the new endpoints, never the originals.
         for id in copies {
             guard let object = model.objectByID(id),
                   case .segment(let first, let second) = object.kind else {
@@ -89,6 +97,7 @@ struct EditingTests {
         #expect(copiedSegment != nil)
     }
 
+    /// Verifies a locked object refuses a new label and stays locked.
     @Test("a locked object keeps its label")
     func lockedLabelCannotChange() {
         let model = SketchModel()
@@ -102,8 +111,11 @@ struct EditingTests {
         #expect(model.objectByID(a)?.isLocked == true)
     }
 
+    /// Verifies a selected triangle exposes three handles, and a 2× scale doubles each handle's
+    /// distance from the selection centre.
     @Test("a selected polygon exposes its free vertices as transform handles")
     func polygonTransformHandles() {
+        // Build and select a triangle whose vertices are free points.
         let model = SketchModel()
         let a = point(model, 0, 0)
         let b = point(model, 2, 0)
@@ -119,6 +131,7 @@ struct EditingTests {
         let base = model.movableSelectionPositions()
         #expect(base.count == 3)
 
+        // Scale the handles about the selection centre and check the radius doubled.
         model.applyMovableSelection(base, around: bounds.center, scale: 2, rotation: 0)
 
         guard let before = base[a], let after = model.objectByID(a)?.position else {
@@ -129,8 +142,11 @@ struct EditingTests {
                     - (before - bounds.center).length * 2) < 1e-9)
     }
 
+    /// Verifies a coordinates measurement follows the selected system's step and unit, so the
+    /// (3, 4) point reads about (1.18,1.57) and returns 3 cm.
     @Test("coordinates honor a selected coordinate system")
     func coordinateSystemMeasurement() {
+        // Add an origin, a point, and a cartesian system stepped in inches.
         let model = SketchModel()
         let origin = point(model, 0, 0)
         let p = point(model, 3, 4)
@@ -143,6 +159,7 @@ struct EditingTests {
 
         model.measure(.coordinates)
 
+        // Read the measurement back through the evaluator.
         guard let measurement = measurement(model) else {
             Issue.record("expected a coordinates measurement")
             return
@@ -154,6 +171,7 @@ struct EditingTests {
         #expect(abs((result.value ?? 0) - 3) < 1e-9)
     }
 
+    /// Verifies finding roots selects a point on the plot whose y is zero and stays tied to it.
     @Test("function roots are tied to the function plot")
     func functionRootsTrackPlot() {
         let model = SketchModel()
@@ -177,6 +195,7 @@ struct EditingTests {
         #expect(abs(position.y) < 1e-6)
     }
 
+    /// Verifies a constructed point on a plot lands under the cursor and evaluates on the curve.
     @Test("point on object follows a function plot")
     func pointOnFunctionPlot() {
         let model = SketchModel()
@@ -199,6 +218,8 @@ struct EditingTests {
         #expect(abs(position.y - 4) < 1e-9)
     }
 
+    /// Verifies selection totals count a shared polygon edge once: perimeter 12 and area 6 for the
+    /// 3-4-5 triangle with its three segments.
     @Test("selection totals do not count polygon edges twice")
     func selectionTotals() {
         let model = SketchModel()
@@ -219,8 +240,10 @@ struct EditingTests {
         #expect(abs(metrics.area - 6) < 1e-9)
     }
 
+    /// Verifies moving a segment translates both endpoints, and that the evaluated path follows.
     @Test("moving a segment translates both endpoints")
     func moveSegment() {
+        // Hold the movable endpoints, then shift them by (1, 2).
         let model = SketchModel()
         let a = point(model, 0, 0)
         let b = point(model, 3, 0)
@@ -238,6 +261,7 @@ struct EditingTests {
         #expect(first.distance(to: Vec2(1, 2)) < 1e-9)
         #expect(second.distance(to: Vec2(4, 2)) < 1e-9)
 
+        // The stored endpoints moved, so the evaluated path must move with them.
         var evaluator = model.evaluator()
         guard case .segment(let pa, let pb)? = evaluator.evaluate(segment).path else {
             Issue.record("expected the segment to follow")
@@ -247,6 +271,7 @@ struct EditingTests {
         #expect(pb.distance(to: Vec2(4, 2)) < 1e-9)
     }
 
+    /// Verifies a locked segment offers no movable positions and cannot move.
     @Test("a locked object exposes no move positions")
     func lockedObjectDoesNotMove() {
         let model = SketchModel()
@@ -260,12 +285,15 @@ struct EditingTests {
         #expect(model.movablePositions(for: segment).isEmpty)
     }
 
+    /// Verifies each object kind classifies into one appearance family, with lines and regions
+    /// recoloured and points left black.
     @Test("appearance defaults classify object families")
     func appearanceFamilies() {
         var appearance = AppearancePreferences()
         appearance.setColor(.accent, for: .line)
         appearance.setColor(.violet, for: .region)
 
+        // Every kind must classify into exactly one family, with line and region recoloured.
         #expect(AppearanceFamily.family(for: .freePoint) == .point)
         #expect(AppearanceFamily.family(for: .segment(a: UUID(), b: UUID())) == .line)
         #expect(AppearanceFamily.family(for: .circle(center: UUID(), through: UUID())) == .circle)
@@ -277,8 +305,11 @@ struct EditingTests {
         #expect(!RGBA.gridPalette.contains { $0.0.hasPrefix("#") })
     }
 
+    /// Verifies undo history walks back to an empty sketch and forward again across two
+    /// checkpoints.
     @Test("undo history travels back and forward")
     func historyTravel() {
+        // Record two checkpoints with one point added after each.
         let model = SketchModel()
         let manager = UndoManager()
         model.undoManager = manager
@@ -291,6 +322,7 @@ struct EditingTests {
         #expect(model.undoHistory.count == 2)
         #expect(model.undoHistoryIndex == 2)
 
+        // Walk back to the start, then forward to the end.
         model.travelHistory(to: 0)
         #expect(model.objects.isEmpty)
         #expect(model.undoHistoryIndex == 0)

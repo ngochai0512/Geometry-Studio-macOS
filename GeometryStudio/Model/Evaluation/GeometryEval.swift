@@ -16,9 +16,8 @@ struct EvalResult {
 }
 
 struct GeometryEval {
-    /// Tolerances, sampling counts, label radii and number formatting shared
-    /// by the evaluator; none of them are user-facing units, so they live here
-    /// rather than in `SketchMetrics`.
+    /// Tolerances, sampling counts and number formatting shared by the evaluator.
+    /// None are user-facing units, so they live here rather than in `SketchMetrics`.
     enum Metrics {
         static let epsilon = 1e-9
         static let degenerate = 1e-12
@@ -50,6 +49,8 @@ struct GeometryEval {
         let first: UUID
         let second: UUID
 
+        /// Creates a pair with the ids in string order, so both argument orders
+        /// share one memo key.
         init(_ a: UUID, _ b: UUID) {
             if a.uuidString <= b.uuidString {
                 first = a
@@ -79,6 +80,8 @@ struct GeometryEval {
     private var intersectionHits: [ParentPair: [Vec2]] = [:]
     private var intersectionRoots: [ParentPair: [UUID: Vec2]] = [:]
 
+    /// Builds an evaluator over one draw's objects, indexed by id once, and the
+    /// canvas settings that carry units, precision and angle mode.
     init(objects: [SketchObject], settings: CanvasSettings) {
         self.objects = Dictionary(uniqueKeysWithValues: objects.map { ($0.id, $0) })
         self.settings = settings
@@ -86,10 +89,15 @@ struct GeometryEval {
 
     // MARK: - Evaluation
 
+    /// Resolves one object, parents first, caching the result for the draw.
+    /// An unknown id or a parent cycle gives an empty result; the object's drag
+    /// offset is added to its anchor.
     mutating func evaluate(_ id: UUID) -> EvalResult {
+        // Reuse a result already computed while this evaluator is alive.
         if let cached = cache[id] {
             return cached
         }
+        // Refuse an unknown object or one whose parents lead back to it.
         guard let object = objects[id], !visiting.contains(id) else {
             return EvalResult()
         }
@@ -98,14 +106,18 @@ struct GeometryEval {
             visiting.remove(id)
         }
 
+        // Resolve the kind, then shift the anchor by the drag offset.
         var result = resolve(object)
         if let anchor = result.anchor {
             result.anchor = anchor + object.offset
         }
+        // Keep the result for siblings and repeated reads.
         cache[id] = result
         return result
     }
 
+    /// Resolves an object from its already-resolved parents, by kind.
+    /// A missing parent leaves that field empty instead of trapping.
     mutating func resolve(_ object: SketchObject) -> EvalResult {
         var result = EvalResult()
         switch object.kind {
@@ -281,19 +293,21 @@ struct GeometryEval {
 
 
 
+    /// Returns the point an object resolves to, or nil; cached for the draw.
     mutating func point(_ id: UUID) -> Vec2? {
         evaluate(id).point
     }
 
+    /// Returns the path an object resolves to, or nil; cached for the draw.
     mutating func path(_ id: UUID) -> EvalPath? {
         evaluate(id).path
     }
 
     // MARK: - Intersections
 
-    /// Intersections between two objects. Function plots are sampled: a bounded
-    /// path limits the sample range and two plots use sign changes across
-    /// `Metrics.plotSpan`. Results are memoised, so siblings share one solve.
+    /// Returns the crossings of two objects, memoised so siblings share one
+    /// solve. A function plot is sampled over `Metrics.plotSpan`, or over the
+    /// range of a bounded path.
     mutating func intersections(between first: UUID, and second: UUID) -> [Vec2] {
         let key = ParentPair(first, second)
         if let cached = intersectionHits[key] {
@@ -304,6 +318,8 @@ struct GeometryEval {
         return result
     }
 
+    /// Chooses the solver for a parent pair: two plots use sign changes across
+    /// `Metrics.plotSpan`, a plot and a path use chord sampling, two paths direct.
     private mutating func computeIntersections(_ first: UUID, _ second: UUID) -> [Vec2] {
         guard let a = path(first), let b = path(second) else {
             return []
@@ -320,33 +336,35 @@ struct GeometryEval {
         return a.intersections(with: b)
     }
 
-    /// The point an intersection object shows. A stored anchor names the root,
-    /// so a change in sampling does not move the point; siblings of the same
-    /// parent pair claim distinct roots before the anchor is consulted.
+    /// Returns the point an intersection object shows, preferring the root it
+    /// already claimed so resampling does not move it.
     mutating func intersectionPoint(a: UUID, b: UUID, index: Int,
                                     objectID: UUID, anchor: Vec2?) -> Vec2? {
+        // Solve the pair once, however many siblings ask for it.
         let hits = intersections(between: a, and: b)
         guard !hits.isEmpty else {
             return nil
         }
+        // Prefer the root this object already claimed.
         if anchor != nil, let point = resolvedRoots(first: a, second: b, hits: hits)[objectID] {
             return point
         }
+        // Otherwise fall back to the stored solution number.
         guard index >= 0, index < hits.count else {
             return nil
         }
         return hits[index]
     }
 
-    /// Assigns roots to the intersection objects of one parent pair, oldest
-    /// first. Two objects anchored on different roots therefore cannot both
-    /// jump to the same root when the parents move.
+    /// Assigns roots to the anchored intersection objects of one parent pair,
+    /// oldest first, so two siblings cannot claim the same root.
     private mutating func resolvedRoots(first: UUID, second: UUID,
                                         hits: [Vec2]) -> [UUID: Vec2] {
         let key = ParentPair(first, second)
         if let cached = intersectionRoots[key] {
             return cached
         }
+        // Collect this pair's anchored siblings in creation order.
         let siblings = objects.values
             .filter { object in
                 guard object.position != nil,
@@ -358,6 +376,7 @@ struct GeometryEval {
             .sorted { $0.order < $1.order }
         var result: [UUID: Vec2] = [:]
         var claimed: [Vec2] = []
+        // Give each sibling the nearest root no earlier sibling took.
         for object in siblings {
             guard let anchor = object.position else {
                 continue
@@ -381,11 +400,15 @@ struct GeometryEval {
         return result
     }
 
+    /// Finds where a function plot crosses a path by intersecting the chords
+    /// between samples over the path's x range, then refining each hit. The grid
+    /// is capped at `Metrics.plotSteps` points.
     private func plotPathIntersections(_ expression: String, with path: EvalPath) -> [Vec2] {
         guard var parser = Expression(expression) else {
             return []
         }
         parser.setAngleUnit(settings.angleUnit)
+        // Pick the x window the plot is sampled over.
         let range = samplingRange(for: path)
         if range.maxX - range.minX <= Metrics.epsilon {
             // A vertical path has no x interval to sweep; its single x decides.
@@ -396,6 +419,7 @@ struct GeometryEval {
         guard steps > 0 else {
             return []
         }
+        // Walk the grid, testing each chord against the path.
         var hits: [Vec2] = []
         var lastSample: Vec2?
         for index in 0...steps {
@@ -417,8 +441,8 @@ struct GeometryEval {
         return unique(hits)
     }
 
-    /// The x interval a plot is sampled over. A line or ray has no natural end,
-    /// so it gets a window one `plotSpan` wider on the open side.
+    /// Returns the x interval a plot is sampled over. A line or ray has no
+    /// natural end, so it widens by one `Metrics.plotSpan` on the open side.
     private func samplingRange(for path: EvalPath) -> (minX: Double, maxX: Double) {
         let box = path.boundingBox
         var minX = box?.minX ?? -Metrics.plotSpan
@@ -439,7 +463,8 @@ struct GeometryEval {
         return (minX, maxX)
     }
 
-    /// A plot meets a vertical path only where the path's x meets the curve.
+    /// Finds where a plot meets a vertical path at its single x, if the curve
+    /// sits within `Metrics.rootMergeDistance` of the path there.
     private func verticalPlotHit(_ parser: Expression, path: EvalPath,
                                  x: Double) -> [Vec2] {
         var evaluator = parser
@@ -454,13 +479,13 @@ struct GeometryEval {
         return [point]
     }
 
-    /// Moves a chord crossing onto the curve. The chord is the plot's secant,
-    /// so the true root lies inside that cell; a ternary search on the distance
-    /// to the path converges in a few dozen steps and rejects a jump to another
-    /// branch.
+    /// Moves a chord crossing onto the curve with a 48-step ternary search on the
+    /// distance to the path, rejecting a jump to another branch or a graze.
     private func refine(_ parser: Expression, path: EvalPath, near hit: Vec2,
                         left: Double, right: Double) -> Vec2? {
         var evaluator = parser
+        /// Returns how far the curve sits from the path at one x, or nil where it
+        /// is undefined or beyond `Metrics.plotValueLimit`.
         func residual(_ x: Double) -> Double? {
             guard let y = evaluator.evaluate(x: x), y.isFinite,
                   abs(y) < Metrics.plotValueLimit else {
@@ -473,6 +498,7 @@ struct GeometryEval {
         guard residual(low) != nil, residual(high) != nil else {
             return nil
         }
+        // Ternary search: keep the third of the cell with the smaller residual.
         for _ in 0..<48 {
             let first = low + (high - low) / 3
             let second = high - (high - low) / 3
@@ -502,6 +528,8 @@ struct GeometryEval {
         return point
     }
 
+    /// Finds where two plots cross, bracketing sign changes of `first - second`
+    /// over `Metrics.plotSteps` cells across `2 * Metrics.plotSpan`, then bisecting.
     private func plotPlotIntersections(_ first: String, _ second: String) -> [Vec2] {
         guard var f = Expression(first), var g = Expression(second) else {
             return []
@@ -511,6 +539,7 @@ struct GeometryEval {
         let span = Metrics.plotSpan
         let steps = Metrics.plotSteps
         var hits: [Vec2] = []
+        // Sweep the shared grid and bracket each sign change.
         var previousX = -span
         var previous = plotDifference(&f, &g, x: previousX)
         for index in 1...steps {
@@ -527,13 +556,13 @@ struct GeometryEval {
         return unique(hits)
     }
 
-    /// The root of `first - second` inside `[left, right]` where the plots
-    /// change sign. The callers share one sampling grid so a preview and the
-    /// full solve refine the same cell.
+    /// Finds the root of `first - second` in `[left, right]` by bisecting 48 times.
+    /// Callers share one sampling grid, so a preview refines the same cell.
     private func differenceRoot(_ first: Expression, _ second: Expression,
                                 left: Double, right: Double) -> Vec2? {
         var f = first
         var g = second
+        // Confirm the endpoints bracket a crossing.
         guard let d0 = plotDifference(&f, &g, x: left),
               let d1 = plotDifference(&f, &g, x: right),
               (d0 < 0 && d1 >= 0) || (d0 > 0 && d1 <= 0) else {
@@ -542,6 +571,7 @@ struct GeometryEval {
         var low = left
         var high = right
         var lowValue = d0
+        // Bisect the cell until the sign change is pinned.
         for _ in 0..<48 {
             let middle = (low + high) / 2
             guard let middleValue = plotDifference(&f, &g, x: middle) else {
@@ -561,15 +591,15 @@ struct GeometryEval {
         return Vec2(root, y)
     }
 
-    /// Crossings between plots and paths, or between two plots, sampled only
-    /// across the pointer window and refined exactly like the full solve.
-    /// Snapping uses this so the preview shows the root a click will place.
+    /// Finds crossings between plots and paths, or between two plots, sampled only
+    /// across the pointer window so a snap preview shows the root a click places.
     func plotCrossings(plots: [String], paths: [EvalPath],
                        near point: Vec2, tolerance: Double) -> [Vec2] {
         let tol = max(tolerance, 0)
         guard tol > 0 else {
             return []
         }
+        // Parse the plot sources with the canvas angle mode.
         var parsers: [Expression] = []
         for source in plots {
             guard var parser = Expression(source) else {
@@ -583,6 +613,7 @@ struct GeometryEval {
         }
         let intervals = Metrics.snapPlotIntervals
         var hits: [Vec2] = []
+        // Meet each plot with the given paths, chord by chord.
         for parser in parsers {
             var evaluator = parser
             var lastSample: Vec2?
@@ -606,6 +637,7 @@ struct GeometryEval {
                 }
             }
         }
+        // Meet each plot pair with a sign change on the same window.
         for first in parsers.indices {
             for second in parsers.indices where second > first {
                 for index in 0..<intervals {
@@ -621,6 +653,8 @@ struct GeometryEval {
         return unique(hits)
     }
 
+    /// Returns `first - second` at one x, or nil when either curve is undefined
+    /// or not finite there.
     private func plotDifference(_ f: inout Expression, _ g: inout Expression,
                                 x: Double) -> Double? {
         guard let first = f.evaluate(x: x), let second = g.evaluate(x: x),
@@ -630,6 +664,8 @@ struct GeometryEval {
         return first - second
     }
 
+    /// Drops points that repeat an earlier one within 1e-6 world units, keeping
+    /// the first of each.
     private func unique(_ points: [Vec2]) -> [Vec2] {
         var result: [Vec2] = []
         for point in points

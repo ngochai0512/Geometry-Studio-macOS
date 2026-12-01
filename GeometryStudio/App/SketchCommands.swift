@@ -13,9 +13,11 @@ struct SketchCommands: Commands {
         return responder is NSTextView
     }
 
-    /// Text fields keep the native clipboard; the canvas gets the object
-    /// clipboard. A menu item is built once, so this reads the live responder.
+    /// Routes a clipboard or selection command to the focused text field when one is
+    /// editing, otherwise to the canvas model. Menu items are built once, so this reads the
+    /// live first responder at click time.
     private func forwardToText(_ selector: Selector, or action: @escaping () -> Void) {
+        // Text keeps the native clipboard behaviour when a field is focused.
         if isEditingText, NSApp.sendAction(selector, to: nil, from: nil) {
             return
         }

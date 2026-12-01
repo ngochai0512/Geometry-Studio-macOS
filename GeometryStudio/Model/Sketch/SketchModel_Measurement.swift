@@ -6,7 +6,8 @@ extension SketchModel {
 
     // MARK: measurement commands
 
-    /// Whether the current selection can produce this measurement.
+    /// Whether the selection can produce this measurement.
+    /// Uses the same plan as the command, so menu and command cannot disagree.
     func canMeasure(_ kind: MeasureKind) -> Bool {
         var e = evaluator()
         if case .ready = measurementPlan(kind, evaluator: &e) {
@@ -19,6 +20,9 @@ extension SketchModel {
         !selection.isEmpty
     }
 
+    /// Measures the selection and adds the card.
+    /// A refusal reports through the status message; a ready plan records one undo step and
+    /// selects the new measurement.
     func measure(_ kind: MeasureKind) {
         var e = evaluator()
         switch measurementPlan(kind, evaluator: &e) {
@@ -37,8 +41,9 @@ extension SketchModel {
         case refused(String)
     }
 
-    /// Resolves the selection into the refs a measurement needs. The command
-    /// and the menu share it, so they cannot disagree.
+    /// Resolves the selection into the refs a measurement needs.
+    /// Collects points, paths and coordinate systems per kind, then checks them with
+    /// `measurementFits`; the command and the menu share it, so they cannot disagree.
     private func measurementPlan(_ kind: MeasureKind,
                                  evaluator: inout GeometryEval) -> MeasurementPlan {
         let ids = selection
@@ -181,8 +186,9 @@ extension SketchModel {
         return .ready(refs)
     }
 
-    /// Rejects a measurement whose selected objects cannot produce a value,
-    /// so the canvas does not collect invisible measurement cards.
+    /// Rejects a measurement whose selected objects cannot produce a value.
+    /// Each kind checks the refs it needs and asks the evaluator for a real result, so no
+    /// invisible measurement cards reach the canvas.
     private func measurementFits(_ kind: MeasureKind,
                                  refs: [UUID],
                                  evaluator: inout GeometryEval) -> Bool {
@@ -268,6 +274,8 @@ extension SketchModel {
         }
     }
 
+    /// Adds a calculation card for the typed expression.
+    /// Trims whitespace and ignores an empty expression rather than recording an undo step.
     func addCalculation(expression: String) {
         let trimmed = expression.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
@@ -279,12 +287,15 @@ extension SketchModel {
         statusMessage = "Calculation added"
     }
 
-    /// One sensible measurement for every selected object.
+    /// Measures every selected object with one sensible measurement each.
+    /// Points get coordinates, segments length, straight objects slope, circles circumference,
+    /// arcs arc length and polygons area; all new cards share one undo step.
     func measureAll() {
         guard !selection.isEmpty else {
             statusMessage = "Select objects to measure"
             return
         }
+        // Choose one measurement for each selected kind.
         var plans: [(MeasureKind, [UUID])] = []
         var e = evaluator()
         for id in selection {
@@ -321,6 +332,7 @@ extension SketchModel {
             statusMessage = "No measurable objects are selected"
             return
         }
+        // Attach a selected coordinate system to the point readings.
         if let system = selection.first(where: { id in
             if let object = objectByID(id), case .coordinateSystem = object.kind {
                 return true
@@ -336,6 +348,7 @@ extension SketchModel {
                 }
             }
         }
+        // Drop the plans whose refs do not evaluate to a value.
         var validation = evaluator()
         var validPlans: [(MeasureKind, [UUID])] = []
         for plan in plans {
@@ -347,6 +360,7 @@ extension SketchModel {
             statusMessage = "No measurable objects are selected"
             return
         }
+        // Record one undo step, then create every card and select them all.
         checkpoint("Measure All")
         var created: [UUID] = []
         for (kind, refs) in validPlans {
@@ -361,12 +375,13 @@ extension SketchModel {
         var perimeter: Double
     }
 
-    /// Readout shown next to the pointer while a point is dragged: its
-    /// position plus every measurement that depends on it.
+    /// The readout beside the pointer while a point is dragged: its position in the sketch's
+    /// length unit and precision, then up to three measurements that reference it.
     func dragReadout(for id: UUID) -> [(String, String)] {
         guard let object = objectByID(id), let point = evaluated(id).point else {
             return []
         }
+        // Format the position in the sketch's length unit and precision.
         let unit = settings.lengthUnit
         let formatter = evaluator()
         let x = formatter.formatNumber(point.x / unit.perUnit, precision: settings.precision)
@@ -374,6 +389,7 @@ extension SketchModel {
         var rows: [(String, String)] = [
             (object.label.isEmpty ? "Point" : object.label, "(\(x),\(y))")
         ]
+        // Append the measurements that reference this point, at most three.
         for measurement in objects {
             guard case .measurement(let kind, let refs) = measurement.kind,
                   refs.contains(id),
@@ -388,9 +404,9 @@ extension SketchModel {
         return rows
     }
 
-    /// Combined area and perimeter of the selected regions and paths, for the
-    /// status bar. Straight rays and lines have no finite perimeter and are
-    /// skipped.
+    /// Combined area and perimeter of the selected regions and paths, for the status bar.
+    /// Polygon sides that are also selected segments count once, and rays and lines are
+    /// skipped because they have no finite perimeter.
     func selectionMetrics() -> SelectionMetrics? {
         guard !selection.isEmpty else {
             return nil
@@ -398,6 +414,7 @@ extension SketchModel {
         var area = 0.0
         var perimeter = 0.0
         var e = evaluator()
+        // Collect the polygon edges so their sides are not counted twice.
         var polygonEdges: Set<String> = []
         for id in selection {
             guard let object = objectByID(id), object.visible,
@@ -408,6 +425,7 @@ extension SketchModel {
                 polygonEdges.insert(edgeKey(vertices[index], vertices[(index + 1) % vertices.count]))
             }
         }
+        // Accumulate area and perimeter from each visible selection member.
         for id in selection {
             guard let object = objectByID(id), object.visible else {
                 continue
@@ -446,12 +464,14 @@ extension SketchModel {
         return SelectionMetrics(area: area, perimeter: perimeter)
     }
 
+    /// A key for an edge that ignores endpoint order, so A–B and B–A match.
     private func edgeKey(_ a: UUID, _ b: UUID) -> String {
         let first = a.uuidString
         let second = b.uuidString
         return first < second ? "\(first)|\(second)" : "\(second)|\(first)"
     }
 
+    /// The area inside a polygon path by the shoelace formula; fewer than three points give 0.
     private func polygonArea(of path: EvalPath) -> Double {
         guard case .polygon(let points) = path, points.count >= 3 else {
             return 0

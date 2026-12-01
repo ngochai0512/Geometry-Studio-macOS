@@ -5,7 +5,11 @@ import AppKit
 
 extension SketchCanvas {
 
+    /// Draws the grid family and axes the settings ask for. The world step comes
+    /// from `GridMetrics.step`, which keeps at least 24 screen points between
+    /// cells on the dense orthogonal grid and 50 on every other family.
     func drawGrid(context: inout GraphicsContext, size: CGSize, rect: WorldRect) {
+        // Skip when nothing is switched on or the view has no finite world area.
         guard model.settings.grid || model.settings.axes else {
             return
         }
@@ -15,6 +19,7 @@ extension SketchCanvas {
             return
         }
         let settings = model.settings
+        // Pick a cell size that stays readable at the current zoom and unit.
         let step = GridMetrics.step(
             scale: settings.scale,
             perUnit: settings.lengthUnit.perUnit,
@@ -24,6 +29,7 @@ extension SketchCanvas {
             return
         }
 
+        // One grid path per family, in the object-free grid colour.
         if settings.grid {
             switch settings.gridType {
             case .orthogonal, .orthogonalDense:
@@ -37,6 +43,7 @@ extension SketchCanvas {
             }
         }
 
+        // Only the orthogonal families carry numbered ticks.
         if settings.axes {
             let labelStep: Double? = settings.gridType == .orthogonal || settings.gridType == .orthogonalDense
                 ? step
@@ -45,10 +52,14 @@ extension SketchCanvas {
         }
     }
 
+    /// Draws the orthogonal grid: thin lines every `step` and a bold line every
+    /// fifth cell. Each pass starts on a multiple of its spacing below the visible
+    /// rectangle and runs one cell past the far edge, so edges never show a gap.
     func drawOrthogonalGrid(context: inout GraphicsContext, size: CGSize,
                                     rect: WorldRect, step: Double) {
         let startX = floor(rect.minX / step) * step
         let startY = floor(rect.minY / step) * step
+        // Minor lines: one world cell apart, at 0.7 points or 1 when bold.
         var minor = Path()
         var x = startX
         while x <= rect.maxX + step {
@@ -69,6 +80,7 @@ extension SketchCanvas {
         context.stroke(minor, with: .color(gridColor.opacity(bold ? 0.16 : 0.08)),
                        lineWidth: bold ? 1.0 : 0.7)
 
+        // Major lines: every fifth cell, darker and thicker.
         var major = Path()
         let majorStep = step * 5
         var mx = floor(rect.minX / majorStep) * majorStep
@@ -89,12 +101,16 @@ extension SketchCanvas {
                        lineWidth: bold ? 1.4 : 0.8)
     }
 
+    /// Draws a triangular grid: horizontal rows `step * sqrt(3) / 2` apart plus two
+    /// diagonal families at slopes ±√3. Rows run one cell past the visible
+    /// rectangle, and the diagonals advance by twice the row height.
     func drawTriangularGrid(context: inout GraphicsContext, size: CGSize,
                                     rect: WorldRect, step: Double) {
         let height = step * sqrt(3) / 2
         guard height > 0, height.isFinite else {
             return
         }
+        // Horizontal rows, clamped to the visible rows plus one either side.
         var path = Path()
         let firstRow = Int(floor(rect.minY / height)) - 1
         let lastRow = Int(ceil(rect.maxY / height)) + 1
@@ -113,6 +129,7 @@ extension SketchCanvas {
             Vec2(rect.maxX, rect.minY),
             Vec2(rect.maxX, rect.maxY)
         ]
+        // Two diagonal families, offset from the four corners of the view.
         for family in [slope, -slope] {
             let offsets = corners.map { $0.y - family * $0.x }
             guard let minOffset = offsets.min(), let maxOffset = offsets.max() else {
@@ -132,12 +149,16 @@ extension SketchCanvas {
                        lineWidth: model.settings.gridBold ? 1.0 : 0.7)
     }
 
+    /// Draws an isometric grid: vertical columns `step * sqrt(3) / 2` apart plus two
+    /// diagonal families at slopes ±1/√3. Columns cover the visible rectangle plus
+    /// one either side, and the diagonals advance by one `step` of vertical offset.
     func drawIsometricGrid(context: inout GraphicsContext, size: CGSize,
                                    rect: WorldRect, step: Double) {
         let height = step * sqrt(3) / 2
         guard height > 0, height.isFinite else {
             return
         }
+        // Vertical columns, one height apart.
         var path = Path()
         let firstColumn = Int(floor(rect.minX / height)) - 1
         let lastColumn = Int(ceil(rect.maxX / height)) + 1
@@ -156,6 +177,7 @@ extension SketchCanvas {
             Vec2(rect.maxX, rect.minY),
             Vec2(rect.maxX, rect.maxY)
         ]
+        // Two shallow diagonal families at 30° from the horizontal.
         for family in [slope, -slope] {
             let offsets = corners.map { $0.y - family * $0.x }
             guard let minOffset = offsets.min(), let maxOffset = offsets.max() else {
@@ -174,6 +196,9 @@ extension SketchCanvas {
                        lineWidth: model.settings.gridBold ? 1.0 : 0.7)
     }
 
+    /// Draws concentric rings around the world origin `step` world units apart,
+    /// strided so at most about 240 circles are built, plus 24 spokes every 15°
+    /// that run out past the far corner.
     func drawPolarGrid(context: inout GraphicsContext, size: CGSize,
                                rect: WorldRect, step: Double) {
         let center = model.screenPoint(Vec2(0, 0), size: size)
@@ -193,6 +218,7 @@ extension SketchCanvas {
         let span = lastRing - firstRing + 1
         let ringStride = max(1, Int(ceil(Double(span) / 240.0)))
         var path = Path()
+        // Rings from the nearest visible radius out to the far corner.
         var ring = firstRing
         while ring <= lastRing {
             let radius = Double(ring) * step * model.settings.scale
@@ -200,6 +226,7 @@ extension SketchCanvas {
                                        width: radius * 2, height: radius * 2))
             ring += ringStride
         }
+        // Spokes every 15°, long enough to reach beyond the farthest corner.
         let spokeLength = maxRadius * model.settings.scale + 24
         for index in 0..<24 {
             let angle = Double(index) * .pi / 12
@@ -211,9 +238,13 @@ extension SketchCanvas {
                        lineWidth: model.settings.gridBold ? 1.0 : 0.7)
     }
 
+    /// Draws the x and y axes through the world origin with numbered ticks, each
+    /// axis only while the origin is on the canvas. Tick density comes from
+    /// `GridMetrics.labelEvery`, the text from `cleanNumber`.
     func drawAxes(context: inout GraphicsContext, size: CGSize,
                           rect: WorldRect, step: Double?) {
         let origin = model.screenPoint(Vec2(0, 0), size: size)
+        // Axis lines, wherever the origin falls on screen.
         var axes = Path()
         if origin.y >= 0 && origin.y <= size.height {
             axes.move(to: CGPoint(x: 0, y: origin.y))
@@ -225,6 +256,7 @@ extension SketchCanvas {
         }
         context.stroke(axes, with: .color(ink.opacity(0.3)), lineWidth: 1)
 
+        // Numbers along each axis, skipping the origin itself.
         guard let step, model.settings.axesLabels else {
             return
         }
@@ -263,6 +295,7 @@ extension SketchCanvas {
             }
             y += step
         }
+        // Mark the origin when it clears the canvas edges.
         if origin.x > 8 && origin.x < size.width - 8 && origin.y > 8 && origin.y < size.height - 8 {
             context.draw(Text("0")
                 .font(font)
@@ -271,12 +304,17 @@ extension SketchCanvas {
         }
     }
 
+    /// The caption font for axis numbers: the style's design, serif when set and
+    /// rounded otherwise, at its bold or regular weight.
     func axisLabelFont(_ style: AxisLabelStyle) -> Font {
         Font.system(.caption2,
                     design: style.serif ? .serif : .rounded,
                     weight: style.bold ? .bold : .regular)
     }
 
+    /// Draws the cartesian or polar grid each visible coordinate system carries,
+    /// in the object's colour, with its own axes and numbered cartesian cells.
+    /// A cell only draws while it measures between 8 and 4,000 screen points.
     func drawCoordinateSystems(context: inout GraphicsContext, size: CGSize) {
         var e = model.evaluator()
         for object in model.objects where object.visible {
@@ -292,6 +330,7 @@ extension SketchCanvas {
             let center = model.screenPoint(origin, size: size)
             var path = Path()
 
+            // Grid path in the object's colour, per system kind.
             switch kind {
             case .cartesian:
                 let horizontal = Int(size.width / CGFloat(stepPixels)) + 2
@@ -333,6 +372,7 @@ extension SketchCanvas {
 
             context.stroke(path, with: .color(color.opacity(0.08)), lineWidth: 0.7)
 
+            // Axes through the system's own origin, brighter than the grid.
             var axes = Path()
             axes.move(to: CGPoint(x: 0, y: center.y))
             axes.addLine(to: CGPoint(x: size.width, y: center.y))
@@ -343,6 +383,7 @@ extension SketchCanvas {
             guard kind == .cartesian else {
                 continue
             }
+            // Numbers every cell at least 55 screen points apart.
             let perUnit = max(unit.perUnit, 1e-6)
             let every = max(1, Int((55 / stepPixels).rounded(.up)))
             let horizontal = Int(size.width / CGFloat(stepPixels)) + 2

@@ -66,10 +66,14 @@ struct SketchObject: Identifiable, Codable, Hashable {
     var order: Int = 0
     var isLocked: Bool = false
 
+    /// Creates an object of the given kind with default style: visible, unlocked,
+    /// unlabelled and drawn at `order` 0.
     init(kind: ObjectKind) {
         self.kind = kind
     }
 
+    /// Builds an object from saved JSON. Only `kind` is required; id, style, label and the
+    /// other fields fall back to their defaults so an older sketch still decodes.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()

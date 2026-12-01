@@ -88,9 +88,8 @@ extension ContentView {
         }
     }
 
-    /// One real toolbar item per tool, centered, so Icon and Text mode shows
-    /// each title like the other items; a segmented Picker or a single
-    /// principal group fuses into one custom item and ignores display mode.
+    /// Builds the on/off binding behind one tool button: switching on selects the
+    /// tool, switching off is ignored so exactly one tool stays active.
     func toolBinding(_ tool: SketchTool) -> Binding<Bool> {
         Binding(
             get: { model.tool == tool },
@@ -350,6 +349,9 @@ enum ConstructCommand: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Reports whether a command can run against the current selection.
+    /// Each case reads its matching `canConstruct…` flag, while parameter, coordinate
+    /// system and the protocol always qualify.
     func isAvailable(in model: SketchModel) -> Bool {
         switch self {
         case .midpoint:
@@ -393,6 +395,8 @@ enum ConstructCommand: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Runs the command on the model. Radius and protocol post the notification
+    /// that ContentView turns into a sheet; Coordinate System is drawn as a submenu.
     func perform(on model: SketchModel) {
         switch self {
         case .midpoint:
@@ -443,6 +447,9 @@ enum ConstructCommand: String, CaseIterable, Identifiable {
     }
 }
 
+/// Builds the Construct menu items from the shared table: Coordinate System
+/// becomes a submenu, Midpoint carries ⇧⌘M, and rows disable when the selection
+/// cannot build them or there is no model.
 @ViewBuilder
 func constructCommandMenu(for model: SketchModel?) -> some View {
     ForEach(ConstructCommand.allCases) { command in
@@ -474,6 +481,8 @@ func constructCommandMenu(for model: SketchModel?) -> some View {
     }
 }
 
+/// Builds the Measure menu items: Coordinates begins a new group, Measure All
+/// and Calculate follow their own dividers, and rows disable when unavailable.
 @ViewBuilder
 func measureCommandMenu(for model: SketchModel?) -> some View {
     ForEach(MeasureKind.allCases) { kind in

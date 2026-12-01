@@ -4,9 +4,9 @@ import SwiftUI
 
 extension SketchModel {
 
-    /// Records the state before a change. `action` names the step in menus;
-    /// `coalescing` folds continuous edits (typing, dragging a slider) into
-    /// the step that started them while the same key keeps arriving.
+    /// Records the state before a change and registers its inverse, named `action` in menus.
+    /// `coalescing` folds continuous edits into the step that started them while the same key
+    /// keeps arriving within 1.2 seconds; a group already open is left alone.
     func checkpoint(_ action: String = "Change", coalescing key: String? = nil) {
         guard !openGroup else {
             return
@@ -22,30 +22,35 @@ extension SketchModel {
         lastCheckpointAt = Date()
     }
 
-    /// Runs a multi-step change as one undoable action. Nested checkpoints are
-    /// folded into the snapshot taken here, so drawing a segment does not leave
-    /// its two new endpoints behind as separate steps.
+    /// Runs a multi-step change as one undoable action, or simply runs it inside an open group.
+    /// Takes a snapshot, suppresses nested checkpoints, and registers the inverse only when
+    /// objects, selection or marks changed.
     func perform(_ action: String, _ body: () -> Void) {
+        // Join a group that is already open.
         guard !openGroup else {
             body()
             return
         }
+        // Snapshot, then run the body without nested checkpoints.
         let before = Snapshot(objects: objects, selection: selection, marks: marks)
         openGroup = true
         body()
         openGroup = false
+        // Register only an actual change.
         guard before.objects != objects || before.selection != selection || before.marks != marks else {
             return
         }
         registerUndo(action: action, snapshot: before)
     }
 
-    /// Registers the inverse of a change about to be made. Each registration
-    /// is its own top-level group so one ⌘Z takes back one step.
+    /// Registers the inverse of a change about to be made, each registration as its own
+    /// top-level group so one ⌘Z takes back one step.
+    /// Drops the redo entries the new step invalidates.
     func registerUndo(action: String, snapshot: Snapshot) {
         guard let undoManager else {
             return
         }
+        // Register the inverse with the undo manager as one group.
         MainActor.assumeIsolated {
             undoManager.beginUndoGrouping()
             undoManager.registerUndo(withTarget: self) { model in
@@ -54,6 +59,7 @@ extension SketchModel {
             undoManager.setActionName(action)
             undoManager.endUndoGrouping()
         }
+        // Drop the redo entries this new step invalidates.
         if undoHistoryIndex < undoHistory.count {
             undoHistory.removeSubrange(undoHistoryIndex...)
         }
@@ -64,19 +70,21 @@ extension SketchModel {
         scheduleUndoRefresh()
     }
 
-    /// Applies a snapshot and registers its inverse. `NSUndoManager` routes
-    /// that inverse to the redo stack while undoing and the undo stack while
-    /// redoing, so the manager already knows which direction runs.
+    /// Applies a snapshot and registers its inverse, so undo and redo can swap back.
+    /// `NSUndoManager` routes that inverse to the redo stack while undoing and to the undo
+    /// stack while redoing; the history index follows the same direction.
     func restore(_ snapshot: Snapshot, action: String) {
         guard let undoManager else {
             return
         }
+        // Capture the state being replaced.
         let current = Snapshot(objects: objects, selection: selection, marks: marks)
         objects = snapshot.objects
         selection = snapshot.selection
         marks = snapshot.marks
         smartGuides = []
         lastCoalescingKey = nil
+        // Move the history index and register the inverse.
         MainActor.assumeIsolated {
             if undoManager.isUndoing {
                 undoHistoryIndex = max(0, undoHistoryIndex - 1)
@@ -89,19 +97,20 @@ extension SketchModel {
             undoManager.setActionName(action)
             statusMessage = undoManager.isUndoing ? "Undo \(action)" : "Redo \(action)"
         }
+        // Refresh the views that show undo state.
         scheduleUndoRefresh()
     }
 
-    /// A document swap or recovery must not continue coalescing into the
-    /// previous document's edit.
+    /// Clears the coalescing state between edits, so a document swap or recovery does not
+    /// continue a step that belonged to the previous document.
     func resetTransientEditingState() {
         openGroup = false
         lastCoalescingKey = nil
     }
 
-    /// Loading a different document starts a fresh history: snapshots hold
-    /// objects and selection only, so undoing across a swap would leave the
-    /// window pointing at the wrong file.
+    /// Starts a fresh undo history for a newly loaded document.
+    /// Clears the manager's actions and the history list, because snapshots hold objects and
+    /// selection only and undoing across a swap would point the window at the wrong file.
     func resetHistory() {
         if let undoManager {
             MainActor.assumeIsolated {
@@ -114,6 +123,8 @@ extension SketchModel {
         scheduleUndoRefresh()
     }
 
+    /// Undoes the most recent step and drops any guides on screen.
+    /// Does nothing when the manager has nothing to undo.
     func undo() {
         guard let undoManager, undoManager.canUndo else {
             return
@@ -124,6 +135,8 @@ extension SketchModel {
         clearSmartGuides()
     }
 
+    /// Redoes the most recently undone step and drops any guides on screen.
+    /// Does nothing when the manager has nothing to redo.
     func redo() {
         guard let undoManager, undoManager.canRedo else {
             return
@@ -134,7 +147,8 @@ extension SketchModel {
         clearSmartGuides()
     }
 
-    /// Walks the undo stack until the panel's selected step is current.
+    /// Walks the undo stack until the history panel's chosen step is current, undoing or
+    /// redoing as needed and clamping the index to the history bounds.
     func travelHistory(to index: Int) {
         let target = min(max(index, 0), undoHistory.count)
         while undoHistoryIndex > target, canUndo {
@@ -145,8 +159,9 @@ extension SketchModel {
         }
     }
 
-    /// Undo state lives in NSUndoManager, not in a published property, so
-    /// views that show it (the toolbar) re-render from its own notifications.
+    /// Subscribes to the manager's undo and redo notifications, removing earlier observers
+    /// first so a manager swap does not stack them.
+    /// Undo state lives in `NSUndoManager`, so views that show it re-render from these callbacks.
     func observeUndoState(of manager: UndoManager) {
         for observer in undoObservers {
             NotificationCenter.default.removeObserver(observer)
@@ -164,9 +179,9 @@ extension SketchModel {
         }
     }
 
-    /// Notifications can fire while SwiftUI is updating views, and publishing
-    /// then is undefined. Defer one change to the next turn and coalesce the
-    /// burst of checkpoints a single edit produces.
+    /// Requests one undo-state refresh on the next main-actor turn.
+    /// Notifications can fire mid-update, where publishing is undefined, so a flag defers and
+    /// coalesces the burst a single edit produces before bumping `undoRevision`.
     func scheduleUndoRefresh() {
         guard !undoRefreshPending else {
             return

@@ -4,15 +4,18 @@ import SwiftUI
 
 extension SketchModel {
 
+    /// Finds the object's position with a linear scan; nil when it is not in the document.
     func index(of id: UUID) -> Int? {
         objects.firstIndex(where: { $0.id == id })
     }
 
+    /// Returns the object with that identifier, or nil when it has been deleted.
     func objectByID(_ id: UUID) -> SketchObject? {
         objects.first(where: { $0.id == id })
     }
 
-    /// The colour family defaults applied to a newly created object.
+    /// Builds the default style for a new object, taking its colour from the appearance
+    /// family for that kind and leaving the rest at `ObjectStyle` defaults.
     func defaultObjectStyle(for kind: ObjectKind) -> ObjectStyle {
         var style = ObjectStyle()
         if let family = AppearanceFamily.family(for: kind) {
@@ -21,12 +24,16 @@ extension SketchModel {
         return style
     }
 
+    /// Makes an object of the given kind with its family's default style applied.
     func makeObject(kind: ObjectKind) -> SketchObject {
         var object = SketchObject(kind: kind)
         object.style = defaultObjectStyle(for: kind)
         return object
     }
 
+    /// Adds an object and returns its identifier.
+    /// Takes the label from the caller or the kind, appends last in draw order, and records
+    /// an undo step unless silent.
     @discardableResult
     func add(kind: ObjectKind,
              label: String? = nil,
@@ -34,6 +41,7 @@ extension SketchModel {
              position: Vec2? = nil,
              style: ObjectStyle? = nil,
              silent: Bool = false) -> UUID {
+        // Record the undo step, named after the object when it has a name.
         if !silent {
             let name = label ?? kindLabel
             if let name, !name.isEmpty {
@@ -42,6 +50,7 @@ extension SketchModel {
                 checkpoint("Add Object")
             }
         }
+        // Build the object with its label, position and stacking order.
         var object = makeObject(kind: kind)
         object.label = label ?? kindLabel ?? autoLabel(for: kind)
         object.position = position
@@ -50,10 +59,13 @@ extension SketchModel {
         }
         object.order = (objects.map(\.order).max() ?? 0) + 1
         object.showLabel = isLabelWorthy(kind)
+        // Append it to the document and hand back the new identifier.
         objects.append(object)
         return object.id
     }
 
+    /// Whether a new object of this kind shows its label by default: points, annotations,
+    /// parameters and value tables do; shapes wait for the inspector.
     func isLabelWorthy(_ kind: ObjectKind) -> Bool {
         switch kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
@@ -69,6 +81,8 @@ extension SketchModel {
         }
     }
 
+    /// The default label for a new kind: points take the next free letter, other kinds
+    /// start empty.
     func autoLabel(for kind: ObjectKind) -> String {
         switch kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
@@ -78,6 +92,7 @@ extension SketchModel {
         }
     }
 
+    /// The first free point letter from A to Z, falling back to A1, B1 and so on.
     func nextPointLabel() -> String {
         let used = Set(objects.filter { $0.isPointLike }.map(\.label))
         let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
@@ -99,8 +114,8 @@ extension SketchModel {
         }
     }
 
-    /// The object's name alone ("DE", "A"), preferring its own label and
-    /// otherwise falling back to the endpoint name. `displayName` adds the kind.
+    /// The object's own name without its kind: its label, or the name the evaluator derives
+    /// from its endpoints.
     func shortName(for object: SketchObject) -> String {
         if !object.label.isEmpty {
             return object.label
@@ -109,6 +124,8 @@ extension SketchModel {
         return e.name(of: object.id)
     }
 
+    /// The object's full name with its kind, for menus and the inspector: "Point A",
+    /// "Segment AB", and a wording per remaining kind.
     func displayName(for object: SketchObject) -> String {
         switch object.kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
@@ -179,6 +196,7 @@ extension SketchModel {
         }
     }
 
+    /// The SF Symbol used for this kind in menus and the inspector.
     func symbol(for object: SketchObject) -> String {
         switch object.kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:

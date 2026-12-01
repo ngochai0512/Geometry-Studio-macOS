@@ -7,6 +7,9 @@ extension SketchCanvas {
 
     // MARK: drawing
 
+    /// Draws the whole sketch in draw order: grid and traces, fills under the
+    /// strokes, strokes with an accent glow behind a selected path, then the
+    /// interactive chrome: draft, guides, points, labels, handles and the marquee.
     func draw(context: inout GraphicsContext, size: CGSize) {
         let rect = model.visibleRect(size: size)
         drawGrid(context: &context, size: size, rect: rect)
@@ -29,7 +32,7 @@ extension SketchCanvas {
             drawFill(path, style: object.style, context: &context, size: size)
         }
 
-        // Paths.
+        // Strokes, with a ghost glow under each selected path.
         for object in ordered where object.visible {
             guard let path = e.evaluate(object.id).path else {
                 continue
@@ -43,6 +46,7 @@ extension SketchCanvas {
                    context: &context, size: size, rect: rect)
         }
 
+        // Interactive chrome above the geometry.
         drawDraft(context: &context, size: size)
         drawSmartGuides(context: &context, size: size)
         drawVectors(context: &context, size: size, evaluator: &e)
@@ -55,20 +59,22 @@ extension SketchCanvas {
         drawMarquee(context: &context, size: size)
     }
 
-    /// CPU layer under the Metal geometry: grid, coordinate systems and axes.
+    /// Draws the CPU background beneath the Metal geometry: grid, axes and the
+    /// coordinate systems, the same background the plain canvas gets.
     func drawBackground(context: inout GraphicsContext, size: CGSize) {
         let rect = model.visibleRect(size: size)
         drawGrid(context: &context, size: size, rect: rect)
         drawCoordinateSystems(context: &context, size: size)
     }
 
-    /// The Metal layer is an enhancement, not the only copy: drawing the same
-    /// fills and strokes here keeps a sketch readable when the GPU layer cannot
-    /// present, which would otherwise leave only the points.
+    /// Redraws on the CPU the fills and strokes the Metal layer carries, so a
+    /// sketch stays readable if the GPU layer never presents. Fills blend at half
+    /// alpha until the first Metal frame; strokes are opaque and safe to overdraw.
     func drawMetalFallback(context: inout GraphicsContext, size: CGSize,
                                    rect: WorldRect) {
         var evaluator = model.evaluator()
         let ordered = model.objects.sorted { $0.order < $1.order }
+        // Fills only while the GPU layer has never presented.
         if !metalReady {
             drawTraces(context: &context, size: size)
             for object in ordered where object.visible {
@@ -101,9 +107,12 @@ extension SketchCanvas {
         }
     }
 
-    /// CPU layer above the Metal geometry: points, labels, draft and chrome.
+    /// Draws the CPU layer above the Metal geometry: draft, guides, vectors,
+    /// angles, points, labels, handles, the scale bar and the marquee, plus any
+    /// fills and strokes the GPU never presented.
     func drawForeground(context: inout GraphicsContext, size: CGSize) {
         var e = model.evaluator()
+        // Repeated strokes are the safety net for a GPU layer that never draws.
         if usesMetal {
             drawMetalFallback(context: &context, size: size,
                               rect: model.visibleRect(size: size))

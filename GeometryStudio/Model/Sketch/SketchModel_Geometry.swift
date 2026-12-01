@@ -32,25 +32,38 @@ extension SketchModel {
 
     // MARK: geometry access
 
+    /// Creates an evaluator over the current objects and settings. Callers that
+    /// resolve many objects should keep it and pass it on so its cache is reused.
     func evaluator() -> GeometryEval {
         GeometryEval(objects: objects, settings: settings)
     }
 
+    /// Evaluates one object through a fresh evaluator; a one-off lookup, so
+    /// batched work should reuse a single evaluator.
     func evaluated(_ id: UUID) -> EvalResult {
         var e = evaluator()
         return e.evaluate(id)
     }
 
+    /// Converts a world point to screen coordinates for a canvas of `size`.
+    /// The world origin sits at the canvas centre and `settings.scale` gives
+    /// points per world unit; y flips because screen y grows downward.
     func screenPoint(_ p: Vec2, size: CGSize) -> CGPoint {
         CGPoint(x: size.width / 2 + (p.x - settings.center.x) * settings.scale,
                 y: size.height / 2 - (p.y - settings.center.y) * settings.scale)
     }
 
+    /// Converts a screen point to world coordinates for a canvas of `size`.
+    /// The inverse of `screenPoint`: offset from the canvas centre, divide by
+    /// `settings.scale`, and flip y back to the mathematical orientation.
     func worldPoint(_ p: CGPoint, size: CGSize) -> Vec2 {
         Vec2(settings.center.x + (p.x - size.width / 2) / settings.scale,
              settings.center.y - (p.y - size.height / 2) / settings.scale)
     }
 
+    /// The world rectangle covered by a canvas of `size`.
+    /// Maps the two screen corners through `worldPoint` and normalises them, so
+    /// the panned and zoomed view yields the same window the drawing uses.
     func visibleRect(size: CGSize) -> WorldRect {
         let tl = worldPoint(CGPoint(x: 0, y: 0), size: size)
         let br = worldPoint(CGPoint(x: size.width, y: size.height), size: size)
@@ -58,7 +71,9 @@ extension SketchModel {
                          maxX: max(tl.x, br.x), maxY: max(tl.y, br.y))
     }
 
-    /// The grid family's world-space cell size at the current zoom.
+    /// The world-space cell size of the current grid at this zoom. Dense
+    /// orthogonal grids keep 24 points of spacing and every other family 50,
+    /// both chosen through `GridMetrics.step`.
     func gridStep() -> Double {
         let minimumSpacing = settings.gridType == .orthogonalDense ? 24.0 : 50.0
         return GridMetrics.step(scale: settings.scale,
@@ -66,8 +81,10 @@ extension SketchModel {
                                 minimumSpacing: minimumSpacing)
     }
 
-    /// The nearest lattice point for the current grid type. Returns the input
-    /// unchanged when snapping is off, so callers can use it unconditionally.
+    /// Rounds a point to the nearest lattice point of the current grid, or returns
+    /// it unchanged when snapping is off or the step is not finite. Triangular and
+    /// isometric grids test the three nearest rows or columns; polar grids round
+    /// the radius and the angle to 15° spokes.
     func snapped(_ point: Vec2) -> Vec2 {
         guard settings.snap else {
             return point
@@ -130,21 +147,17 @@ extension SketchModel {
 
     // MARK: smart guides and angle snapping
 
-    /// The visible objects smart snapping examines, in draw order. The crossing
-    /// search, the click lookup and the preview share this window, so a
-    /// previewed crossing can always be placed.
+    /// The visible objects smart snapping examines, in draw order. Drops the
+    /// excluded ids and cuts the list at `SketchMetrics.snapObjectLimit`, a window
+    /// the crossing search, click lookup and preview share.
     func snapCandidates(excluding: Set<UUID> = []) -> [SketchObject] {
         Array(objects.lazy
             .filter { $0.visible && !excluding.contains($0.id) }
             .prefix(SketchMetrics.snapObjectLimit))
     }
 
-    /// Crossings between visible paths. The full set (no `near`) is cached per
-    /// object revision; a near query filters the paths first, so the pointer,
-    /// not the sketch size, sets the cost. Plots are sampled separately.
-    /// With `near`, only paths within `tolerance` of that point are paired: a
-    /// crossing that close has to lie on both parents, so neither parent can be
-    /// farther away. That makes the cost depend on the pointer, not the sketch.
+    /// Crossings between visible paths, optionally restricted to those near a
+    /// point and within `tolerance`. Plots are sampled separately.
     func crossings(near point: Vec2? = nil,
                    tolerance: Double = 0,
                    excluding: Set<UUID> = []) -> [PathCrossing] {
@@ -153,13 +166,18 @@ extension SketchModel {
                          excluding: excluding, using: &e)
     }
 
+    /// Crossings between visible paths, reusing the caller's evaluator. Serves the
+    /// revision cache for an unqualified query, pairs each path with the later ones
+    /// and numbers the hits within each pair.
     func crossings(near point: Vec2?,
                    tolerance: Double,
                    excluding: Set<UUID>,
                    using e: inout GeometryEval) -> [PathCrossing] {
+        // Serve the cached full set while the sketch is unchanged.
         if excluding.isEmpty, point == nil, cachedCrossingsRevision == objectsRevision {
             return cachedCrossings
         }
+        // Collect the candidate paths in draw order, skipping plots.
         var paths: [(id: UUID, path: EvalPath)] = []
         for object in snapCandidates(excluding: excluding) {
             if case .functionPlot = object.kind {
@@ -169,10 +187,12 @@ extension SketchModel {
                 paths.append((object.id, path))
             }
         }
+        // Narrow to paths that pass near the pointer.
         if let point {
             let limit = max(tolerance, 0)
             paths = paths.filter { $0.path.distance(to: point) <= limit }
         }
+        // Pair each path with the ones after it.
         var result: [PathCrossing] = []
         for i in paths.indices {
             for j in paths.indices where j > i {
@@ -185,6 +205,7 @@ extension SketchModel {
                 }
             }
         }
+        // Cache the full set for the next unqualified query.
         if excluding.isEmpty, point == nil {
             cachedCrossings = result
             cachedCrossingsRevision = objectsRevision
@@ -192,9 +213,9 @@ extension SketchModel {
         return result
     }
 
-    /// Snaps `point` to geometry worth aligning with and returns the guides to
-    /// draw. Existing points win over intersections, which win over midpoints
-    /// and angle snapping, which win over alignment guides and the grid.
+    /// Snaps a point to geometry worth aligning with and returns the guides to draw.
+    /// Existing points win over crossings, then midpoints and angle snapping, then
+    /// alignment guides and the grid. The tolerance is never below 0.02 world units.
     func smartSnappedPoint(_ point: Vec2,
                            tolerance: Double,
                            anchor: Vec2? = nil,
@@ -204,7 +225,7 @@ extension SketchModel {
         let visible = objects.filter { $0.visible && !excluding.contains($0.id) }
         let candidates = Array(visible.prefix(SketchMetrics.snapObjectLimit))
 
-        // 1. Existing points.
+        // Prefer an existing point under the pointer.
         if settings.snapToPoints {
             var best: (point: Vec2, distance: Double)?
             for object in visible {
@@ -225,8 +246,7 @@ extension SketchModel {
             }
         }
 
-        // 2. Intersections beat midpoints, alignment and the grid: a crossing is
-        // a precise target, while the grid is only a fallback.
+        // Prefer a crossing: it is a precise target, while the grid is only a fallback.
         if settings.snapToIntersections, visible.count <= SketchMetrics.snapObjectCeiling {
             var paths: [EvalPath] = []
             var plots: [String] = []
@@ -239,6 +259,7 @@ extension SketchModel {
             }
 
             var best: (point: Vec2, distance: Double)?
+            /// Keeps the closest crossing within the tolerance.
             func consider(_ candidate: Vec2) {
                 let distance = candidate.distance(to: point)
                 guard distance <= tol,
@@ -265,11 +286,12 @@ extension SketchModel {
             }
         }
 
-        // 3. Smart guides, then grid.
+        // Drop to the grid when smart guides are off.
         guard settings.smartGuides else {
             return (angleSnappedPoint(snapped(point), anchor: anchor), [])
         }
 
+        // Collect nearby points and segment midpoints.
         var geometry: [(point: Vec2, distance: Double, guides: [SmartGuide])] = []
 
         for object in visible {
@@ -297,11 +319,13 @@ extension SketchModel {
             return (best.point, best.guides)
         }
 
+        // Snap the drawing direction around the anchor.
         if anchor != nil, settings.angleSnap > 0 {
             let angled = angleSnappedPoint(point, anchor: anchor)
             return (angled, [angleGuide(from: anchor, through: angled)])
         }
 
+        // Align with the anchor, then with nearby straight paths.
         if let anchor {
             let rect = visibleRect(size: canvasSize)
             let extent = max(rect.width, rect.height, 10)
@@ -346,11 +370,13 @@ extension SketchModel {
             }
         }
 
+        // Nothing aligned: use the grid and angle snapping.
         return (angleSnappedPoint(snapped(point), anchor: anchor), [])
     }
 
-    /// The nearest crossing of two visible paths within `tolerance` of `point`,
-    /// with the parents and hit index an `.intersection` object needs.
+    /// Finds the nearest crossing of two visible paths within `tolerance`, with the
+    /// parents and hit index an `.intersection` object needs. Nil when fewer than
+    /// two paths exist or nothing is close enough.
     func crossing(near point: Vec2, tolerance: Double) -> (first: UUID, second: UUID,
                                                           index: Int, point: Vec2)? {
         var e = evaluator()
@@ -382,8 +408,9 @@ extension SketchModel {
         return (best.0, best.1, best.2, best.3)
     }
 
-    /// Rounds the drawing direction around `anchor` to the chosen increment,
-    /// keeping the pointer's distance.
+    /// Rounds the direction from `anchor` towards a point to the nearest
+    /// `settings.angleSnap` degree step, keeping the pointer's distance. Leaves the
+    /// point alone without an anchor or increment, or within 1e-9 of the anchor.
     func angleSnappedPoint(_ point: Vec2, anchor: Vec2?) -> Vec2 {
         guard let anchor, settings.angleSnap > 0 else {
             return point
@@ -397,17 +424,24 @@ extension SketchModel {
         return anchor + Vec2(cos(angle), sin(angle)) * delta.length
     }
 
+    /// Drops the guides shown on the canvas, assigning only when non-empty so an
+    /// idle redraw publishes nothing.
     func clearSmartGuides() {
         if !smartGuides.isEmpty {
             smartGuides = []
         }
     }
 
+    /// A small cross-shaped guide centred on a point, arms 0.45 world units so it
+    /// keeps its size at 100% zoom.
     private func crosshair(at p: Vec2, kind: SmartGuide.Kind) -> SmartGuide {
         let arm = 0.45
         return SmartGuide(from: p - Vec2(arm, arm), to: p + Vec2(arm, arm), kind: kind)
     }
 
+    /// A full-width guide along the ray from `anchor` through a point, spanning the
+    /// visible rectangle (extent at least 10) on both sides. Falls back to the
+    /// origin without an anchor.
     private func angleGuide(from anchor: Vec2?, through point: Vec2) -> SmartGuide {
         let base = anchor ?? .zero
         let direction = (point - base).normalized()
@@ -427,6 +461,9 @@ extension SketchModel {
         movablePointIDs(for: selection).count >= 2
     }
 
+    /// The free positions that moving the given objects would change. Walks the
+    /// parents and keeps free points, captions and parameters; a locked object
+    /// stops the walk.
     func movablePointIDs(for ids: [UUID]) -> [UUID] {
         var seen: Set<UUID> = []
         var result: [UUID] = []
@@ -449,10 +486,13 @@ extension SketchModel {
         return result
     }
 
+    /// The current positions of the free points behind one object.
     func movablePositions(for id: UUID) -> [UUID: Vec2] {
         movablePositions(for: [id])
     }
 
+    /// The current positions of the free points behind a set of objects, dropping
+    /// any without a stored position.
     func movablePositions(for ids: [UUID]) -> [UUID: Vec2] {
         var positions: [UUID: Vec2] = [:]
         for pointID in movablePointIDs(for: ids) {
@@ -463,8 +503,9 @@ extension SketchModel {
         return positions
     }
 
-    /// A whole construction can be dragged by its free ancestors. Computed
-    /// cards and images follow other state and are moved by their own controls.
+    /// Whether a whole construction can be dragged by its free ancestors. Rejects
+    /// locked objects and kinds that follow other state, then needs at least one
+    /// movable point.
     func canMoveObject(_ id: UUID) -> Bool {
         guard let object = objectByID(id), !object.isLocked else {
             return false
@@ -478,8 +519,9 @@ extension SketchModel {
         }
     }
 
-    /// Moves free positions by a delta from a captured starting state. The
-    /// caller supplies the base positions so a live drag does not accumulate.
+    /// Moves free positions by a delta from a captured starting state, so a live
+    /// drag recomputes from its start rather than accumulating. Locked points are
+    /// skipped and the trace samples refresh afterwards.
     func translateMovablePoints(_ base: [UUID: Vec2], by delta: Vec2) {
         for (id, start) in base {
             guard let index = index(of: id), !objects[index].isLocked else {
@@ -490,8 +532,9 @@ extension SketchModel {
         recordTraceSamples()
     }
 
-    /// Arrow-key nudging: move the free points under the selection by a world
-    /// delta. One undo step covers a run of key presses.
+    /// Nudges the free points under the selection by a world-space delta,
+    /// checkpointing under "nudge-selection" so a run of arrow keys undoes as one
+    /// step.
     func nudgeSelection(by delta: Vec2) {
         guard !selection.isEmpty, delta.x.isFinite, delta.y.isFinite else {
             return
@@ -504,6 +547,9 @@ extension SketchModel {
         translateMovablePoints(positions, by: delta)
     }
 
+    /// The world rectangle around the selection's movable points, or nil without
+    /// two of them. A degenerate width or height is widened to 0.6 world units so
+    /// the handles stay grabbable.
     func movableSelectionBounds() -> WorldRect? {
         guard canTransformSelection else {
             return nil
@@ -536,6 +582,8 @@ extension SketchModel {
         return box
     }
 
+    /// The current positions of the free points behind the selection, keyed by
+    /// point id.
     func movableSelectionPositions() -> [UUID: Vec2] {
         var positions: [UUID: Vec2] = [:]
         for id in movablePointIDs(for: selection) {
@@ -546,8 +594,9 @@ extension SketchModel {
         return positions
     }
 
-    /// Applies a transform to an earlier snapshot of free positions, so a live
-    /// handle drag can be recomputed from its start instead of compounding.
+    /// Applies a scale and rotation to an earlier snapshot of free positions around
+    /// `center`, so a live handle drag does not compound. A scale below 0.001 is
+    /// rejected, and locked points stay put.
     func applyMovableSelection(_ base: [UUID: Vec2],
                                around center: Vec2,
                                scale: Double,
@@ -564,20 +613,24 @@ extension SketchModel {
         }
     }
 
+    /// Multiplies the zoom by a factor, clamped to 12–420 points per world unit.
     func zoom(by factor: Double) {
         settings.scale = min(max(settings.scale * factor, 12), 420)
     }
 
+    /// Sets the zoom directly, clamped to 12–420 points per world unit.
     func setZoom(_ value: Double) {
         settings.scale = min(max(value, 12), 420)
     }
 
+    /// Pans the view by a screen-space delta converted through `settings.scale`,
+    /// moving the centre opposite so the content follows the pointer.
     func pan(dx: Double, dy: Double) {
         settings.center = settings.center - Vec2(dx / settings.scale, -dy / settings.scale)
     }
 
-    /// Applies the shared canvas defaults to this sketch without touching the
-    /// document's zoom or pan. Used by the Settings sheet.
+    /// Copies the shared canvas defaults onto this sketch, replacing presentation
+    /// and snapping settings but keeping the document's own zoom and pan.
     func applyCanvasDefaults(_ new: CanvasSettings) {
         var current = settings
         current.grid = new.grid
@@ -605,9 +658,13 @@ extension SketchModel {
         settings = current
     }
 
+    /// Fits the sketch to the page, collecting visible points and path bounds under
+    /// 1,000 units. An empty sketch or tiny canvas falls back to the origin at
+    /// `SketchMetrics.pixelsPerCentimetre`.
     func fitCanvas(size: CGSize) {
         var e = evaluator()
         var pts: [Vec2] = []
+        // Collect the visible points and path bounds.
         for object in objects where object.visible {
             let r = e.evaluate(object.id)
             if let p = r.point {
@@ -620,22 +677,26 @@ extension SketchModel {
                 }
             }
         }
+        // Fall back to a default view for an empty sketch or a tiny canvas.
         guard !pts.isEmpty, size.width > 40, size.height > 40 else {
             settings.center = Vec2(0, 0)
             settings.scale = SketchMetrics.pixelsPerCentimetre
             return
         }
+        // Fit the collected points.
         frame(points: pts, size: size)
     }
 
-    /// Frames the current selection, leaving the zoom alone when nothing is
-    /// selected.
+    /// Frames the current selection. Does nothing without a selection or on a
+    /// canvas no larger than 40 points; otherwise collects its visible points and
+    /// bounds and fits them.
     func zoomToSelection(size: CGSize) {
         guard !selection.isEmpty, size.width > 40, size.height > 40 else {
             return
         }
         var e = evaluator()
         var pts: [Vec2] = []
+        // Collect the visible points and path bounds of the selection.
         for id in selection {
             guard let object = objectByID(id), object.visible else {
                 continue
@@ -654,6 +715,9 @@ extension SketchModel {
         frame(points: pts, size: size)
     }
 
+    /// Centres the view on a set of world points and picks a zoom that leaves a margin.
+    /// Pads a degenerate box to 2 world units, fits it with a 1.35 margin inside
+    /// the canvas, and clamps the scale to 18–180 points per world unit.
     private func frame(points: [Vec2], size: CGSize) {
         guard !points.isEmpty else {
             return
@@ -674,6 +738,9 @@ extension SketchModel {
 
     // MARK: hit testing
 
+    /// The topmost visible object within `tolerance` of a world point, or nil. Tests
+    /// points, then paths, fills and plots (9 screen points), then parameter cards
+    /// and text boxes in draw order. The tolerance is never below 0.03 world units.
     func hitTest(_ p: Vec2, tolerance: Double) -> UUID? {
         let tol = max(tolerance, 0.03)
         var e = evaluator()
@@ -768,6 +835,8 @@ extension SketchModel {
         return nil
     }
 
+    /// The world rectangle a 12-point medium label occupies at `anchor`: the
+    /// measured string plus its 14 × 8 point padding, divided by `settings.scale`.
     func textBounds(text: String, anchor: Vec2) -> WorldRect {
         let font = NSFont.systemFont(ofSize: 12, weight: .medium)
         let size = (text as NSString).size(withAttributes: [.font: font])

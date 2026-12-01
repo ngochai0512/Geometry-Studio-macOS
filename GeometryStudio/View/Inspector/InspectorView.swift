@@ -12,6 +12,8 @@ struct InspectorView: View {
     @State var browserFilter: ObjectBrowserFilter = .all
     @State private var collapsedGroups: Set<String> = []
 
+    /// Creates the inspector for one sketch model, bound so its controls write
+    /// to the same object the canvas reads.
     init(model: SketchModel) {
         _model = Bindable(wrappedValue: model)
     }
@@ -47,6 +49,8 @@ struct InspectorView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Binds whether a Layers group is expanded, recording the choice as a
+    /// collapsed title so a group starts open.
     func expandedGroup(_ title: String) -> Binding<Bool> {
         Binding(
             get: { !collapsedGroups.contains(title) },

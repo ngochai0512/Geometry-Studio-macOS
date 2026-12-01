@@ -20,10 +20,15 @@ struct MetalCanvas: NSViewRepresentable {
         return MetalSceneRenderer(device: device, pixelFormat: .bgra8Unorm) != nil
     }()
 
+    /// Creates the coordinator that holds the renderer across view updates.
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
 
+    /// Builds the transparent, on-demand `MTKView` the layer draws into: paused,
+    /// BGRA, cleared to nothing so the SwiftUI layers above show through. A
+    /// renderer is attached once the device and pipeline build, and reports its
+    /// first non-empty frame through `onFirstFrame`.
     func makeNSView(context: Context) -> MTKView {
         let view = MTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
         view.isPaused = true
@@ -44,6 +49,8 @@ struct MetalCanvas: NSViewRepresentable {
         return view
     }
 
+    /// Rebuilds the vertex list for the current model and requests a redraw,
+    /// doing nothing until `makeNSView` has attached a renderer.
     func updateNSView(_ view: MTKView, context: Context) {
         guard let renderer = context.coordinator.renderer else {
             return
@@ -75,6 +82,9 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
     var onFirstFrame: (() -> Void)?
     private var reportedFirstFrame = false
 
+    /// Creates the renderer if Metal supplies a queue, the runtime shader library
+    /// and a source-over blended pipeline, returning `nil` otherwise. The shader is
+    /// compiled from source and passes six floats through to a clip-space vertex.
     init?(device: MTLDevice, pixelFormat: MTLPixelFormat) {
         guard let queue = device.makeCommandQueue() else {
             return nil
@@ -124,6 +134,8 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
         super.init()
     }
 
+    /// Rebuilds the vertex buffer from the model at the given drawable size,
+    /// clearing it instead when a side is one point or less.
     func update(model: SketchModel, size: CGSize) {
         guard size.width > 1, size.height > 1 else {
             vertices.removeAll()
@@ -133,8 +145,13 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
         vertices = builder.build()
     }
 
+    /// Ignores drawable resizes: `updateNSView` rebuilds the vertices from the view
+    /// bounds on every model change, so no size is kept here.
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
+    /// Encodes one frame: copies the vertex list into a shared-storage buffer and
+    /// draws it as triangles, returning early without a drawable or encoder. The
+    /// first non-empty frame calls `onFirstFrame` once, on the main queue.
     func draw(in view: MTKView) {
         guard let descriptor = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable,
@@ -143,6 +160,7 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
             return
         }
         encoder.setRenderPipelineState(pipeline)
+        // Upload the vertices once per frame and draw them as triangles.
         if !vertices.isEmpty {
             let length = vertices.count * MemoryLayout<MetalVertex>.stride
             var buffer: MTLBuffer?
@@ -162,6 +180,7 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
         encoder.endEncoding()
         commandBuffer.present(drawable)
         commandBuffer.commit()
+        // Report the first drawn frame to the owner.
         if !reportedFirstFrame, !vertices.isEmpty {
             reportedFirstFrame = true
             let ready = onFirstFrame
@@ -178,16 +197,23 @@ private struct MetalSceneBuilder {
     let rect: WorldRect
     private var vertices: [MetalVertex] = []
 
+    /// Creates a builder for one model at one drawable size. The visible world
+    /// rectangle is captured up front, so every path in the frame is clipped
+    /// against the same bounds.
     init(model: SketchModel, size: CGSize) {
         self.model = model
         self.size = size
         self.rect = model.visibleRect(size: size)
     }
 
+    /// Builds the triangle list for one frame in `order`: traces at 50% alpha, then
+    /// fills from the evaluated shape or its path, then strokes with a wide
+    /// translucent glow behind a selected path.
     mutating func build() -> [MetalVertex] {
         var evaluator = model.evaluator()
         let ordered = model.objects.sorted { $0.order < $1.order }
 
+        // Traces first, underneath everything else.
         for (id, points) in model.tracePaths where points.count > 1 {
             guard let object = model.objectByID(id), object.visible else {
                 continue
@@ -196,6 +222,7 @@ private struct MetalSceneBuilder {
                            width: 1.1, alpha: 0.5)
         }
 
+        // Fills under the outlines they belong to.
         for object in ordered where object.visible {
             let result = evaluator.evaluate(object.id)
             if let fill = result.fill {
@@ -205,6 +232,7 @@ private struct MetalSceneBuilder {
             }
         }
 
+        // Outlines last, dimmed and widened on a selected object.
         for object in ordered where object.visible {
             guard let path = evaluator.evaluate(object.id).path else {
                 continue
@@ -224,6 +252,8 @@ private struct MetalSceneBuilder {
         return vertices
     }
 
+    /// Returns the dash pattern for a stroke style: `[7, 4]` dashed,
+    /// `[1.2, 3.5]` dotted and empty for solid, matching the SwiftUI strokes.
     private func dashPattern(_ style: ObjectStyle) -> [CGFloat] {
         switch style.dash {
         case .solid:
@@ -235,10 +265,15 @@ private struct MetalSceneBuilder {
         }
     }
 
+    /// Maps a world point to the canvas with the model's zoom and pan.
     private func screen(_ p: Vec2) -> CGPoint {
         model.screenPoint(p, size: size)
     }
 
+    /// Appends one evaluated path as triangles. Rays and lines clip to the visible
+    /// rect, circles flatten to 96 chords and arcs to at least 8, and function plots
+    /// hand off to `appendFunction`. Ticks are added only on the opaque pass, so a
+    /// selection glow carries none.
     private mutating func appendPath(_ path: EvalPath, color: RGBA, width: Double,
                                      dash: [CGFloat], alpha: Double, ticks: Int) {
         switch path {
@@ -301,6 +336,9 @@ private struct MetalSceneBuilder {
         }
     }
 
+    /// Plots `y = f(x)` across the visible rectangle in 400 even steps, flushing
+    /// the run at a non-finite or huge sample (beyond ±1e7) so asymptotes break the
+    /// line. Runs of one point are dropped.
     private mutating func appendFunction(_ expression: String, color: RGBA, width: Double,
                                          alpha: Double, dash: [CGFloat]) {
         guard var parser = Expression(expression) else {
@@ -325,6 +363,9 @@ private struct MetalSceneBuilder {
         }
     }
 
+    /// Appends a polygon or circle fill at the style's fill opacity, circles at 70%
+    /// of it to match the SwiftUI fill. A circle is skipped unless its scaled radius
+    /// is finite, positive and below 200,000 points; other kinds have no fill.
     private mutating func appendFill(_ path: EvalPath, style: ObjectStyle) {
         switch path {
         case .polygon(let points):
@@ -343,6 +384,9 @@ private struct MetalSceneBuilder {
         }
     }
 
+    /// Appends a polyline as quads, optionally closing it back to its first point.
+    /// Without a dash pattern every segment is one quad; with one the line is walked
+    /// dash by dash, and the pattern carries across segment joints.
     private mutating func appendPolyline(_ points: [CGPoint], color: RGBA, width: Double,
                                          alpha: Double = 1, dash: [CGFloat] = [],
                                          closed: Bool = false) {
@@ -350,9 +394,11 @@ private struct MetalSceneBuilder {
             return
         }
         var points = points
+        // Close the outline by repeating its first point.
         if closed, let first = points.first {
             points.append(first)
         }
+        // A solid stroke is one quad per segment.
         if dash.isEmpty {
             for index in 0..<(points.count - 1) {
                 appendLine(points[index], points[index + 1], color: color,
@@ -360,6 +406,7 @@ private struct MetalSceneBuilder {
             }
             return
         }
+        // A dashed stroke walks the pattern along each segment.
         var patternIndex = 0
         var remaining = dash[0]
         var drawing = true
@@ -390,6 +437,8 @@ private struct MetalSceneBuilder {
         }
     }
 
+    /// Appends a segment as two triangles forming a quad of `width`, each corner
+    /// half the width either side along the normal. Very short segments are dropped.
     private mutating func appendLine(_ a: CGPoint, _ b: CGPoint, color: RGBA,
                                      width: Double, alpha: Double) {
         let dx = b.x - a.x
@@ -408,6 +457,8 @@ private struct MetalSceneBuilder {
         appendTriangle(p2, p4, p3, color: color, alpha: alpha)
     }
 
+    /// Appends up to three perpendicular ticks spaced along a segment, each arm
+    /// 3–5 points long as the segment grows, at a fixed 1.2-point width.
     private mutating func appendTicks(_ a: CGPoint, _ b: CGPoint, count: Int, color: RGBA) {
         let dx = b.x - a.x
         let dy = b.y - a.y
@@ -427,6 +478,8 @@ private struct MetalSceneBuilder {
         }
     }
 
+    /// Appends a filled disc as 64 triangles fanned around its centre, one vertex of
+    /// every triangle, so the fan needs no index buffer.
     private mutating func appendCircleFill(center: CGPoint, radius: CGFloat,
                                            color: RGBA, alpha: Double) {
         let steps = 64
@@ -441,6 +494,7 @@ private struct MetalSceneBuilder {
         }
     }
 
+    /// Appends a triangulated polygon fill; fewer than three points draw nothing.
     private mutating func appendPolygon(_ points: [CGPoint], color: RGBA, alpha: Double) {
         guard points.count >= 3 else {
             return
@@ -450,12 +504,17 @@ private struct MetalSceneBuilder {
         }
     }
 
+    /// Splits a polygon into triangles with ear clipping. A counter-clockwise
+    /// outline is reversed first, then each round clips the first clockwise convex
+    /// ear holding no other vertex; a fan from the first point is the fallback.
     private func triangulate(_ input: [CGPoint]) -> [(CGPoint, CGPoint, CGPoint)] {
         var points = input
+        // Work clockwise so convex ears keep a positive cross product.
         let area = signedArea(points)
         if area < 0 {
             points.reverse()
         }
+        // Clip ears until only the final triangle is left.
         var indices = Array(points.indices)
         var triangles: [(CGPoint, CGPoint, CGPoint)] = []
         var guardCount = 0
@@ -488,6 +547,7 @@ private struct MetalSceneBuilder {
                 break
             }
         }
+        // Finish the last triangle, or fall back to a fan.
         if indices.count == 3 {
             triangles.append((points[indices[0]], points[indices[1]], points[indices[2]]))
         } else if triangles.isEmpty {
@@ -498,6 +558,8 @@ private struct MetalSceneBuilder {
         return triangles
     }
 
+    /// Returns the shoelace area of a closed polygon. Screen y grows downward, so a
+    /// positive area is a clockwise outline.
     private func signedArea(_ points: [CGPoint]) -> CGFloat {
         var sum: CGFloat = 0
         for index in points.indices {
@@ -507,10 +569,14 @@ private struct MetalSceneBuilder {
         return sum / 2
     }
 
+    /// Returns the 2D cross product of `ab` and `ac`. Screen y grows downward, so a
+    /// positive value is a clockwise turn, which ear clipping reads as convex.
     private func cross(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> CGFloat {
         (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
     }
 
+    /// Reports whether a point lies inside or on the edge of a triangle: it counts
+    /// as inside when the signs against all three directed edges agree.
     private func pointInTriangle(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> Bool {
         let d1 = cross(a, b, p)
         let d2 = cross(b, c, p)
@@ -520,6 +586,8 @@ private struct MetalSceneBuilder {
         return !(hasNegative && hasPositive)
     }
 
+    /// Appends three screen points as one triangle in one colour, each vertex
+    /// repeating the colour to match the six-float layout.
     private mutating func appendTriangle(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint,
                                          color: RGBA, alpha: Double) {
         appendVertex(a, color: color, alpha: alpha)
@@ -527,6 +595,9 @@ private struct MetalSceneBuilder {
         appendVertex(c, color: color, alpha: alpha)
     }
 
+    /// Appends one vertex in clip space, with the colour scaled by `alpha`. Screen
+    /// points map to -1…1 across the drawable, with y flipped because clip space
+    /// grows upward.
     private mutating func appendVertex(_ p: CGPoint, color: RGBA, alpha: Double) {
         let x = Float(p.x / size.width * 2 - 1)
         let y = Float(1 - p.y / size.height * 2)

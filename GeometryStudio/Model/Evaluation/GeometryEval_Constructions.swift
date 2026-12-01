@@ -4,10 +4,14 @@ import Foundation
 
 extension GeometryEval {
 
+    /// Resolves one construction into the line it draws. The perpendicular bisector
+    /// stands on the segment's midpoint, a tangent is chosen by `index`, and the
+    /// radical axis comes from the two centres. A missing parent leaves it empty.
     mutating func constructionResult(_ kind: ConstructionKind) -> EvalResult {
         var result = EvalResult()
         switch kind {
         case .perpendicularBisector(let a, let b):
+            // Stand a perpendicular on the midpoint of the segment.
             guard let pa = point(a), let pb = point(b) else {
                 return result
             }
@@ -19,6 +23,7 @@ extension GeometryEval {
             result.path = .line(middle, middle + direction)
 
         case .tangentPointToCircle(let pointID, let circleID, let index):
+            // Choose the tangent from the outside point by its stored number.
             guard let p = point(pointID),
                   case .circle(let center, let radius)? = path(circleID) else {
                 return result
@@ -29,6 +34,7 @@ extension GeometryEval {
             }
 
         case .tangentCircleToCircle(let a, let b, let index):
+            // Choose one of the four common tangents by its stored number.
             guard case .circle(let c1, let r1)? = path(a),
                   case .circle(let c2, let r2)? = path(b) else {
                 return result
@@ -39,6 +45,7 @@ extension GeometryEval {
             }
 
         case .radicalAxis(let a, let b):
+            // Place the axis where the two circle powers are equal.
             guard case .circle(let c1, let r1)? = path(a),
                   case .circle(let c2, let r2)? = path(b) else {
                 return result
@@ -56,6 +63,9 @@ extension GeometryEval {
         return result
     }
 
+    /// Builds the two tangent lines from a point outside a circle. The contact chord
+    /// is the polar of the point, so its foot on the centre line gives both contact
+    /// points. A point on or inside the circle yields no lines.
     func tangentLines(from p: Vec2, center: Vec2, radius: Double) -> [EvalPath] {
         let v = p - center
         let d2 = v.dot(v)
@@ -67,7 +77,9 @@ extension GeometryEval {
         return [.line(p, base + offset), .line(p, base - offset)]
     }
 
-    /// The four common tangents of two circles, external first.
+    /// Builds the common tangents of two circles, external first, then internal.
+    /// A family is skipped when its offset ratio falls outside the unit circle,
+    /// which happens once one circle contains the other.
     func commonTangents(c1: Vec2, r1: Double, c2: Vec2, r2: Double) -> [EvalPath] {
         let delta = c2 - c1
         let d = delta.length
@@ -77,6 +89,7 @@ extension GeometryEval {
         let direction = delta.normalized()
         let normal = direction.perpendicular()
         var lines: [EvalPath] = []
+        // Walk the two tangent families, and both sides of each.
         for offset in [r2 - r1, -(r1 + r2)] {
             let ratio = offset / d
             guard abs(ratio) <= 1 + Metrics.epsilon else {
@@ -94,6 +107,9 @@ extension GeometryEval {
         return lines
     }
 
+    /// Resolves a vector into the segment it draws and its arrowhead direction. A
+    /// sum starts at the first operand's tail and adds the offsets, or subtracts
+    /// them; a missing operand leaves the result empty.
     mutating func vectorResult(_ kind: VectorKind) -> EvalResult {
         var result = EvalResult()
         switch kind {

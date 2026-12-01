@@ -5,6 +5,8 @@ import AppKit
 
 extension InspectorView {
 
+    /// Binds a free point's x in display units; reads divide by `displayUnit`
+    /// and writes move the point through `moveFreePoint` under `point-x-<id>`.
     func pointXBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -26,6 +28,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds a free point's y in display units; reads divide by `displayUnit`
+    /// and writes move the point through `moveFreePoint` under `point-y-<id>`.
     func pointYBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -47,6 +51,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds the radius of a circle by radius, showing display units and storing
+    /// world distance; non-finite or non-positive input is ignored.
     func circleRadiusBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -69,6 +75,8 @@ extension InspectorView {
         )
     }
 
+    /// Reports whether a segment's length can be typed in: it needs at least
+    /// one free endpoint to resize from.
     func segmentLengthEditable(_ id: UUID) -> Bool {
         guard let (a, b) = segmentEndpoints(id) else {
             return false
@@ -76,6 +84,8 @@ extension InspectorView {
         return freeEndpoint(a: a, b: b) != nil
     }
 
+    /// Binds a segment's length in display units, moving the free endpoint
+    /// along the segment's current direction so the other end stays put.
     func segmentLengthBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -94,7 +104,9 @@ extension InspectorView {
                       let free = freeEndpoint(a: a, b: b) else {
                     return
                 }
+                // Measure the direction the segment runs in now.
                 let direction = (pb - pa).normalized()
+                // Keep the free end on that line at the typed distance.
                 let target = free == b
                     ? pa + direction * (value * displayUnit)
                     : pb - direction * (value * displayUnit)
@@ -103,6 +115,8 @@ extension InspectorView {
         )
     }
 
+    /// Reports whether an angle's opening can be typed in: the third arm must
+    /// be a free point, or the marker could not swing.
     func angleEditable(_ id: UUID) -> Bool {
         guard let object = model.objectByID(id),
               case .angle(_, _, let c) = object.kind,
@@ -115,6 +129,8 @@ extension InspectorView {
         return false
     }
 
+    /// Binds an angle's opening in degrees, or radians when that unit is set.
+    /// Writes clamp it to just inside 0…π and swing the third arm about the vertex.
     func angleBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -130,14 +146,17 @@ extension InspectorView {
                       let third = model.objectByID(c), case .freePoint = third.kind else {
                     return
                 }
+                // Convert to radians and keep the opening inside 0…π.
                 let radians = model.settings.angleUnit == .radians ? value : value * .pi / 180
                 let clamped = min(max(radians, 1e-4), .pi - 1e-4)
                 var e = model.evaluator()
                 guard let pa = e.point(a), let pv = e.point(vertex), let pc = e.point(c) else {
                     return
                 }
+                // Read the bearing of both arms around the vertex.
                 let start = atan2(pa.y - pv.y, pa.x - pv.x)
                 let current = atan2(pc.y - pv.y, pc.x - pv.x)
+                // Unwrap the opening into -π…π so the sign is meaningful.
                 var delta = current - start
                 while delta > .pi {
                     delta -= .pi * 2
@@ -145,6 +164,7 @@ extension InspectorView {
                 while delta < -.pi {
                     delta += .pi * 2
                 }
+                // Rest the third arm at the requested opening, same side.
                 let sign: Double = delta < 0 ? -1 : 1
                 let angle = current + sign * (clamped - abs(delta))
                 let target = pv + Vec2(cos(angle), sin(angle)) * pv.distance(to: pc)
@@ -153,6 +173,7 @@ extension InspectorView {
         )
     }
 
+    /// Returns the two endpoint ids of a segment, or nil for any other kind.
     func segmentEndpoints(_ id: UUID) -> (UUID, UUID)? {
         guard let object = model.objectByID(id),
               case .segment(let a, let b) = object.kind else {
@@ -161,6 +182,8 @@ extension InspectorView {
         return (a, b)
     }
 
+    /// Returns whichever of the two endpoints is a free point, the first
+    /// winning, or nil when the segment cannot be resized.
     func freeEndpoint(a: UUID, b: UUID) -> UUID? {
         if let object = model.objectByID(a), case .freePoint = object.kind {
             return a
@@ -171,6 +194,8 @@ extension InspectorView {
         return nil
     }
 
+    /// Returns an angle's unsigned opening in radians, measuring both arms from
+    /// the vertex with `atan2` and wrapping the difference into ±π.
     func angleRadians(_ id: UUID) -> Double? {
         guard let object = model.objectByID(id),
               case .angle(let a, let vertex, let c) = object.kind else {

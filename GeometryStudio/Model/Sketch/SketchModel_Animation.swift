@@ -11,6 +11,8 @@ enum AnimationMetrics {
     static let maximumSpeed = 4.0
     static let speedChoices: [Double] = [0.25, 0.5, 1, 2, 4]
 
+    /// Formats a playback speed for display, dropping the decimal on whole values
+    /// ("1×", "0.5×").
     static func speedTitle(_ speed: Double) -> String {
         speed == speed.rounded() ? "\(Int(speed))×" : "\(speed)×"
     }
@@ -42,6 +44,8 @@ extension SketchModel {
         return nil
     }
 
+    /// Starts or pauses the animation, and says why through the status message when the
+    /// selection has no unlocked point on a path to move.
     func toggleAnimation() {
         if animationPointID != nil {
             stopAnimationClock()
@@ -63,7 +67,8 @@ extension SketchModel {
     }
 
     /// Moves the animated point one step at the current speed and direction.
-    /// Returns false when the point can no longer move, so the clock can stop.
+    /// Circles advance by `AnimationMetrics.circleStep` and wrap at 2π; other paths advance
+    /// by `pathStep` and bounce between 0 and 1. Returns false when the point cannot move.
     @discardableResult
     func advance(pointID id: UUID) -> Bool {
         var e = evaluator()
@@ -99,8 +104,8 @@ extension SketchModel {
         return true
     }
 
-    /// One tick of the playback clock. Points on straight objects move back and
-    /// forth; points on circles keep going round.
+    /// Runs one tick of the playback clock, ending the animation when the point can no
+    /// longer move.
     func advanceAnimation() {
         guard let id = animationPointID else {
             return
@@ -111,7 +116,8 @@ extension SketchModel {
         }
     }
 
-    /// Advances one step without starting the clock.
+    /// Advances one step without starting the clock, and says why through the status
+    /// message when the selection has no unlocked point on a path.
     func stepAnimation() {
         if animationPointID != nil {
             advanceAnimation()
@@ -129,12 +135,15 @@ extension SketchModel {
         statusMessage = "Stepped \(objectByID(id)?.label ?? "point")"
     }
 
-    /// Flips the playback direction. Path animation also flips at each end.
+    /// Flips the playback direction; points on a path also turn round at each end of it.
     func reverseAnimation() {
         animationDirection = animationDirection >= 0 ? -1 : 1
         statusMessage = animationDirection > 0 ? "Animation forward" : "Animation reverse"
     }
 
+    /// Starts or stops tracing the selection.
+    /// Untraces the whole selection when every part is already traced, otherwise adds it all,
+    /// so the command toggles as a group.
     func toggleTrace() {
         guard !selection.isEmpty else {
             statusMessage = "Select an object to trace"
@@ -153,11 +162,14 @@ extension SketchModel {
         }
     }
 
+    /// Erases every recorded trace path.
     func eraseTraces() {
         tracePaths.removeAll()
         statusMessage = "Traces erased"
     }
 
+    /// Appends each traced object's current position to its trace path.
+    /// Drops samples within 0.004 world units of the last one and caps a path at 800 points.
     func recordTraceSamples() {
         guard !tracedIDs.isEmpty else {
             return
@@ -178,9 +190,11 @@ extension SketchModel {
         }
     }
 
-    /// A locus is the set of positions of a driven object as its driver
-    /// varies over the driver's path (the Locus definition).
+    /// Builds a locus from the selection: the first selected point on a path drives the
+    /// next selected point that evaluates, and a violet locus at width 1.6 is added as one
+    /// undo step and selected.
     func constructLocus() {
+        // Pick the driver: a selected point that rides a path.
         let chosen = selection.compactMap { objectByID($0) }
         guard let driver = chosen.first(where: {
             if case .pointOnPath = $0.kind {
@@ -191,6 +205,7 @@ extension SketchModel {
             statusMessage = "A locus needs a point on a path plus the point it drives"
             return
         }
+        // Walk the selection in reverse to find the point the driver moves.
         var probe = evaluator()
         var targetObject: SketchObject?
         for object in chosen.reversed() where object.id != driver.id {
@@ -203,6 +218,7 @@ extension SketchModel {
             statusMessage = "Select the driven point after its driver"
             return
         }
+        // Record the undo step, then add the locus object on top of the stack.
         checkpoint("Construct Locus")
         var object = makeObject(kind: .locus(driver: driver.id, target: target.id))
         object.order = (objects.map(\.order).max() ?? 0) + 1

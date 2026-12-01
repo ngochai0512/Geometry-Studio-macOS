@@ -4,10 +4,12 @@ import Foundation
 
 extension GeometryEval {
 
-    /// Samples a driven object while its driver sweeps its path. An open path
-    /// uses 0...1; a circle uses a full counter-clockwise turn, matching the
-    /// animation direction.
+    /// Samples the driven object while its driver sweeps its path, using 0...1 for
+    /// an open path and a full counter-clockwise turn for a circle. Drops points
+    /// closer than `Metrics.locusDedupTolerance`; nil when fewer than two remain or
+    /// the target is itself a locus.
     mutating func locusCurve(driver: UUID, target: UUID) -> [Vec2]? {
+        // Require a point on a path driving a plain target object.
         guard let driverObject = objects[driver],
               case .pointOnPath(let pathID, _) = driverObject.kind,
               let driverPath = path(pathID),
@@ -17,6 +19,7 @@ extension GeometryEval {
         if case .locus = targetObject.kind {
             return nil
         }
+        // A circle is swept all the way round; every other path over 0...1.
         let closed: Bool
         if case .circle = driverPath {
             closed = true
@@ -27,6 +30,7 @@ extension GeometryEval {
         guard let index = base.firstIndex(where: { $0.id == driver }) else {
             return nil
         }
+        // Re-evaluate the target at each driver parameter, skipping repeats.
         var points: [Vec2] = []
         for step in 0...Metrics.locusSamples {
             let unit = Double(step) / Double(Metrics.locusSamples)

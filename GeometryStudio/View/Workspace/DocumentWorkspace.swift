@@ -7,6 +7,8 @@ struct DocumentWorkspace: View {
     @State private var model: SketchModel
     @Environment(\.undoManager) private var windowUndoManager
 
+    /// Creates the workspace for one document, building the model once from
+    /// `document.sketch` and keeping it in `@State` for the window's lifetime.
     init(document: SketchFileDocument) {
         self.document = document
         _model = State(initialValue: SketchModel(document: document.sketch))

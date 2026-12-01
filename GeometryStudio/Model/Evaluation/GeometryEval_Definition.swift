@@ -3,7 +3,9 @@
 import Foundation
 
 extension GeometryEval {
-    /// A one-line construction definition for the inspector and protocol.
+    /// Builds a one-line construction description for the inspector and protocol
+    /// export, such as "Midpoint M of AB". Names come from `name(of:)`, numbers
+    /// from the canvas precision, and an unknown id reads "Unknown object".
     func definition(of id: UUID) -> String {
         guard let object = objects[id] else {
             return "Unknown object"
@@ -105,15 +107,20 @@ extension GeometryEval {
         }
     }
 
+    /// Returns the label of an object, or "?" when it has none or is unknown.
     private func reference(_ id: UUID) -> String {
         let name = name(of: id)
         return name.isEmpty ? "?" : name
     }
 
+    /// Adds the object's own label after a generic kind name, or returns the
+    /// kind name alone when the object is unlabelled.
     private func kindName(_ object: SketchObject, _ kind: String) -> String {
         object.label.isEmpty ? kind : "\(kind) \(object.label)"
     }
 
+    /// Returns the name a segment, ray or line shows: its own label, else the
+    /// joined endpoint references, else the lowercase word.
     private func segmentName(_ object: SketchObject, a: UUID, b: UUID) -> String {
         if !object.label.isEmpty {
             return object.label
@@ -122,14 +129,17 @@ extension GeometryEval {
         return endpoints.isEmpty ? "segment" : endpoints
     }
 
+    /// Joins several object references with commas, for a phrase such as "of A, B, C".
     private func references(_ ids: [UUID]) -> String {
         ids.map { reference($0) }.joined(separator: ", ")
     }
 
+    /// Joins the three references of an angle with no separators, as in "ABC".
     private func angleName(_ a: UUID, _ vertex: UUID, _ c: UUID) -> String {
         "\(reference(a))\(reference(vertex))\(reference(c))"
     }
 
+    /// Formats a world point in the canvas length unit and precision, as "(x,y)".
     private func displayPoint(_ point: Vec2) -> String {
         let unit = settings.lengthUnit
         let x = formatNumber(point.x / unit.perUnit, precision: settings.precision)
@@ -137,6 +147,8 @@ extension GeometryEval {
         return "(\(x),\(y))"
     }
 
+    /// Returns the English name of a transform kind, for a phrase such as
+    /// "Rotation of AB".
     private func transformName(_ kind: TransformKind) -> String {
         switch kind {
         case .reflect:

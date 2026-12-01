@@ -12,19 +12,22 @@ enum SketchExporter {
     private static let directoryKey = "export.lastDirectory"
     private static let formatKey = "export.lastFormat"
 
+    /// Runs File ▸ Export for `format`, asking for a destination and writing it.
     static func export(_ format: SketchExportFormat, model: SketchModel) {
         run(format, model: model)
     }
 
-    /// Repeats the last format so a second export needs one panel, not a menu
-    /// choice as well.
+    /// Repeats the last format, so a second export needs one panel, not a menu choice.
     static func exportAgain(model: SketchModel) {
         let raw = UserDefaults.standard.string(forKey: formatKey)
         let format = raw.flatMap(SketchExportFormat.init(rawValue:)) ?? .pdf
         run(format, model: model)
     }
 
+    /// Shows the save panel for `format`, writes the file, then posts `.exportFinished`
+    /// with the URL or a failure message and remembers the directory and format.
     private static func run(_ format: SketchExportFormat, model: SketchModel) {
+        // Configure the panel: allowed type, suggested name, last directory.
         let panel = NSSavePanel()
         panel.allowedContentTypes = [format.contentType]
         panel.canCreateDirectories = true
@@ -38,12 +41,14 @@ enum SketchExporter {
             return
         }
 
+        // Render the document; report a nil render as a toast.
         guard let data = data(for: format, model: model) else {
             let message = "Could not prepare the \(format.title) export"
             model.statusMessage = message
             post(model: model, message: message)
             return
         }
+        // Write atomically, then remember the destination and announce it.
         do {
             try data.write(to: url, options: .atomic)
             model.statusMessage = "Exported \(url.lastPathComponent)"
@@ -60,11 +65,15 @@ enum SketchExporter {
         }
     }
 
+    /// Posts `.exportFinished` with a failure message instead of a file URL.
     private static func post(model: SketchModel, message: String) {
         NotificationCenter.default.post(name: .exportFinished, object: model,
                                         userInfo: ["message": message])
     }
 
+    /// Renders `format` at the shared export canvas size.
+    /// PDF and PNG use `SketchRenderOutput`; SVG exports a fitted snapshot so the
+    /// vector page matches the printed one.
     private static func data(for format: SketchExportFormat, model: SketchModel) -> Data? {
         let size = SketchExportMetrics.size
         switch format {
@@ -82,6 +91,8 @@ enum SketchExporter {
         }
     }
 
+    /// Derives a safe file name from the document title.
+    /// Replaces `/` and `:` with `-`, and falls back to "Sketch" when the title is empty.
     static func suggestedName(for model: SketchModel) -> String {
         let title = model.document.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleaned = title
@@ -130,6 +141,10 @@ struct SketchPNGShare: Transferable {
     }
 }
 
+/// Renders an export on the main actor and writes it to a fresh temporary
+/// folder for the share sheet. Throws `renderFailed` when the renderer returns
+/// nil and `writeFailed` on a file-system error; each call gets its own folder,
+/// so repeated shares cannot collide.
 private func writeTemporaryExport(
     named name: String,
     pathExtension: String,

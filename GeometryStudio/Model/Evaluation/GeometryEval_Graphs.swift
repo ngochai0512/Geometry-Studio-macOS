@@ -4,16 +4,22 @@ import Foundation
 
 extension GeometryEval {
 
+    /// Builds the picture one graph feature draws: the derivative samples 200 cells
+    /// across x ∈ [-10, 10] by central difference, the integral fills down to y = 0,
+    /// the tangent uses the same slope at one x, and the table writes up to 200 rows
+    /// with "—" where the function is undefined.
     mutating func graphResult(_ feature: GraphFeature, object: SketchObject) -> EvalResult {
         var result = EvalResult()
         switch feature {
         case .derivative(let source):
+            // Trace the slope across the default window.
             let points = sampleFunction(source, from: -10, to: 10, samples: 200, derivative: true)
             if points.count > 1 {
                 result.path = .polyline(points)
             }
 
         case .integral(let source, let from, let to):
+            // Close the curve down to the x-axis into a filled polygon.
             let points = sampleFunction(source, from: min(from, to), to: max(from, to),
                                         samples: 160, derivative: false)
             if points.count > 1 {
@@ -25,6 +31,7 @@ extension GeometryEval {
             }
 
         case .tangent(let source, let x):
+            // Measure the slope at x and lay a line through the point.
             guard let y = expressionValue(source, x: x) else {
                 return result
             }
@@ -37,6 +44,7 @@ extension GeometryEval {
             result.text = "tangent at \(formatNumber(x, precision: settings.precision))"
 
         case .table(let source, let from, let to, let step):
+            // Walk the range in equal steps, writing one row each, capped at 200.
             guard abs(step) > Metrics.epsilon else {
                 return result
             }
@@ -58,6 +66,8 @@ extension GeometryEval {
         return result
     }
 
+    /// Evaluates a source expression at one x in the sketch's angle unit, or nil when
+    /// it does not parse or the value is undefined.
     func expressionValue(_ source: String, x: Double) -> Double? {
         guard var expression = Expression(source) else {
             return nil
@@ -66,6 +76,9 @@ extension GeometryEval {
         return expression.evaluate(x: x)
     }
 
+    /// Samples a plot into polyline points, one more point than `samples` cells
+    /// (at least 2). With `derivative` set each point uses a central difference of
+    /// step 1e-4; undefined points are skipped.
     func sampleFunction(_ source: String, from: Double, to: Double,
                                 samples: Int, derivative: Bool) -> [Vec2] {
         guard var expression = Expression(source) else {

@@ -5,6 +5,8 @@ import AppKit
 
 extension InspectorView {
 
+    /// Binds one object's label text, opening a per-object undo checkpoint so
+    /// typing merges into a single history entry.
     func labelBinding(_ id: UUID) -> Binding<String> {
         Binding(
             get: { model.objectByID(id)?.label ?? "" },
@@ -18,6 +20,7 @@ extension InspectorView {
         )
     }
 
+    /// Binds a parameter's value, clamped to its range; a missing id reads as 0.
     func parameterValueBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -38,6 +41,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds a parameter's lower bound, kept 1e-6 below the maximum, lifting
+    /// the value to meet a raised floor.
     func parameterMinimumBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -59,6 +64,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds a parameter's upper bound, kept 1e-6 above the minimum, pulling
+    /// the value down to meet a lowered ceiling.
     func parameterMaximumBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -80,6 +87,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds a coordinate system's kind, keeping origin, step and unit; a
+    /// missing id reads as `.cartesian`.
     func coordinateKindBinding(_ id: UUID) -> Binding<CoordinateKind> {
         Binding(
             get: {
@@ -101,6 +110,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds a coordinate system's unit, keeping kind, origin and step; a
+    /// missing object reads as inches.
     func coordinateUnitBinding(_ id: UUID) -> Binding<LengthUnit> {
         Binding(
             get: {
@@ -122,6 +133,9 @@ extension InspectorView {
         )
     }
 
+    /// Binds a coordinate system's step in its chosen unit, converting to and
+    /// from world distance by `perUnit`; non-finite or non-positive input is
+    /// ignored.
     func coordinateStepBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -144,6 +158,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds the x where a tangent touches its curve; non-finite input is
+    /// ignored and the `graph-<id>` undo key merges typing.
     func graphTangentXBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -165,6 +181,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds the lower bound of an integral range or value table; other graph
+    /// kinds ignore the write, and the `graph-<id>` key merges edits.
     func graphFromBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -198,6 +216,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds the upper bound of an integral range or value table; other graph
+    /// kinds ignore the write, and the `graph-<id>` key merges edits.
     func graphToBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -231,6 +251,8 @@ extension InspectorView {
         )
     }
 
+    /// Binds a value table's row step, refusing values within 1e-6 of zero so
+    /// the table always advances; a missing table reads as 1.
     func graphStepBinding(_ id: UUID) -> Binding<Double> {
         Binding(
             get: {
@@ -252,6 +274,7 @@ extension InspectorView {
         )
     }
 
+    /// Binds a caption object's text; other kinds ignore the write.
     func captionBinding(_ id: UUID) -> Binding<String> {
         Binding(
             get: {

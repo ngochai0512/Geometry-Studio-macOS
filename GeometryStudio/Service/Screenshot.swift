@@ -5,11 +5,16 @@ import AppKit
 import SwiftUI
 
 enum ScreenshotRunner {
+    /// Renders the sample sketch headlessly and writes it to `outputPath`.
+    /// Runs a borderless, non-activating 1280×820 window for 120 frames at 60 Hz,
+    /// captures it, quits, and reports a failed write on stderr.
     @MainActor
     static func run(outputPath: String) {
+        // Run as an accessory so the check never steals focus.
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
 
+        // Build the sample content at the fixed check size, in light mode.
         let width: CGFloat = 1280
         let height: CGFloat = 820
         let model = SketchModel.sample()
@@ -17,6 +22,7 @@ enum ScreenshotRunner {
             .frame(width: width, height: height)
             .environment(\.colorScheme, .light)
 
+        // Host the view in a borderless window that takes no input.
         let hosting = NSHostingView(rootView: content)
         hosting.frame = NSRect(x: 0, y: 0, width: width, height: height)
         hosting.wantsLayer = true
@@ -32,6 +38,7 @@ enum ScreenshotRunner {
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.orderFrontRegardless()
 
+        // Let the view settle for 120 frames, then capture and quit.
         var frames = 0
         var finished = false
         let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { timer in
@@ -57,13 +64,18 @@ enum ScreenshotRunner {
         app.run()
     }
 
+    /// Captures the hosted view as PNG and writes it to `path`.
+    /// Prefers the window's cached display and falls back to `ImageRenderer` at 1×
+    /// when a borderless window declines to draw. Returns whether the write worked.
     @MainActor
     private static func capture(window: NSWindow, hosting: NSView,
                                 fallbackContent: some View, width: CGFloat, height: CGFloat,
                                 path: String) -> Bool {
+        // Force layout before either capture path reads the view.
         hosting.layoutSubtreeIfNeeded()
         hosting.displayIfNeeded()
 
+        // Take the drawn window when it produced real pixels.
         if let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) {
             rep.size = hosting.bounds.size
             hosting.cacheDisplay(in: hosting.bounds, to: rep)
@@ -86,6 +98,8 @@ enum ScreenshotRunner {
         return false
     }
 
+    /// Writes PNG data to `path`, creating any missing parent directory first.
+    /// Uses an atomic write; a failure is logged on stderr and returns false.
     private static func write(_ data: Data, to path: String) -> Bool {
         let url = URL(filePath: path)
         do {
@@ -99,6 +113,10 @@ enum ScreenshotRunner {
         }
     }
 
+    /// Reports whether a captured image is effectively blank.
+    /// Samples a 40×30 grid, skipping the outer 2-pixel border, and calls it blank
+    /// when under 0.4% of samples are opaque and darker than 244 on any channel;
+    /// images 10 pixels or smaller on either side are blank too.
     private static func isBlank(_ rep: NSBitmapImageRep) -> Bool {
         guard let data = rep.bitmapData else {
             return false
@@ -108,6 +126,7 @@ enum ScreenshotRunner {
         guard width > 10, height > 10 else {
             return true
         }
+        // Walk an evenly spaced sample grid, skipping the outer 2-pixel border.
         let samplesX = 40
         let samplesY = 30
         var nonWhite = 0
@@ -128,6 +147,7 @@ enum ScreenshotRunner {
                 }
             }
         }
+        // A page is blank unless a little of that sample grid is actually ink.
         return total == 0 || Double(nonWhite) / Double(total) < 0.004
     }
 }

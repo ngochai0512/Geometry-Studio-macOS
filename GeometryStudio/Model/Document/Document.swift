@@ -83,8 +83,13 @@ struct CanvasSettings: Codable, Hashable {
     var scale: Double = SketchMetrics.pixelsPerCentimetre
     var center: Vec2 = Vec2(0, 0)
 
+    /// Creates the settings a new sketch starts from: orthogonal grid, centimetres,
+    /// hundredths of a unit and degrees.
     init() {}
 
+    /// Builds settings from a saved sketch, reading every key with its default so an
+    /// older or partial file still decodes. Scale is clamped to 12–420 points per unit,
+    /// a non-finite centre falls back to the origin, and an unknown angle snap turns off.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         grid = try c.decodeIfPresent(Bool.self, forKey: .grid) ?? true
@@ -137,14 +142,21 @@ struct SketchDocument: Codable, Equatable {
     var marks: TransformMarks = TransformMarks()
     var title: String = "Untitled Sketch"
 
+    /// Creates an empty sketch at `currentVersion`: default settings, no marks and the
+    /// title "Untitled Sketch".
     init() {}
 
+    /// Builds a sketch from saved JSON, reading each section with its default and then
+    /// running the migration ladder. A revision newer than `currentVersion` throws rather
+    /// than losing keys this build cannot preserve.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        // Refuse a file written by a newer build.
         let storedVersion = try c.decodeIfPresent(Int.self, forKey: .version) ?? 0
         guard storedVersion <= SketchDocument.currentVersion else {
             throw DocumentError.unsupportedVersion(storedVersion)
         }
+        // Read every section, then bring the revision up to date.
         version = storedVersion
         objects = try c.decodeIfPresent([SketchObject].self, forKey: .objects) ?? []
         settings = try c.decodeIfPresent(CanvasSettings.self, forKey: .settings) ?? CanvasSettings()
@@ -153,8 +165,9 @@ struct SketchDocument: Codable, Equatable {
         try migrateToCurrent()
     }
 
-    /// One step per revision so a skipped revision still lands on the current
-    /// schema. Revision 0 differs from revision 1 only by the version key.
+    /// Walks the revision ladder one step at a time until `version` reaches
+    /// `currentVersion`. Revision 0 differs from 1 only by the version key; an unknown
+    /// revision jumps straight to the current one.
     private mutating func migrateToCurrent() throws {
         while version < SketchDocument.currentVersion {
             switch version {
@@ -174,15 +187,18 @@ struct SalvageResult {
 }
 
 extension SketchDocument {
-    /// Recovers whatever still decodes from a damaged sketch. Objects are
-    /// decoded one at a time, so one unreadable object does not cost the rest.
+    /// Recovers whatever still decodes from a damaged sketch, or returns nil when nothing
+    /// survives. Each object decodes on its own, so one bad object costs only itself;
+    /// title, settings and marks are kept when they still parse.
     static func salvage(from data: Data) -> SalvageResult? {
+        // Read the raw tree so a single bad object cannot fail the whole file.
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return nil
         }
         let rawObjects = root["objects"] as? [Any] ?? []
         let decoder = JSONDecoder()
         var recovered: [SketchObject] = []
+        // Decode each object on its own and keep the ones that parse.
         for raw in rawObjects {
             guard JSONSerialization.isValidJSONObject(raw),
                   let objectData = try? JSONSerialization.data(withJSONObject: raw),
@@ -195,6 +211,7 @@ extension SketchDocument {
             return nil
         }
 
+        // Rebuild a fresh document from the parts that survived.
         var document = SketchDocument()
         document.objects = recovered
         if let title = root["title"] as? String {
@@ -222,6 +239,8 @@ extension SketchDocument {
 enum SketchTemplate {
     case triangle
 
+    /// Builds the starter sketch: the sample's objects on the given canvas settings,
+    /// titled "Triangle Sketch".
     func document(settings: CanvasSettings) -> SketchDocument {
         var document = SketchDocument()
         document.settings = settings
@@ -230,7 +249,11 @@ enum SketchTemplate {
         return document
     }
 
+    /// Builds the triangle sample: three labelled points, the filled polygon, its sides,
+    /// three midpoints with the dashed midsegment, and a caption. Objects carry ascending
+    /// `order` values so drawing and labels stay stable.
     private static func triangleObjects() -> [SketchObject] {
+        /// Builds a labelled free point at a world position, coloured with the point default.
         func point(_ label: String, _ x: Double, _ y: Double, _ order: Int) -> SketchObject {
             var object = SketchObject(kind: .freePoint)
             object.label = label
@@ -239,12 +262,14 @@ enum SketchTemplate {
             object.style.color = AppPreferences.appearance().color(for: .point)
             return object
         }
+        /// Builds a segment between two objects, coloured with the line default.
         func segment(_ a: SketchObject, _ b: SketchObject, _ order: Int) -> SketchObject {
             var object = SketchObject(kind: .segment(a: a.id, b: b.id))
             object.order = order
             object.style.color = AppPreferences.appearance().color(for: .line)
             return object
         }
+        /// Builds a labelled midpoint of two objects, coloured with the point default.
         func midpoint(_ a: SketchObject, _ b: SketchObject, _ label: String, _ order: Int) -> SketchObject {
             var object = SketchObject(kind: .midpoint(a: a.id, b: b.id))
             object.label = label
@@ -253,6 +278,7 @@ enum SketchTemplate {
             return object
         }
 
+        // Place the three vertices and the polygon they enclose.
         let a = point("A", -5, -3, 1)
         let b = point("B", 5, -3, 2)
         let c = point("C", 1, 4, 3)
@@ -263,12 +289,14 @@ enum SketchTemplate {
         let ab = segment(a, b, 5)
         let bc = segment(b, c, 6)
         let ca = segment(c, a, 7)
+        // Add the midpoints and the dashed midsegment that follows them.
         let d = midpoint(a, b, "D", 8)
         let e = midpoint(b, c, "E", 9)
         let f = midpoint(c, a, "F", 10)
         var de = segment(d, e, 11)
         de.style.dash = .dashed
         de.style.color = .secondaryInk
+        // Close the sample with a caption explaining what to drag.
         let caption = SketchObject(kind: .caption("Drag A, B or C — the midsegment follows."))
         var note = caption
         note.position = Vec2(-9, 7)
@@ -286,24 +314,28 @@ enum TemplateLibrary {
 }
 
 extension CanvasSettings {
-    /// Display tokens for the canvas. The background chooses light or dark; the
-    /// theme supplies the paper tint, and an unreadable grid colour falls back to
-    /// a neutral with the same alpha.
+    /// Builds the colour tokens the canvas draws with: ink chosen from the background
+    /// luminance, warm tints for the paper theme, and a grid colour swapped for a neutral
+    /// when it would vanish against the background.
     func palette(systemDark: Bool = false) -> CanvasPalette {
+        // Resolve the theme and the background that wins.
         let base = theme.resolved(systemDark: systemDark)
         let paper = theme == .automatic ? base.background : backgroundColor
         let dark = paper.luminance < 0.45
         let warm = base == .paper
+        // Pick ink tokens that read on that background.
         let ink = dark ? RGBA(0.92, 0.93, 0.95)
             : (warm ? RGBA(0.24, 0.20, 0.15) : RGBA.ink)
         let secondary = dark ? RGBA(0.68, 0.70, 0.76)
             : (warm ? RGBA(0.42, 0.36, 0.28) : RGBA.secondaryInk)
+        // Keep the grid visible at both ends of the luminance range.
         var effectiveGrid = gridColor
         if dark, gridColor.luminance < 0.45 {
             effectiveGrid = RGBA(0.82, 0.84, 0.88, gridColor.a)
         } else if !dark, gridColor.luminance > 0.82 {
             effectiveGrid = RGBA(0.35, 0.36, 0.40, gridColor.a)
         }
+        // Assemble the palette from the chosen tokens.
         return CanvasPalette(
             isDark: dark,
             ink: ink,
@@ -316,8 +348,8 @@ extension CanvasSettings {
         )
     }
 
-    /// The background actually drawn. Automatic ignores the stored custom
-    /// colour so the canvas follows the system appearance.
+    /// Returns the background the canvas paints: the stored colour, or the resolved theme
+    /// background when the theme is automatic.
     func displayBackground(systemDark: Bool = false) -> RGBA {
         theme == .automatic ? theme.resolved(systemDark: systemDark).background : backgroundColor
     }

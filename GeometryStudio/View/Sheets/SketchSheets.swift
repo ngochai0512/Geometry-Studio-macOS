@@ -249,6 +249,8 @@ struct CommandPalettePanel: View {
         let section: String
     }
 
+    /// Rebuilds the visible rows after the query or recents change, keeping the
+    /// highlight inside the list by clamping it to the last row or to 0.
     private func refreshRows() {
         visible = computeRows()
         if selectedIndex >= visible.count {
@@ -256,9 +258,13 @@ struct CommandPalettePanel: View {
         }
     }
 
+    /// Picks the rows for the current query: recents first when it is empty,
+    /// otherwise fuzzy-scored titles, with category matches worth 6 points less and
+    /// equal scores ordered alphabetically.
     private func computeRows() -> [PaletteRow] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
+            // Recent commands lead, each matched back to its live command.
             var result: [PaletteRow] = []
             for title in recents {
                 if let command = commands.first(where: { $0.title == title }) {
@@ -273,6 +279,7 @@ struct CommandPalettePanel: View {
             }
             return result
         }
+        // Score every title, falling back to a category match.
         var scored: [(PaletteCommand, Int)] = []
         for command in commands {
             let score = fuzzyScore(command.title, needle: trimmed)
@@ -281,6 +288,7 @@ struct CommandPalettePanel: View {
                 scored.append((command, score))
             }
         }
+        // Best score first; equal scores read alphabetically.
         return scored
             .sorted {
                 $0.1 == $1.1 ? $0.0.title < $1.0.title : $0.1 > $1.1
@@ -378,6 +386,8 @@ struct CommandPalettePanel: View {
         }
     }
 
+    /// Draws one palette row as a button showing its symbol, title, shortcut and
+    /// category, tinted with the accent colour when highlighted.
     private func paletteRow(_ row: PaletteRow, index: Int) -> some View {
         Button {
             run(row.command)
@@ -415,6 +425,9 @@ struct CommandPalettePanel: View {
         .padding(.horizontal, 6)
     }
 
+    /// Installs the local key monitor: Escape closes, ↓↑ move the highlight and
+    /// Return runs the row. Those keys are swallowed so the search field never
+    /// sees them.
     private func installKeyMonitor() {
         guard keyMonitor == nil else {
             return
@@ -439,6 +452,8 @@ struct CommandPalettePanel: View {
         }
     }
 
+    /// Moves the highlight by `delta` rows, clamped to the visible range so the
+    /// list does not wrap and an empty list is left alone.
     private func moveSelection(_ delta: Int) {
         guard !visible.isEmpty else {
             return
@@ -446,6 +461,8 @@ struct CommandPalettePanel: View {
         selectedIndex = min(max(selectedIndex + delta, 0), visible.count - 1)
     }
 
+    /// Runs the highlighted command, doing nothing when the list is empty or the
+    /// index is stale.
     private func runSelected() {
         guard visible.indices.contains(selectedIndex) else {
             return
@@ -453,7 +470,10 @@ struct CommandPalettePanel: View {
         run(visible[selectedIndex].command)
     }
 
+    /// Runs a command and moves it to the front of the recents, keeping 6 entries.
+    /// The panel closes first so a sheet it opens appears in front of a shut palette.
     private func run(_ command: PaletteCommand) {
+        // Move the command to the front of the recent list.
         recents.removeAll { $0 == command.title }
         recents.insert(command.title, at: 0)
         if recents.count > 6 {
@@ -466,8 +486,9 @@ struct CommandPalettePanel: View {
         }
     }
 
-    /// Subsequence match with word-start and consecutive-run bonuses; nil when
-    /// the needle does not appear in order.
+    /// Scores a fuzzy subsequence match between a title and the typed needle.
+    /// Each character scores 1, a word-start match adds 5, an adjacent run adds 3,
+    /// and shorter text earns up to 12 extra points; nil means no match in order.
     private func fuzzyScore(_ text: String, needle: String) -> Int? {
         guard !needle.isEmpty else {
             return 0
@@ -528,6 +549,8 @@ struct UndoHistorySheet: View {
         .frame(minWidth: 440, minHeight: 420)
     }
 
+    /// Draws one undo-history row, tinted and dotted when it is the current step,
+    /// and disabled for later steps unless a redo exists.
     private func historyRow(index: Int, title: String) -> some View {
         let current = index == model.undoHistoryIndex
         return Button {
@@ -599,6 +622,7 @@ struct ProtocolSheet: View {
         .frame(minWidth: 560, minHeight: 420)
     }
 
+    /// Copies the protocol to the clipboard as numbered lines joined by newlines.
     private func copySteps() {
         let text = steps.enumerated()
             .map { "\($0.offset + 1). \($0.element)" }
@@ -617,6 +641,8 @@ private struct SheetFooter: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    /// Creates the footer for a sheet; `isEnabled` defaults to true, so the confirm
+    /// button starts active when the sheet has nothing to validate.
     init(_ title: String, isEnabled: Bool = true, action: @escaping () -> Void) {
         self.title = title
         self.isEnabled = isEnabled

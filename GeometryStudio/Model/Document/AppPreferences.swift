@@ -29,6 +29,8 @@ enum AppearanceFamily: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Maps an object kind to the appearance family that supplies its default colour, or
+    /// nil for kinds without one, such as captions and loci.
     static func family(for kind: ObjectKind) -> AppearanceFamily? {
         switch kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
@@ -59,8 +61,11 @@ struct AppearancePreferences: Codable, Hashable {
     var regionColor: RGBA = .black
     var measureColor: RGBA = .black
 
+    /// Creates the default palette, where every family starts black.
     init() {}
 
+    /// Builds the palette from stored JSON, defaulting any family that was not saved to
+    /// black so an older preferences blob still decodes.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pointColor = try c.decodeIfPresent(RGBA.self, forKey: .pointColor) ?? .black
@@ -70,6 +75,7 @@ struct AppearancePreferences: Codable, Hashable {
         measureColor = try c.decodeIfPresent(RGBA.self, forKey: .measureColor) ?? .black
     }
 
+    /// Returns the default colour stored for a family.
     func color(for family: AppearanceFamily) -> RGBA {
         switch family {
         case .point:
@@ -85,6 +91,7 @@ struct AppearancePreferences: Codable, Hashable {
         }
     }
 
+    /// Replaces the default colour for one family, leaving the other families alone.
     mutating func setColor(_ color: RGBA, for family: AppearanceFamily) {
         switch family {
         case .point:
@@ -135,8 +142,12 @@ enum AppPreferences {
         static let onboardingCompleted = "onboarding.completed"
     }
 
+    /// Builds the canvas settings a new sketch starts from, filling each preference from
+    /// `defaults`. Precision clamps to 0–5 and angle snap to `CanvasSettings.angleSnapChoices`;
+    /// a store written before defaults version 2 keeps the centimetre length unit.
     static func canvasSettings(from defaults: UserDefaults = .standard) -> CanvasSettings {
         var settings = CanvasSettings()
+        // Read units and precision, ignoring a length unit saved before version 2.
         let version = defaults.integer(forKey: Keys.defaultsVersion)
         if version >= currentDefaultsVersion,
            let raw = defaults.string(forKey: Keys.lengthUnit),
@@ -150,6 +161,7 @@ enum AppPreferences {
         if defaults.object(forKey: Keys.precision) != nil {
             settings.precision = min(max(defaults.integer(forKey: Keys.precision), 0), 5)
         }
+        // Read the grid and the background colours.
         if defaults.object(forKey: Keys.grid) != nil {
             settings.grid = defaults.bool(forKey: Keys.grid)
         }
@@ -184,6 +196,7 @@ enum AppPreferences {
         if defaults.data(forKey: Keys.paperBackground) == nil {
             settings.paperBackground = settings.backgroundColor
         }
+        // Read the theme, renderer and axes options.
         if let raw = defaults.string(forKey: Keys.theme),
            let theme = CanvasTheme(rawValue: raw) {
             settings.theme = theme
@@ -203,6 +216,7 @@ enum AppPreferences {
         if defaults.object(forKey: Keys.axesLabelSerif) != nil {
             settings.axesLabelStyle.serif = defaults.bool(forKey: Keys.axesLabelSerif)
         }
+        // Read the snapping, label and guide options.
         if defaults.object(forKey: Keys.snap) != nil {
             settings.snap = defaults.bool(forKey: Keys.snap)
         }
@@ -221,6 +235,7 @@ enum AppPreferences {
         if defaults.object(forKey: Keys.smartGuides) != nil {
             settings.smartGuides = defaults.bool(forKey: Keys.smartGuides)
         }
+        // Keep angle snapping to a value the canvas can offer.
         if defaults.object(forKey: Keys.angleSnap) != nil {
             let stored = defaults.double(forKey: Keys.angleSnap)
             settings.angleSnap = CanvasSettings.angleSnapChoices.contains(stored) ? stored : 0
@@ -228,9 +243,10 @@ enum AppPreferences {
         return settings
     }
 
-    /// Writes the new-sketch defaults. Scale and centre are intentionally not
-    /// stored: every new document starts at the standard zoom and origin.
+    /// Writes the new-sketch defaults and stamps `currentDefaultsVersion`. Scale and centre
+    /// are left out, so every new document starts at the standard zoom and the origin.
     static func save(_ settings: CanvasSettings, to defaults: UserDefaults = .standard) {
+        // Stamp the version, then store units, precision and grid settings.
         defaults.set(currentDefaultsVersion, forKey: Keys.defaultsVersion)
         defaults.set(settings.lengthUnit.rawValue, forKey: Keys.lengthUnit)
         defaults.set(settings.angleUnit.rawValue, forKey: Keys.angleUnit)
@@ -239,6 +255,7 @@ enum AppPreferences {
         defaults.set(settings.gridType.rawValue, forKey: Keys.gridType)
         defaults.set(settings.gridColor.hex, forKey: Keys.gridColor)
         defaults.set(settings.gridBold, forKey: Keys.gridBold)
+        // Store the background colours as encoded blobs.
         if let data = try? JSONEncoder().encode(settings.backgroundColor) {
             defaults.set(data, forKey: Keys.backgroundColor)
         }
@@ -248,6 +265,7 @@ enum AppPreferences {
         if let data = try? JSONEncoder().encode(settings.paperBackground) {
             defaults.set(data, forKey: Keys.paperBackground)
         }
+        // Store the theme, renderer, axes and interaction options.
         defaults.set(settings.theme.rawValue, forKey: Keys.theme)
         defaults.set(settings.useMetalRenderer, forKey: Keys.useMetalRenderer)
         defaults.set(settings.axes, forKey: Keys.axes)
@@ -263,6 +281,8 @@ enum AppPreferences {
         defaults.set(settings.angleSnap, forKey: Keys.angleSnap)
     }
 
+    /// Reads the stored default colours, returning a fresh palette when nothing has been
+    /// saved yet.
     static func appearance(from defaults: UserDefaults = .standard) -> AppearancePreferences {
         guard let data = defaults.data(forKey: Keys.appearance),
               let value = try? JSONDecoder().decode(AppearancePreferences.self, from: data) else {
@@ -271,6 +291,7 @@ enum AppPreferences {
         return value
     }
 
+    /// Writes the default colours as a JSON blob, replacing the previous one.
     static func saveAppearance(_ appearance: AppearancePreferences,
                                to defaults: UserDefaults = .standard) {
         if let data = try? JSONEncoder().encode(appearance) {
@@ -278,11 +299,13 @@ enum AppPreferences {
         }
     }
 
-    /// The welcome sheet runs once per install; Help > Tips brings it back.
+    /// Reports whether the welcome sheet has already run for this install; Help > Tips
+    /// clears the flag to bring it back.
     static func hasCompletedOnboarding(from defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: Keys.onboardingCompleted)
     }
 
+    /// Records that the welcome sheet has run for this install.
     static func markOnboardingCompleted(in defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: Keys.onboardingCompleted)
     }

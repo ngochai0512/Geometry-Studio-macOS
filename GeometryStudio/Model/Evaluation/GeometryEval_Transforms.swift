@@ -4,9 +4,14 @@ import Foundation
 
 extension GeometryEval {
 
+    /// Maps one world point through a transform spec, or nil when its reference is
+    /// missing. Reflection folds across the reference line, rotation turns about the
+    /// reference point by the live angle or `spec.angle`, translation shifts by the
+    /// reference pair or `dx`/`dy`, and dilation scales by the live ratio or factor.
     mutating func transform(_ point: Vec2, by spec: TransformSpec) -> Vec2? {
         switch spec.kind {
         case .reflect:
+            // Drop a perpendicular to the mirror line and continue as far again.
             guard let reference = spec.reference, let straight = path(reference)?.straight else {
                 return nil
             }
@@ -17,6 +22,7 @@ extension GeometryEval {
             return foot * 2 - point
 
         case .rotate:
+            // Turn the offset from the centre by the marked or stored angle.
             guard let reference = spec.reference, let center = self.point(reference) else {
                 return nil
             }
@@ -24,6 +30,7 @@ extension GeometryEval {
             return center + (point - center).rotated(by: degrees * .pi / 180)
 
         case .translate:
+            // Shift by the marked vector, or by the stored offset.
             if let a = spec.reference,
                let b = spec.secondReference,
                let pa = self.point(a),
@@ -33,6 +40,7 @@ extension GeometryEval {
             return point + Vec2(spec.dx, spec.dy)
 
         case .dilate:
+            // Scale the offset from the centre by the marked or stored factor.
             guard let reference = spec.reference, let center = self.point(reference) else {
                 return nil
             }
@@ -41,6 +49,9 @@ extension GeometryEval {
         }
     }
 
+    /// Maps a whole path through a transform spec, keeping its kind. Endpoints map
+    /// directly; a circle maps its centre and an edge point, an arc maps its centre,
+    /// start and midpoint, so reflection reverses it. A function plot has no image.
     mutating func transform(_ shape: EvalPath, by spec: TransformSpec) -> EvalPath? {
         switch shape {
         case .segment(let a, let b):
@@ -94,8 +105,8 @@ extension GeometryEval {
         }
     }
 
-    /// The signed angle from the first side to the second side, in degrees.
-    /// A missing mark falls back to the transform's snapshot.
+    /// Returns the signed angle from the first side to the second, in degrees, or
+    /// nil when the mark is missing.
     mutating func liveAngleDegrees(for spec: TransformSpec) -> Double? {
         guard let mark = spec.angleMark,
               let a = point(mark.a),
@@ -108,8 +119,8 @@ extension GeometryEval {
         return atan2(u.cross(v), u.dot(v)) * 180 / .pi
     }
 
-    /// The ratio of the two marked path lengths. A missing path falls back to
-    /// the transform's snapshot factor.
+    /// Returns the ratio of the two marked path lengths, or nil when a path is
+    /// missing or the second is degenerate.
     mutating func liveRatio(for spec: TransformSpec) -> Double? {
         guard let mark = spec.ratioMark,
               let firstPath = path(mark.first),

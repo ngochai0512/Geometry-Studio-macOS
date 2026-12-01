@@ -4,13 +4,16 @@ import Foundation
 
 extension GeometryEval {
 
-    /// Circumcircle through three points, with the sweep chosen so the arc
-    /// runs from `a` to `c` through `b`.
+    /// Builds the circumcircle through three points, swept from `a` to `c` through
+    /// `b`; nil when the points are collinear within `Metrics.degenerate` or the
+    /// circle collapses below `Metrics.epsilon`.
     func arcThrough(_ a: Vec2, _ b: Vec2, _ c: Vec2) -> EvalPath? {
+        // Collinear points have no finite circumcentre.
         let d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y))
         guard abs(d) > Metrics.degenerate else {
             return nil
         }
+        // Solve the circumcentre from the three-point determinant.
         let aa = a.dot(a)
         let bb = b.dot(b)
         let cc = c.dot(c)
@@ -21,6 +24,7 @@ extension GeometryEval {
         guard radius > Metrics.epsilon else {
             return nil
         }
+        // Take the sweep that runs through `b`, clockwise when it must.
         let start = (a - center).angle
         let end = (c - center).angle
         let through = (b - center).angle
@@ -33,14 +37,16 @@ extension GeometryEval {
         return .arc(center: center, radius: radius, start: start, sweep: sweep)
     }
 
-    /// The filled region cut from an arc's circle. A sector includes the
-    /// centre; a segment closes the sampled arc with its chord.
+    /// Builds the filled region cut from an arc's circle: a sector includes the
+    /// centre, a segment closes with the chord. Samples `Metrics.arcFillSamples`
+    /// across a full turn, scaled to the sweep.
     func arcFillRegion(_ path: EvalPath?, fill: ArcFill) -> EvalPath? {
         guard fill != .none,
               let path,
               case .arc(let center, let radius, let start, let sweep) = path else {
             return nil
         }
+        // Walk the arc from start to end, one sample per slice of the sweep.
         let steps = max(
             2,
             Int(abs(sweep) / (2 * .pi) * Double(Metrics.arcFillSamples))
@@ -52,6 +58,7 @@ extension GeometryEval {
             let angle = start + sweep * t
             points.append(center + Vec2(cos(angle), sin(angle)) * radius)
         }
+        // Close the outline around the centre or along the chord.
         switch fill {
         case .none:
             return nil

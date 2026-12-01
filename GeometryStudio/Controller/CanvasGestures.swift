@@ -7,10 +7,12 @@ import AppKit
 /// guidance: alignment for snapping to guides/grid, level change for discrete
 /// detents. Visual feedback always accompanies them.
 private enum Haptics {
+    /// Plays the alignment tick that marks a snap to a guide, the grid or a point.
     static func alignment() {
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
     }
 
+    /// Plays the heavier level-change tick for a discrete detent, such as an angle snap.
     static func levelChange() {
         NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
     }
@@ -20,9 +22,13 @@ extension SketchCanvas {
 
     // MARK: gestures
 
+    /// Handles every canvas drag: panning, moving points or objects, scaling
+    /// and rotating, label drags, marquee selection and drawing previews.
+    /// A zero minimum distance lets the press itself decide which one starts.
     func dragGesture(size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
+                // Pan the view instead of editing when Pan is armed or Space is held.
                 if model.tool == .pan || model.spacePanning {
                     if !isPanning {
                         isPanning = true
@@ -43,6 +49,7 @@ extension SketchCanvas {
 
                 let world = model.worldPoint(value.startLocation, size: size)
                 let current = model.worldPoint(value.location, size: size)
+                // Resolve what the press grabbed, once, from the start location.
                 if dragStartScreen == nil {
                     dragStartScreen = value.startLocation
                     dragCheckpointed = false
@@ -53,9 +60,11 @@ extension SketchCanvas {
                     dragNeedsHold = false
 
                     if model.tool == .select {
+                        // Hit-test at 9 points of screen slop, converted to world units.
                         let tol = 9 / model.settings.scale
                         let hit = model.hitTest(world, tolerance: tol)
                         let hitObject = hit.flatMap { model.objectByID($0) }
+                        // A label or caption wins, because it sits on top of its object.
                         if let labelHit = model.hitTestLabel(world, tolerance: tol),
                            let object = model.objectByID(labelHit) {
                             pressHitID = labelHit
@@ -74,6 +83,7 @@ extension SketchCanvas {
                             dragNeedsHold = !model.selection.contains(hit)
                             dragPointID = model.beginDrag(at: world, tolerance: tol)
                         } else if let handle = selectionHandleHit(value.startLocation, size: size) {
+                            // Grab a corner handle to scale, or the stalk above to rotate.
                             selectionHandle = handle
                             handleBasePositions = model.movableSelectionPositions()
                             handleCenter = model.movableSelectionBounds()?.center ?? .zero
@@ -82,6 +92,7 @@ extension SketchCanvas {
                             pressHitID = nil
                             dragNeedsHold = false
                         } else if let hit, let object = hitObject {
+                            // Grab the object itself, moving whatever the drag supports.
                             pressHitID = hit
                             dragNeedsHold = !model.selection.contains(hit)
                             if object.isPointLike || isTransformedPoint(object) {
@@ -104,18 +115,21 @@ extension SketchCanvas {
                                 }
                             }
                         } else {
+                            // Empty space arms a marquee instead of a move.
                             pressHitID = nil
                             dragNeedsHold = false
                             marqueeStart = value.startLocation
                             marqueeCurrent = value.startLocation
                         }
                     } else if isDrawingTool(model.tool) {
+                        // A drawing tool records where its preview began.
                         dragPreviewStart = world
                         dragPreviewCurrent = current
                     }
                 }
 
                 if isDrawingTool(model.tool), let start = dragPreviewStart {
+                    // Snap the preview end, ticking only when it reaches a new target.
                     dragPreviewCurrent = current
                     let preview = model.smartSnappedPoint(
                         current,
@@ -129,16 +143,19 @@ extension SketchCanvas {
                     }
                 }
 
+                // Two points of travel make this a drag rather than a click.
                 if abs(value.translation.width) + abs(value.translation.height) > 2 {
                     didMove = true
                 }
 
                 if let handle = selectionHandle, didMove {
+                    // Record one checkpoint for the whole handle gesture.
                     if !dragCheckpointed {
                         model.checkpoint(handle == .rotate ? "Rotate Selection" : "Scale Selection")
                         dragCheckpointed = true
                     }
                     let vector = current - handleCenter
+                    // Rotate about the box centre, or scale from it by pointer distance.
                     switch handle {
                     case .rotate:
                         let rotation = vector.angle - handleStartVector.angle
@@ -162,6 +179,7 @@ extension SketchCanvas {
                 }
 
                 if model.tool == .select, selectionHandle == nil, dragNeedsHold {
+                    // Press-and-hold past holdToDragDelay (0.16 s) selects and drags the item.
                     if !holdReached, Date().timeIntervalSince(pressStartedAt) >= holdToDragDelay {
                         holdReached = true
                         if !holdSelectionDone,
@@ -176,6 +194,7 @@ extension SketchCanvas {
                 }
 
                 if let id = dragPointID, didMove {
+                    // One undo entry per gesture, named after the point.
                     if !dragCheckpointed {
                         let label = model.objectByID(id)?.label ?? ""
                         model.checkpoint(label.isEmpty ? "Move Point" : "Move \(label)")
@@ -190,6 +209,7 @@ extension SketchCanvas {
                         Haptics.alignment()
                     }
                 } else if let id = dragObjectID, didMove {
+                    // One undo entry per gesture, named after the primary object.
                     if !dragCheckpointed {
                         let name = model.objectByID(id).map { model.displayName(for: $0) } ?? ""
                         model.checkpoint(name.isEmpty ? "Move Object" : "Move \(name)")
@@ -197,6 +217,7 @@ extension SketchCanvas {
                     }
                     let rawDelta = current - dragObjectStartWorld
                     var delta = rawDelta
+                    // Snap both ends of the drag so the move follows the grid exactly.
                     if model.settings.snap {
                         let snappedDelta = model.snapped(current) - model.snapped(dragObjectStartWorld)
                         if lastMoveSnap != snappedDelta {
@@ -209,6 +230,7 @@ extension SketchCanvas {
                     }
                     model.translateMovablePoints(dragObjectBasePositions, by: delta)
                 } else if let id = dragLabelID, didMove {
+                    // Convert the screen travel to world units, flipped for the canvas y axis.
                     if !dragCheckpointed {
                         model.checkpoint("Move Label")
                         dragCheckpointed = true
@@ -221,10 +243,12 @@ extension SketchCanvas {
                         model.setLabelOffset(id, dragLabelBaseOffset + total)
                     }
                 } else if marqueeStart != nil, didMove {
+                    // Track the marquee's far corner.
                     marqueeCurrent = value.location
                 }
             }
             .onEnded { value in
+                // Reset every gesture-scoped field, whichever path the drag took.
                 defer {
                     if isPanning {
                         isPanning = false
@@ -264,6 +288,7 @@ extension SketchCanvas {
                     }
                 }
                 if isPanning || model.tool == .pan || model.spacePanning {
+                    // A pan ends here; no object is created.
                     return
                 }
                 let start = model.worldPoint(value.startLocation, size: size)
@@ -271,6 +296,7 @@ extension SketchCanvas {
                 let tol = 9 / model.settings.scale
 
                 if model.tool == .select {
+                    // Select tool: finish a handle drag, a marquee, or a plain click.
                     if selectionHandle != nil {
                         return
                     }
@@ -278,16 +304,19 @@ extension SketchCanvas {
                         return
                     }
                     if didMove, let ms = marqueeStart, let mc = marqueeCurrent {
+                        // Apply the marquee rectangle to the selection.
                         marqueeSelect(from: ms, to: mc, size: size)
                         return
                     }
                     let shift = NSEvent.modifierFlags.contains(.shift)
+                    // A click selects the pressed object, or clears on empty space.
                     if let hit = pressHitID {
                         model.select(hit, additive: shift)
                     } else {
                         model.clearSelection()
                     }
                     let clickCount = NSApp.currentEvent?.clickCount ?? 1
+                    // Double-click opens the editor that suits the object.
                     if !didMove, clickCount >= 2,
                        let id = pressHitID ?? model.hitTest(end, tolerance: tol) {
                         if let object = model.objectByID(id), case .freePoint = object.kind {
@@ -314,6 +343,7 @@ extension SketchCanvas {
                 }
 
                 if didMove {
+                    // A drag with a segment, ray or line tool draws between its two ends.
                     if [.segment, .ray, .line].contains(model.tool) {
                         let tool = model.tool
                         model.perform("Draw \(tool.title)") {
@@ -336,6 +366,7 @@ extension SketchCanvas {
                         return
                     }
                     if model.tool == .circle {
+                        // Centre at the press, radius out to the release point.
                         model.perform("Draw Circle") {
                             model.draft = []
                             let center = model.ensurePoint(at: start, tolerance: tol)
@@ -356,6 +387,7 @@ extension SketchCanvas {
                 }
 
                 let now = Date()
+                // A second click within 0.3 s closes a polygon of three or more vertices.
                 if model.tool == .polygon && now.timeIntervalSince(lastClickAt) < 0.3 && model.draft.count >= 3 {
                     model.finishPolygon()
                     lastClickAt = .distantPast
@@ -364,6 +396,7 @@ extension SketchCanvas {
                 lastClickAt = now
 
                 if model.tool == .text {
+                    // Text asks for a caption; every other tool places its own point.
                     onTextAt(start)
                 } else {
                     model.clickCanvas(at: start, tolerance: tol,
@@ -372,6 +405,8 @@ extension SketchCanvas {
             }
     }
 
+    /// Builds the pinch-to-zoom gesture, which starts each pinch from the
+    /// canvas's current scale and clamps the result between 12 and 420.
     func magnification(size: CGSize) -> some Gesture {
         MagnifyGesture()
             .onChanged { value in
@@ -386,6 +421,9 @@ extension SketchCanvas {
             }
     }
 
+    /// Selects every visible object that lies inside the rectangle spanning the
+    /// two screen corners: a point or anchor in the box, or a path crossing it.
+    /// Shift adds the hits to the existing selection; a plain drag replaces it.
     private func marqueeSelect(from: CGPoint, to: CGPoint, size: CGSize) {
         let a = model.worldPoint(CGPoint(x: min(from.x, to.x), y: min(from.y, to.y)), size: size)
         let b = model.worldPoint(CGPoint(x: max(from.x, to.x), y: max(from.y, to.y)), size: size)
@@ -393,6 +431,7 @@ extension SketchCanvas {
                              maxX: max(a.x, b.x), maxY: max(a.y, b.y))
         var e = model.evaluator()
         var hits: [UUID] = []
+        // Match the box against the point, path and anchor of each visible object.
         for object in model.objects where object.visible {
             let r = e.evaluate(object.id)
             if let p = r.point, rect.contains(p) {
@@ -407,6 +446,7 @@ extension SketchCanvas {
                 hits.append(object.id)
             }
         }
+        // Fold the hits into the selection, honouring Shift, and report the count.
         if NSEvent.modifierFlags.contains(.shift) {
             for h in hits where !model.selection.contains(h) {
                 model.selection.append(h)
@@ -417,6 +457,9 @@ extension SketchCanvas {
         model.statusMessage = hits.isEmpty ? "" : "\(hits.count) selected"
     }
 
+    /// Returns the selection-box handle within 9 points of a screen point, or
+    /// nil when the point is over none or the selection has no box.
+    /// The rotate stalk sits 20 points above the box; the four corners scale.
     private func selectionHandleHit(_ point: CGPoint, size: CGSize) -> SelectionHandleKind? {
         guard let box = model.movableSelectionBounds() else {
             return nil
@@ -442,6 +485,8 @@ extension SketchCanvas {
         return nil
     }
 
+    /// Plays the haptic that marks a snap: the level-change tick for an angle
+    /// guide, the lighter alignment tick otherwise.
     func playSnapHaptic(_ guides: [SmartGuide]) {
         if guides.contains(where: { $0.kind == .angle }) {
             Haptics.levelChange()
@@ -450,6 +495,8 @@ extension SketchCanvas {
         }
     }
 
+    /// Returns whether an object draws a label that can be dragged on its own:
+    /// measurements, calculations, captions, angles and parameters.
     private func isLabelLike(_ object: SketchObject) -> Bool {
         switch object.kind {
         case .measurement, .calculation, .caption, .angle, .parameter:
@@ -459,12 +506,14 @@ extension SketchCanvas {
         }
     }
 
+    /// Returns whether a tool draws geometry from points clicked on the canvas,
+    /// which gives it a preview and a crosshair.
     func isDrawingTool(_ tool: SketchTool) -> Bool {
         [.segment, .ray, .line, .circle, .polygon, .angle].contains(tool)
     }
 
-    /// Captions and parameter cards move by their `position`; other cards move
-    /// by their label `offset`.
+    /// Returns whether a card moves by its stored `position` rather than by its
+    /// label `offset`: captions and parameter cards do.
     private func isPositionCard(_ object: SketchObject) -> Bool {
         switch object.kind {
         case .caption, .parameter:
@@ -474,6 +523,8 @@ extension SketchCanvas {
         }
     }
 
+    /// Returns whether an object is a transform result that evaluates to a
+    /// point, so the canvas can drag it like a free point.
     private func isTransformedPoint(_ object: SketchObject) -> Bool {
         if case .transformed = object.kind {
             return model.evaluated(object.id).point != nil
@@ -483,8 +534,10 @@ extension SketchCanvas {
 }
 
 extension SketchCanvas {
-    /// Drawing tools show a crosshair, geometry a hand, and everything else
-    /// the arrow. Panning manages its own open/closed hand.
+    /// Sets the pointer for the current tool and whatever sits under it: a
+    /// crosshair for drawing tools, an open hand over geometry, an arrow
+    /// elsewhere. Panning manages its own open and closed hand, so this
+    /// returns early while a pan is underway.
     func updateCursor(for hit: UUID?) {
         guard !isPanning else {
             return

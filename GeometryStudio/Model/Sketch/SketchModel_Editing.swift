@@ -16,10 +16,13 @@ extension SketchModel {
 
     // MARK: selection
 
+    /// Returns whether the object with this id is in the selection.
     func isSelected(_ id: UUID) -> Bool {
         selection.contains(id)
     }
 
+    /// Adds or removes one object from the selection; `additive` toggles the id,
+    /// otherwise it becomes the only selection. Clears the status message.
     func select(_ id: UUID, additive: Bool = false) {
         if additive {
             if let i = selection.firstIndex(of: id) {
@@ -33,24 +36,30 @@ extension SketchModel {
         statusMessage = ""
     }
 
+    /// Empties the selection without touching the objects.
     func clearSelection() {
         selection = []
     }
 
+    /// Selects every visible object, leaving hidden ones out.
     func selectAll() {
         selection = objects.filter(\.visible).map(\.id)
     }
 
+    /// Deletes the selected objects and everything built on them. Locked objects
+    /// are skipped; a locked-only selection reports why nothing happened.
     func deleteSelection() {
         guard !selection.isEmpty else {
             return
         }
+        // Drop locked objects and stop if none are editable.
         let unlocked = selection.filter { objectByID($0)?.isLocked != true }
         guard !unlocked.isEmpty else {
             statusMessage = "Locked objects cannot be deleted"
             return
         }
         checkpoint(unlocked.count == 1 ? "Delete Object" : "Delete \(unlocked.count) Objects")
+        // Collect the transitive dependents so the whole construction goes.
         var doomed = Set(unlocked)
         var changed = true
         while changed {
@@ -62,6 +71,7 @@ extension SketchModel {
                 }
             }
         }
+        // Remove the objects and reset the editing state.
         objects.removeAll { doomed.contains($0.id) }
         if let animated = animationPointID, doomed.contains(animated) {
             stopAnimationClock()
@@ -73,6 +83,8 @@ extension SketchModel {
         statusMessage = "Deleted \(doomed.count) object\(doomed.count == 1 ? "" : "s")"
     }
 
+    /// The objects this object is built from, in the order its kind stores them.
+    /// Cascade deletes, duplicate ordering and drag exclusions all read this list.
     func parents(of object: SketchObject) -> [UUID] {
         switch object.kind {
         case .freePoint, .caption, .functionPlot, .calculation:
@@ -145,14 +157,16 @@ extension SketchModel {
         }
     }
 
+    /// The evaluator's written definition of the object, as the inspector and
+    /// the label builder show it.
     func definition(for object: SketchObject) -> String {
         let eval = evaluator()
         return eval.definition(of: object.id)
     }
 
-    /// The definition with the object's own name removed, for the inspector
-    /// header where the name is already the bold title. Parameters keep their
-    /// name: the value means little without it.
+    /// The definition with the object's name removed, for the inspector header
+    /// where the name is already the title. Parameters show "Value" and the range;
+    /// a name absent from the text leaves it unchanged.
     func headerDefinition(for object: SketchObject) -> String {
         let definition = definition(for: object)
         if case .parameter = object.kind {
@@ -175,10 +189,13 @@ extension SketchModel {
         return definition
     }
 
+    /// Hides the selected objects that are not locked, as one undo step named
+    /// after the object count.
     func hideSelection() {
         guard !selection.isEmpty else {
             return
         }
+        // Skip locked objects and refuse when none are editable.
         let editable = selection.filter { objectByID($0)?.isLocked != true }
         guard !editable.isEmpty else {
             statusMessage = "Locked objects cannot be hidden"
@@ -194,6 +211,7 @@ extension SketchModel {
         statusMessage = "Objects hidden"
     }
 
+    /// Makes every hidden object visible again, in one undo step.
     func showAll() {
         checkpoint("Show All Objects")
         for i in objects.indices {
@@ -202,6 +220,7 @@ extension SketchModel {
         statusMessage = "All hidden objects are visible again"
     }
 
+    /// Flips the label visibility of the given objects, skipping locked ones.
     func toggleLabels(for ids: [UUID]) {
         guard !ids.isEmpty else {
             return
@@ -216,8 +235,8 @@ extension SketchModel {
 
     // MARK: labels
 
-    /// The world anchor of an object's label. Free points carry their own
-    /// offset so their letter can be dragged independently of the point.
+    /// The world point where an object's label hangs. Measurements, calculations,
+    /// captions and angles use the anchor; point-like objects add their offset.
     func labelAnchor(for object: SketchObject) -> Vec2? {
         switch object.kind {
         case .measurement, .calculation, .caption, .angle:
@@ -230,6 +249,8 @@ extension SketchModel {
         }
     }
 
+    /// The world rectangle a label occupies, or nil when labels are off or the
+    /// object is hidden, nameless or unanchored.
     func labelBounds(for object: SketchObject) -> WorldRect? {
         guard settings.showLabels, object.visible, object.showLabel, !object.label.isEmpty,
               let anchor = labelAnchor(for: object) else {
@@ -238,8 +259,9 @@ extension SketchModel {
         return textBounds(text: object.label, anchor: anchor)
     }
 
-    /// Returns the topmost label under the pointer. Labels are separate drag
-    /// targets so a letter can move without moving its point.
+    /// Returns the topmost visible label under the pointer; labels drag on their
+    /// own so a letter can move without its point. The hit area is the bounds
+    /// grown by `tolerance`, at least 0.05 so small labels stay clickable.
     func hitTestLabel(_ p: Vec2, tolerance: Double) -> UUID? {
         for object in objects.reversed() where object.visible {
             if let bounds = labelBounds(for: object),
@@ -250,6 +272,8 @@ extension SketchModel {
         return nil
     }
 
+    /// Sets the label text of an object, or a caption's text. Locked objects are
+    /// ignored and repeated edits on the same id coalesce into one undo step.
     func setLabelText(_ id: UUID, _ text: String) {
         guard let i = index(of: id), !objects[i].isLocked else {
             return
@@ -264,6 +288,8 @@ extension SketchModel {
 
     // MARK: locking and layers
 
+    /// Locks the selection, or unlocks it when every selected object is already
+    /// locked, in one undo step.
     func toggleLockSelection() {
         guard !selection.isEmpty else {
             return
@@ -276,14 +302,18 @@ extension SketchModel {
         statusMessage = allLocked ? "Objects unlocked" : "Objects locked"
     }
 
+    /// Moves the selected objects above everything else in draw order.
     func bringSelectionToFront() {
         reorderSelection(toFront: true)
     }
 
+    /// Moves the selected objects below everything else in draw order.
     func sendSelectionToBack() {
         reorderSelection(toFront: false)
     }
 
+    /// Rebuilds the object array with the selection at the front or the back,
+    /// renumbering stored orders from 1 to match array position.
     private func reorderSelection(toFront: Bool) {
         guard !selection.isEmpty else {
             return
@@ -305,6 +335,8 @@ extension SketchModel {
         NSPasteboard.general.data(forType: sketchObjectPasteboardType) != nil
     }
 
+    /// Writes the selection and its parents to the pasteboard as JSON.
+    /// A failed encode is reported in the status bar rather than thrown.
     func copySelection() {
         guard let payload = copyPayload() else {
             statusMessage = "Select objects to copy"
@@ -321,6 +353,7 @@ extension SketchModel {
         statusMessage = "Copied \(payload.objects.count) object\(payload.objects.count == 1 ? "" : "s")"
     }
 
+    /// Copies the selection, then deletes it once the pasteboard holds it.
     func cutSelection() {
         copySelection()
         guard canPasteObjects else {
@@ -329,6 +362,8 @@ extension SketchModel {
         deleteSelection()
     }
 
+    /// Pastes the copied objects, nudged by 0.6 world units unless `inPlace`.
+    /// Returns the new ids, which also become the selection.
     @discardableResult
     func pasteObjects(inPlace: Bool = false) -> [UUID] {
         guard let data = NSPasteboard.general.data(forType: sketchObjectPasteboardType),
@@ -342,6 +377,8 @@ extension SketchModel {
         return pasted
     }
 
+    /// Duplicates the selection in place, offset by 0.6 world units.
+    /// Returns the new ids, which also become the selection.
     @discardableResult
     func duplicateSelection() -> [UUID] {
         guard let payload = copyPayload() else {
@@ -353,10 +390,13 @@ extension SketchModel {
         return duplicated
     }
 
+    /// Collects the selection and all its parents into a payload in draw order,
+    /// walking parents transitively so a pasted copy keeps its construction.
     private func copyPayload() -> CopiedObjectPayload? {
         guard !selection.isEmpty else {
             return nil
         }
+        // Walk up the parent graph until no new object appears.
         var included = Set<UUID>()
         var pending = selection
         while let id = pending.popLast() {
@@ -375,6 +415,9 @@ extension SketchModel {
         return CopiedObjectPayload(objects: copied)
     }
 
+    /// Adds a copy of every payload object with fresh ids and remapped parents.
+    /// Copies land above the stack, are nudged by `offset`, start unlocked and
+    /// keep a unique label.
     private func insertCopied(_ payload: CopiedObjectPayload,
                               offset: Vec2,
                               action: String) -> [UUID] {
@@ -382,11 +425,13 @@ extension SketchModel {
             return []
         }
         checkpoint(action)
+        // Give each original a new id before any kind is rewritten.
         var identifiers: [UUID: UUID] = [:]
         for object in payload.objects {
             identifiers[object.id] = UUID()
         }
         let baseOrder = (objects.map(\.order).max() ?? 0) + 1
+        // Copy each object with remapped parents and the shared offset.
         var newIDs: [UUID] = []
         for (index, original) in payload.objects.enumerated() {
             var object = original
@@ -401,13 +446,14 @@ extension SketchModel {
             objects.append(object)
             newIDs.append(object.id)
         }
+        // Hand the selection to the copies.
         selection = newIDs
         return newIDs
     }
 
-    /// A copy keeps the original label only when it is still unique. Points
-    /// get the next free letter; named measurements, parameters and angles get
-    /// a numeric suffix so calculation variables do not collide.
+    /// Keeps the original label when it is still unique. Points get the next free
+    /// letter; other objects a numeric suffix such as "d 2" so calculation
+    /// variables do not collide.
     private func uniqueCopiedLabel(_ original: SketchObject) -> String {
         let label = original.label
         guard !label.isEmpty else {
@@ -429,7 +475,10 @@ extension SketchModel {
         }
     }
 
+    /// Rewrites every parent id inside a kind through the copy map. Ids outside
+    /// the payload are left alone, so the copy still resolves them.
     private func remappedKind(_ kind: ObjectKind, using map: [UUID: UUID]) -> ObjectKind {
+        /// Maps a parent id to its copy, leaving ids outside the payload alone.
         func m(_ id: UUID) -> UUID {
             map[id] ?? id
         }
@@ -525,8 +574,9 @@ extension SketchModel {
 
     // MARK: drag
 
-    /// The moved object plus everything that derives from it. These are not
-    /// valid snap targets while the point moves, or the point chases itself.
+    /// The moved object plus everything that derives from it, followed
+    /// transitively. These are excluded from snapping so a point does not chase
+    /// itself.
     func dependentIDs(of id: UUID) -> Set<UUID> {
         var included: Set<UUID> = [id]
         var changed = true
@@ -542,6 +592,8 @@ extension SketchModel {
         return included
     }
 
+    /// Starts a drag on the point under the pointer and returns its id. Only free
+    /// points and points on a path can drag; a hit records the drag exclusions.
     func beginDrag(at p: Vec2, tolerance: Double) -> UUID? {
         guard let hit = hitTest(p, tolerance: tolerance), let object = objectByID(hit),
               !object.isLocked else {
@@ -556,9 +608,9 @@ extension SketchModel {
         }
     }
 
-    /// Precise placement from the inspector or the inline coordinate field.
-    /// Only free points have an editable position; constructed points follow
-    /// their parents.
+    /// Moves a free point to an exact world position from the inspector or the
+    /// coordinate field. Only free points qualify, and non-finite coordinates are
+    /// rejected before any checkpoint is taken.
     func moveFreePoint(_ id: UUID, to p: Vec2, coalescing key: String? = nil) {
         guard let i = index(of: id), !objects[i].isLocked,
               case .freePoint = objects[i].kind,
@@ -570,11 +622,16 @@ extension SketchModel {
         recordTraceSamples()
     }
 
+    /// Drags a free or path point towards the pointer and returns where it landed.
+    /// With `smartTolerance` above zero the target comes from smart snapping minus
+    /// the drag exclusions. A point on a circle stays on it, in 15° steps when
+    /// snapping is on.
     @discardableResult
     func dragPoint(_ id: UUID, to p: Vec2, smartTolerance: Double = 0) -> Vec2? {
         guard let i = index(of: id), !objects[i].isLocked else {
             return nil
         }
+        // Resolve the target from smart snapping or plain snapping.
         let target: Vec2
         if smartTolerance > 0 {
             let exclusions = dragSnapExclusions.isEmpty ? Set([id]) : dragSnapExclusions
@@ -592,6 +649,7 @@ extension SketchModel {
             recordTraceSamples()
             return target
         case .pointOnPath(let parent, let oldParam):
+            // Keep the point on its path and store the new parameter.
             var e = evaluator()
             guard let path = e.path(parent) else {
                 return nil
@@ -625,6 +683,9 @@ extension SketchModel {
         }
     }
 
+    /// Moves an object by a world delta: free points and captions move position,
+    /// measurements, calculations and angles move their label offset, and other
+    /// kinds ignore it.
     func translateObject(_ id: UUID, by delta: Vec2) {
         guard let i = index(of: id), !objects[i].isLocked else {
             return
@@ -639,6 +700,7 @@ extension SketchModel {
         }
     }
 
+    /// Stores where an object's label sits relative to its anchor, in world units.
     func setLabelOffset(_ id: UUID, _ offset: Vec2) {
         guard let i = index(of: id), !objects[i].isLocked else {
             return
@@ -646,6 +708,7 @@ extension SketchModel {
         objects[i].offset = offset
     }
 
+    /// Places a caption at an exact world position.
     func setCaptionPosition(_ id: UUID, _ position: Vec2) {
         guard let i = index(of: id), !objects[i].isLocked else {
             return
@@ -653,6 +716,7 @@ extension SketchModel {
         objects[i].position = position
     }
 
+    /// Replaces the text of a caption, in one undo step.
     func setCaptionText(_ id: UUID, _ text: String) {
         guard let i = index(of: id), !objects[i].isLocked else {
             return
@@ -663,6 +727,8 @@ extension SketchModel {
         }
     }
 
+    /// Nudges a label by a world delta: measurements, calculations and angles move
+    /// their offset, captions their position.
     func moveLabel(_ id: UUID, by delta: Vec2) {
         guard let i = index(of: id), !objects[i].isLocked else {
             return

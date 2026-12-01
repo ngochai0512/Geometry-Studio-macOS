@@ -5,9 +5,13 @@ import AppKit
 
 extension SketchCanvas {
 
+    /// Fills a closed shape with the object's colour: polygons at
+    /// `fillOpacity * alphaScale` and circles at 70% of that, so a disc reads
+    /// lighter than a flat polygon. `alphaScale` quietens the Metal fallback.
     func drawFill(_ path: EvalPath, style: ObjectStyle, alphaScale: Double = 1,
                           context: inout GraphicsContext, size: CGSize) {
         switch path {
+        // A polygon fill follows its outline and closes the loop.
         case .polygon(let points):
             guard points.count >= 3 else {
                 return
@@ -19,6 +23,7 @@ extension SketchCanvas {
             }
             fill.closeSubpath()
             context.fill(fill, with: .color(palette.resolve(style.color).color.opacity(style.fillOpacity * alphaScale)))
+        // A circle fill is a screen-space ellipse at the zoomed radius.
         case .circle(let center, let radius):
             let point = model.screenPoint(center, size: size)
             let scaledRadius = radius * model.settings.scale
@@ -35,6 +40,8 @@ extension SketchCanvas {
         }
     }
 
+    /// Draws each animated object's sampled history as a thin line at half
+    /// opacity, skipping owners that are hidden or hold a single sample.
     func drawTraces(context: inout GraphicsContext, size: CGSize) {
         for (id, points) in model.tracePaths where points.count > 1 {
             guard let object = model.objectByID(id), object.visible else {
@@ -50,8 +57,13 @@ extension SketchCanvas {
         }
     }
 
+    /// Strokes one evaluated path in its style, with optional selection or glow.
+    /// Both switch to the accent colour; glow adds 5 points at 0.22 opacity and
+    /// selection adds 1.2. Rays and lines clip to `rect`, dashes are `[7, 4]` and
+    /// dots `[1.2, 3.5]`, and arcs flatten to at most 512 chords.
     func stroke(path: EvalPath, style: ObjectStyle, selected: Bool, glow: Bool,
                         context: inout GraphicsContext, size: CGSize, rect: WorldRect) {
+        // Resolve colour, width and dash from the style and selection.
         let color = glow ? accent : (selected ? accent : palette.resolve(style.color).color)
         let width = glow ? style.lineWidth + 5 : (selected ? style.lineWidth + 1.2 : style.lineWidth)
         let dash: [CGFloat] = style.dash == .dashed ? [7, 4] : style.dash == .dotted ? [1.2, 3.5] : []
@@ -141,11 +153,16 @@ extension SketchCanvas {
             context.stroke(p, with: .color(color.opacity(glow ? 0.18 : 1)), style: strokeStyle)
 
         case .functionPlot(let expression):
+            // Plots are sampled curves, so they have their own routine.
             drawFunction(expression: expression, style: style, selected: selected, glow: glow,
                          context: &context, size: size, rect: rect)
         }
     }
 
+    /// Plots `y = f(x)` across the visible rectangle in 2-point steps. A non-finite
+    /// or huge sample (beyond ±1e7), or one outside two screen heights above the
+    /// canvas to three below, breaks the run so asymptotes stay open. Glow draws
+    /// 4 points wider at 0.2 opacity.
     func drawFunction(expression: String, style: ObjectStyle, selected: Bool, glow: Bool,
                               context: inout GraphicsContext, size: CGSize, rect: WorldRect) {
         var parser = Expression(expression)
@@ -159,6 +176,7 @@ extension SketchCanvas {
         var current: Path?
         var path = Path()
         var began = false
+        // Walk the visible x range in two-point steps.
         while x <= rect.maxX {
             if let y = p.evaluate(x: x), y.isFinite, abs(y) < 1e7 {
                 let pt = model.screenPoint(Vec2(x, y), size: size)
@@ -182,11 +200,15 @@ extension SketchCanvas {
             return
         }
         let color = glow ? accent : (selected ? accent : palette.resolve(style.color).color)
+        // Stroke the accumulated curve, widened by 4 points for a glow pass.
         context.stroke(final, with: .color(color.opacity(glow ? 0.2 : 1)),
                        style: StrokeStyle(lineWidth: glow ? style.lineWidth + 4 : style.lineWidth,
                                           lineCap: .round, lineJoin: .round))
     }
 
+    /// Draws an arrow head for every visible vector or directed measure:
+    /// `SketchMetrics.arrowHeadLength(for:)` long and `SketchMetrics.arrowHalfAngle`
+    /// either side of the shaft, skipped on arrows shorter than one point.
     func drawVectors(context: inout GraphicsContext, size: CGSize,
                              evaluator: inout GeometryEval) {
         for object in model.objects where object.visible {
@@ -213,6 +235,9 @@ extension SketchCanvas {
         }
     }
 
+    /// Draws a 128 by 38 point value card for each visible parameter, centred on
+    /// its position, showing the label (or "x") and the value at the sketch
+    /// precision, capped at six decimals. A selected card takes an accent border.
     func drawParameters(context: inout GraphicsContext, size: CGSize) {
         let precision = max(0, min(model.settings.precision, 6))
         for object in model.objects.sorted(by: { $0.order < $1.order })
@@ -240,6 +265,8 @@ extension SketchCanvas {
         }
     }
 
+    /// Draws up to three perpendicular ticks along a segment, evenly spaced, each
+    /// arm 3–5 points so a mark spans 6–10 points.
     func drawTickMarks(_ a: Vec2, _ b: Vec2, count: Int, color: Color,
                                context: inout GraphicsContext, size: CGSize) {
         let start = model.screenPoint(a, size: size)
@@ -263,6 +290,9 @@ extension SketchCanvas {
         context.stroke(ticks, with: .color(color), lineWidth: 1.2)
     }
 
+    /// Draws the marker each visible angle asks for, sweeping from the first arm to
+    /// the second by the signed turn wrapped to ±π. A right angle is a square of
+    /// side 0.22 world units; arcs sit at radius 0.62, plus 0.74 for `.doubleArc`.
     func drawAngles(context: inout GraphicsContext, size: CGSize, evaluator: inout GeometryEval) {
         let ordered = model.objects.sorted { $0.order < $1.order }
         for object in ordered where object.visible {
@@ -272,6 +302,7 @@ extension SketchCanvas {
             }
             let start = atan2(a.y - v.y, a.x - v.x)
             var delta = atan2(c.y - v.y, c.x - v.x) - start
+            // Normalise the sweep to the short way round the vertex.
             while delta > .pi {
                 delta -= .pi * 2
             }
@@ -280,6 +311,7 @@ extension SketchCanvas {
             }
             let selected = model.isSelected(object.id)
             let color = selected ? accent : palette.resolve(object.style.color).color
+            // Draw the marker the style asks for.
             switch object.style.angleMarker {
             case .none:
                 continue
@@ -320,6 +352,9 @@ extension SketchCanvas {
         }
     }
 
+    /// Draws every visible point with its style shape, a small halo and its label.
+    /// Selection rings it at 4.5 points and hover at 3; the label sits at the
+    /// object's offset, in the accent colour while selected.
     func drawPoints(context: inout GraphicsContext, size: CGSize, evaluator: inout GeometryEval) {
         let ordered = model.objects.sorted { $0.order < $1.order }
         for object in ordered where object.visible {
@@ -331,6 +366,7 @@ extension SketchCanvas {
             let r = object.style.pointSize
             let color = selected ? accent : palette.resolve(object.style.color).color
 
+            // Ring the point when it is selected or hovered.
             if selected {
                 let ring = CGRect(x: s.x - r - 4.5, y: s.y - r - 4.5,
                                   width: (r + 4.5) * 2, height: (r + 4.5) * 2)
@@ -349,6 +385,7 @@ extension SketchCanvas {
                               width: (r + 1.5) * 2, height: (r + 1.5) * 2)
             context.fill(Path(ellipseIn: halo), with: .color(palette.halo.color))
 
+            // Draw the marker in the shape the style asks for.
             switch object.style.pointShape {
             case .filled:
                 let box = CGRect(x: s.x - r / 2, y: s.y - r / 2, width: r, height: r)
@@ -399,6 +436,10 @@ extension SketchCanvas {
         }
     }
 
+    /// Draws measure cards and captions, nudging a card down by its own height plus
+    /// 4, at most 12 times, to step around the drawn point labels. Cards get a
+    /// 6-point corner and an accent border when selected or hovered; captions draw
+    /// italic on a borderless plate.
     func drawTexts(context: inout GraphicsContext, size: CGSize, evaluator: inout GeometryEval) {
         let ordered = model.objects.sorted { $0.order < $1.order }
         var occupied = pointLabelRects(context: &context, size: size)
@@ -418,6 +459,7 @@ extension SketchCanvas {
                 return false
             }()
 
+            // Resolve the font, colour and padding for this label kind.
             let style: Font.TextStyle = isCaption ? .body : .callout
             var font = Font.system(style, design: .rounded, weight: .medium)
             var scriptFont = Font.system(.caption2, design: .rounded, weight: .medium)
@@ -430,6 +472,7 @@ extension SketchCanvas {
                 mathLabelText(text, base: font, script: scriptFont)
                     .foregroundStyle(fg)
             )
+            // Measure the label so the card can wrap it.
             let measured = resolved.measure(in: CGSize(width: 800, height: 200))
             let padX: CGFloat = isCaption ? 7 : 7
             let padY: CGFloat = isCaption ? 4 : 4
@@ -449,6 +492,7 @@ extension SketchCanvas {
             }
             occupied.append(rect)
 
+            // Draw the card, or the lighter caption plate.
             if !isCaption {
                 context.fill(Path(roundedRect: rect, cornerRadius: 6),
                              with: .color(palette.card.color))
@@ -480,8 +524,8 @@ extension SketchCanvas {
                                   subscriptOffset: -2))
     }
 
-    /// The point labels already drawn, so measure cards can step around them
-    /// instead of covering a letter.
+    /// The screen rects of the point labels already drawn, so measure cards can
+    /// step around them instead of covering a letter.
     func pointLabelRects(context: inout GraphicsContext,
                                  size: CGSize) -> [CGRect] {
         guard model.settings.showLabels else {

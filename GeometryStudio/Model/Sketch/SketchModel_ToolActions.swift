@@ -6,6 +6,9 @@ extension SketchModel {
 
     // MARK: point creation
 
+    /// The visible point closest to `p` within tolerance, or nil.
+    /// Tolerance has a 0.05 world-unit minimum so a point stays clickable when
+    /// the view is zoomed in.
     func existingPoint(near p: Vec2, tolerance: Double) -> UUID? {
         var e = evaluator()
         var best: (UUID, Double)?
@@ -22,7 +25,11 @@ extension SketchModel {
         return best?.0
     }
 
+    /// Returns a point id for a click at `p`, creating what the click needs: an
+    /// existing point under the pointer, an intersection on a crossing, a point on
+    /// a nearby path, or a free point. Tolerance has a 0.05 minimum.
     func ensurePoint(at p: Vec2, tolerance: Double, anchor: Vec2? = nil) -> UUID {
+        // Resolve the smart-snapped target and its guides.
         let smart = smartSnappedPoint(p, tolerance: tolerance, anchor: anchor)
         let target = smart.point
         if settings.snapToPoints,
@@ -45,7 +52,7 @@ extension SketchModel {
             smartGuides = smart.guides
             return object.id
         }
-        // Attach to a path when the click is close to one.
+        // Attach to the nearest path when the click is close to one.
         var e = evaluator()
         var bestPath: (UUID, Double)?
         for object in objects where object.visible {
@@ -59,6 +66,7 @@ extension SketchModel {
             }
         }
         if let (id, _) = bestPath, let path = e.evaluate(id).path {
+            // Store the nearest position along the path as its parameter.
             checkpoint("Add Point")
             let param = path.nearestParam(to: target)
             var object = makeObject(kind: .pointOnPath(path: id, param: param))
@@ -68,6 +76,7 @@ extension SketchModel {
             smartGuides = smart.guides
             return object.id
         }
+        // Fall back to an existing point, then to a new free point.
         if settings.snapToPoints,
            let existing = existingPoint(near: target, tolerance: max(tolerance, 0.05)) {
             smartGuides = smart.guides
@@ -94,13 +103,19 @@ extension SketchModel {
 
     // MARK: canvas tool actions
 
+    /// Performs the current tool's action for a click at `p`. Selection hits or
+    /// clears, points reuse or create, lines and circles collect two draft points,
+    /// polygons accumulate vertices until the first is clicked again, and angles
+    /// collect three.
     func clickCanvas(at p: Vec2, tolerance: Double, additive: Bool) {
+        // Clear smart guides that the previous tool left behind.
         if tool != .segment && tool != .ray && tool != .line
             && tool != .circle && tool != .polygon && tool != .angle {
             smartGuides = []
         }
         switch tool {
         case .select:
+            // Select the hit object, or clear when the click lands on nothing.
             if let hit = hitTest(p, tolerance: tolerance) {
                 select(hit, additive: additive)
             } else {
@@ -111,6 +126,7 @@ extension SketchModel {
             break
 
         case .point:
+            // Reuse a point already under the pointer before creating one.
             if let existing = existingPoint(near: p, tolerance: tolerance) {
                 select(existing)
                 return
@@ -120,6 +136,7 @@ extension SketchModel {
             statusMessage = "Point created"
 
         case .segment, .ray, .line:
+            // First click starts the draft, second click draws the shape.
             if draft.count == 0 {
                 let id = ensurePoint(at: p, tolerance: tolerance)
                 draft = [id]
@@ -153,6 +170,7 @@ extension SketchModel {
             }
 
         case .circle:
+            // First click sets the centre, second sets the through-point.
             if draft.count == 0 {
                 draft = [ensurePoint(at: p, tolerance: tolerance)]
                 selection = draft
@@ -175,6 +193,7 @@ extension SketchModel {
             }
 
         case .polygon:
+            // Each click adds a vertex; clicking the first one closes the shape.
             let id = ensurePoint(at: p, tolerance: tolerance, anchor: draftAnchor)
             if let first = draft.first, id == first, draft.count >= 3 {
                 finishPolygon()
@@ -187,6 +206,8 @@ extension SketchModel {
             statusMessage = draft.count >= 3 ? "Press Return to close the polygon" : "Click more vertices"
 
         case .angle:
+            // The first two clicks pick the far point and the vertex, the third
+            // closes the angle.
             if draft.count < 2 {
                 let id = ensurePoint(at: p, tolerance: tolerance, anchor: draftAnchor)
                 if draft.count == 0 {
@@ -223,6 +244,8 @@ extension SketchModel {
         }
     }
 
+    /// Closes the draft polygon and selects it.
+    /// At least three vertices are needed; the status bar says so otherwise.
     func finishPolygon() {
         guard draft.count >= 3 else {
             statusMessage = "A polygon needs at least three points"
@@ -238,6 +261,7 @@ extension SketchModel {
         statusMessage = "Polygon created"
     }
 
+    /// Abandons the draft points and clears the smart guides.
     func cancelDraft() {
         draft = []
         smartGuides = []

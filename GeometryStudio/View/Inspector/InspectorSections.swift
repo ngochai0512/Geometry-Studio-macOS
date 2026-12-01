@@ -173,6 +173,8 @@ extension InspectorView {
         }
     }
 
+    /// Builds a labelled number field for a length with its unit after it,
+    /// keeping a 72-point minimum so the digits stay visible.
     private func lengthField(_ title: String, _ value: Binding<Double>) -> some View {
         LabeledContent(title) {
             HStack(spacing: 6) {
@@ -185,6 +187,8 @@ extension InspectorView {
         }
     }
 
+    /// Builds a parameter's value slider and its minimum and maximum fields.
+    /// The slider spans the stored bounds in either order.
     @ViewBuilder
     private func parameterControls(_ id: UUID, minimum: Double, maximum: Double) -> some View {
         LabeledContent("Value") {
@@ -205,6 +209,8 @@ extension InspectorView {
         }
     }
 
+    /// Builds a coordinate system's kind, unit and step controls. The step is
+    /// typed in the chosen unit, whose short name follows the field.
     @ViewBuilder
     private func coordinateControls(_ id: UUID, unit: LengthUnit) -> some View {
         LabeledContent("Type") {
@@ -236,6 +242,9 @@ extension InspectorView {
         }
     }
 
+    /// Builds the numeric fields for a graph feature: a from/to range for
+    /// integrals, that range plus a step for tables, and an x for tangents.
+    /// Derivatives take none.
     @ViewBuilder
     private func graphControls(_ id: UUID, feature: GraphFeature) -> some View {
         switch feature {
@@ -551,6 +560,8 @@ extension InspectorView {
         return result
     }
 
+    /// Reports whether an object passes the current Layers filter. Paths mean
+    /// lines or arcs; hidden and locked read visibility and the lock flag.
     private func matchesBrowserFilter(_ object: SketchObject) -> Bool {
         switch browserFilter {
         case .all:
@@ -655,6 +666,8 @@ extension InspectorView {
         }
     }
 
+    /// Builds one Layers row: icon, name and the hidden or locked badge, with a
+    /// context menu of the common actions for that object.
     private func objectRow(_ object: SketchObject) -> some View {
         HStack(spacing: 7) {
             Label {
@@ -701,6 +714,8 @@ extension InspectorView {
         }
     }
 
+    /// Builds a leading-aligned button with a symbol and a short label that
+    /// shrinks to 75% instead of truncating in the narrow inspector.
     private func actionButton(_ title: String, _ symbol: String,
                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -711,6 +726,8 @@ extension InspectorView {
         }
     }
 
+    /// Selects the row's object when a context action targets it, leaving an
+    /// existing multi-selection that already holds the id alone.
     private func selectForRow(_ id: UUID) {
         if !model.selection.contains(id) {
             model.selection = [id]

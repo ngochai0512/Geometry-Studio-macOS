@@ -4,12 +4,16 @@ import Foundation
 import Testing
 @testable import GeometryStudio
 
+/// Builds a free point at the given position, ready to evaluate or reference
+/// by id.
 private func freePoint(_ p: Vec2) -> SketchObject {
     var object = SketchObject(kind: .freePoint)
     object.position = p
     return object
 }
 
+/// Reports whether a resolved point lies within 1e-7 of the expected one;
+/// a missing point never matches.
 private func near(_ a: Vec2?, _ b: Vec2) -> Bool {
     guard let a else {
         return false
@@ -19,6 +23,7 @@ private func near(_ a: Vec2?, _ b: Vec2) -> Bool {
 
 @Suite("GeometryEval")
 struct GeometryEvalTests {
+    /// Verifies that a midpoint resolves its two parent points and lands between them.
     @Test("midpoint resolves its parent points")
     func midpoint() {
         let a = freePoint(Vec2(0, 0))
@@ -28,6 +33,8 @@ struct GeometryEvalTests {
         #expect(near(eval.point(mid.id), Vec2(2, 1)))
     }
 
+    /// Verifies that a dependent listed before its parents still evaluates, so
+    /// array order does not matter.
     @Test("dependents evaluate even when listed first")
     func dependencyOrdering() {
         let p = freePoint(Vec2(0, 0))
@@ -40,6 +47,8 @@ struct GeometryEvalTests {
         #expect(near(eval.point(image.id), Vec2(0, 2)))
     }
 
+    /// Verifies that a rotation reads its marked angle live: moving the third
+    /// mark point flips the image.
     @Test("a marked rotation angle is read live")
     func markedRotation() {
         let center = freePoint(Vec2(0, 0))
@@ -65,6 +74,8 @@ struct GeometryEvalTests {
         #expect(near(reevaluated.point(image.id), Vec2(0, -2)))
     }
 
+    /// Verifies that a dilation reads its marked ratio live: lengthening the
+    /// second marked segment shrinks the image.
     @Test("a marked dilation ratio is read live")
     func markedDilation() {
         let center = freePoint(Vec2(0, 0))
@@ -92,6 +103,8 @@ struct GeometryEvalTests {
         #expect(near(reevaluated.point(image.id), Vec2(1, 1)))
     }
 
+    /// Verifies that the perpendicular bisector passes through the midpoint at a
+    /// right angle, so a point above it sits at distance zero.
     @Test("perpendicular bisector is the perpendicular through the midpoint")
     func perpendicularBisector() {
         let a = freePoint(Vec2(0, 0))
@@ -101,6 +114,8 @@ struct GeometryEvalTests {
         #expect((eval.path(line.id)?.distance(to: Vec2(1, 5)) ?? 1) < 1e-7)
     }
 
+    /// Verifies the tangent construction: the touch point is where the radius
+    /// turns perpendicular to the tangent.
     @Test("a tangent from a point touches the circle")
     func tangentFromPoint() {
         let center = freePoint(Vec2(0, 0))
@@ -115,6 +130,8 @@ struct GeometryEvalTests {
         #expect((eval.path(tangent.id)?.distance(to: Vec2(0.5, sqrt(0.75))) ?? 1) < 1e-7)
     }
 
+    /// Verifies that two equal circles give a radical axis through the midpoint
+    /// of their centres, perpendicular to the joining line.
     @Test("the radical axis of equal circles is their perpendicular bisector")
     func radicalAxis() {
         let c1 = freePoint(Vec2(0, 0))
@@ -129,6 +146,7 @@ struct GeometryEvalTests {
         #expect((eval.path(axis.id)?.distance(to: Vec2(1, 4)) ?? 1) < 1e-7)
     }
 
+    /// Verifies that a vector sum adds the two displacements head to tail.
     @Test("vector sums add their displacements")
     func vectorSum() {
         let origin = freePoint(Vec2(0, 0))
@@ -143,6 +161,8 @@ struct GeometryEvalTests {
         #expect(near(arrow?.to, Vec2(1, 1)))
     }
 
+    /// Verifies that the coordinate distance reports a Δx/Δy text and the gap
+    /// of 5 for points 3 and 4 apart.
     @Test("coordinate distance reports both components")
     func coordinateDistance() {
         let a = freePoint(Vec2(1, 2))
@@ -154,6 +174,7 @@ struct GeometryEvalTests {
         #expect(abs((result.value ?? 0) - 5) < 1e-7)
     }
 
+    /// Verifies that a parameter reports its value and labels the text with its name.
     @Test("parameters expose their value")
     func parameterValue() {
         var parameter = SketchObject(kind: .parameter(value: 3, minimum: 0, maximum: 10))
@@ -164,6 +185,7 @@ struct GeometryEvalTests {
         #expect((result.text ?? "").contains("a ="))
     }
 
+    /// Verifies that the derivative plot of x² samples a slope of 4 near x = 2.
     @Test("the derivative plot follows the sampled slope")
     func derivativePlot() {
         let plot = SketchObject(kind: .graph(.derivative("x^2")))
@@ -179,6 +201,7 @@ struct GeometryEvalTests {
         }
     }
 
+    /// Verifies that the tangent to x² at x = 1 passes through (2, 3).
     @Test("a tangent line uses the point and slope")
     func tangentAtX() {
         let tangent = SketchObject(kind: .graph(.tangent("x^2", x: 1)))
@@ -186,6 +209,8 @@ struct GeometryEvalTests {
         #expect((eval.path(tangent.id)?.distance(to: Vec2(2, 3)) ?? 1) < 1e-5)
     }
 
+    /// Verifies that a value table covers the requested range and includes its
+    /// sampled values.
     @Test("a value table includes the sampled values")
     func valueTable() {
         let table = SketchObject(kind: .graph(.table("x^2", from: 0, to: 2, step: 1)))
@@ -195,6 +220,8 @@ struct GeometryEvalTests {
         #expect(text.contains("4"))
     }
 
+    /// Verifies that a point on a segment at parameter 0.5 resolves to the
+    /// midpoint of the segment.
     @Test("point on a segment at half its parameter is the midpoint")
     func pointOnPath() {
         let a = freePoint(Vec2(0, 0))
@@ -205,6 +232,7 @@ struct GeometryEvalTests {
         #expect(near(eval.point(onPath.id), Vec2(1, 0)))
     }
 
+    /// Verifies that an intersection returns the root named by its index.
     @Test("intersection returns the requested root")
     func intersectionIndex() {
         let a = freePoint(Vec2(-2, 0))
@@ -219,6 +247,7 @@ struct GeometryEvalTests {
         #expect(near(eval.point(hit.id), Vec2(0, 0)))
     }
 
+    /// Verifies that the distance measurement reports the gap with a unit prefix.
     @Test("distance measurement reports the gap")
     func distanceMeasurement() {
         let a = freePoint(Vec2(0, 0))
@@ -230,6 +259,8 @@ struct GeometryEvalTests {
         #expect(result.text?.hasPrefix("m ") == true)
     }
 
+    /// Verifies the abscissa, ordinate, polar distance and polar direction of a
+    /// point, including the `atan2` angle for (3, 4).
     @Test("coordinate measurements read x, y, radius and direction")
     func coordinateMeasurements() {
         let a = freePoint(Vec2(3, 4))
@@ -246,6 +277,8 @@ struct GeometryEvalTests {
         #expect(abs((eval.evaluate(polarDirection.id).value ?? 0) - atan2(4.0, 3.0)) < 1e-9)
     }
 
+    /// Verifies that an arc through three points takes their circumcircle as its
+    /// centre and radius, sweeping half a turn through the middle point.
     @Test("an arc through three points is centred on their circumcircle")
     func arcThroughPoints() {
         let a = freePoint(Vec2(0, 0))
@@ -264,6 +297,8 @@ struct GeometryEvalTests {
         #expect(abs(sweep + .pi) < 1e-9)
     }
 
+    /// Verifies that an arc on a circle keeps the circle's centre and radius and
+    /// sweeps counter-clockwise from start to end.
     @Test("an arc on a circle runs counter-clockwise between its points")
     func arcOnCircle() {
         let center = freePoint(Vec2(0, 0))
@@ -285,6 +320,7 @@ struct GeometryEvalTests {
         #expect(abs(sweep - .pi / 2) < 1e-9)
     }
 
+    /// Verifies that the arc angle and arc length of a half-turn arc both report π.
     @Test("arc angle and length measurements")
     func arcMeasurements() {
         let a = freePoint(Vec2(0, 0))
@@ -300,6 +336,8 @@ struct GeometryEvalTests {
         #expect(abs((eval.evaluate(length.id).value ?? 0) - .pi) < 1e-9)
     }
 
+    /// Verifies that an object whose parents include itself resolves to nothing
+    /// instead of recursing forever.
     @Test("a self-referencing object yields nothing instead of recursing")
     func cycleSafety() {
         var object = SketchObject(kind: .freePoint)
@@ -308,6 +346,8 @@ struct GeometryEvalTests {
         #expect(eval.point(object.id) == nil)
     }
 
+    /// Verifies that a circle built from a centre point and a numeric radius
+    /// keeps both values when resolved.
     @Test("a circle can be built from its centre and a numeric radius")
     func circleByRadius() {
         let center = freePoint(Vec2(1, 2))
@@ -322,6 +362,8 @@ struct GeometryEvalTests {
         #expect(abs(radius - 3) < 1e-9)
     }
 
+    /// Verifies that a sector fill includes the centre and a segment fill stops
+    /// at the chord.
     @Test("arc fills produce sector and segment regions")
     func arcFills() {
         let a = freePoint(Vec2(0, 0))
@@ -350,6 +392,7 @@ struct GeometryEvalTests {
         #expect(!segmentPoints.contains { $0.distance(to: Vec2(1, 0)) < 1e-7 })
     }
 
+    /// Verifies that a definition names the construction and its parents by label.
     @Test("definitions name the parents of a construction")
     func definitions() {
         var a = freePoint(Vec2(0, 0))

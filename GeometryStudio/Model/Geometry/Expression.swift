@@ -18,6 +18,10 @@ struct Expression {
         case comma
     }
 
+    /// Builds an expression from `source`, or returns nil when the text cannot be
+    /// tokenised. A leading `y =` or `f(x) =` is stripped, then numbers, names, the
+    /// operators `+ - * / ^` and brackets or commas are read; anything else rejects
+    /// the source.
     init?(_ source: String) {
         var text = source.trimmingCharacters(in: .whitespacesAndNewlines)
         // Allow what people type into a graph box: "y = 2x+1", "f(x)=sin x".
@@ -30,6 +34,7 @@ struct Expression {
                     .trimmingCharacters(in: .whitespaces)
             }
         }
+        // Split the remaining text into numbers, names and punctuation.
         var out: [Token] = []
         let chars = Array(text.lowercased())
         var i = 0
@@ -82,10 +87,16 @@ struct Expression {
         tokens = out
     }
 
+    /// Sets the unit `sin`, `cos` and `tan` expect their argument in; the default is
+    /// `AngleUnit.radians`.
     mutating func setAngleUnit(_ unit: AngleUnit) {
         angleUnit = unit
     }
 
+    /// Evaluates the expression with `x` bound and any extra `variables` looked up
+    /// by name; `x` overrides a variable of the same name. Returns nil unless the
+    /// whole token stream is consumed, so a partly parsed expression reports no
+    /// value rather than a wrong prefix.
     mutating func evaluate(x: Double = 0, variables: [String: Double] = [:]) -> Double? {
         index = 0
         var vars = variables
@@ -99,9 +110,11 @@ struct Expression {
         return value
     }
 
+    /// Returns the next token without consuming it, or nil at the end.
     private mutating func peek() -> Token? {
         index < tokens.count ? tokens[index] : nil
     }
+    /// Consumes and returns the next token, or nil at the end.
     private mutating func take() -> Token? {
         guard index < tokens.count else {
             return nil
@@ -111,6 +124,7 @@ struct Expression {
         }
         return tokens[index]
     }
+    /// Consumes `t` when it comes next, reporting whether it did.
     private mutating func match(_ t: Token) -> Bool {
         if peek() == t {
             index += 1
@@ -119,6 +133,8 @@ struct Expression {
         return false
     }
 
+    /// Parses a sum or difference of terms, left to right, returning nil when any
+    /// term fails.
     private mutating func parseExpression(_ vars: [String: Double]) -> Double? {
         var value = parseTerm(vars)
         while let tok = peek(), case .op(let op) = tok, op == "+" || op == "-" {
@@ -131,6 +147,9 @@ struct Expression {
         return value
     }
 
+    /// Parses a product or quotient, left to right, and treats a following atom as
+    /// implicit multiplication (`2x`, `2(x+1)`). Division by a magnitude under
+    /// 1e-15 returns nil instead of an infinite value.
     private mutating func parseTerm(_ vars: [String: Double]) -> Double? {
         var value = parseUnary(vars)
         while let tok = peek() {
@@ -153,6 +172,8 @@ struct Expression {
         return value
     }
 
+    /// True when the token can start an atom, which makes implicit multiplication
+    /// possible.
     private func startsAtom(_ token: Token) -> Bool {
         switch token {
         case .number, .name, .lparen:
@@ -162,6 +183,8 @@ struct Expression {
         }
     }
 
+    /// Parses a leading sign: minus negates the unary that follows and plus is
+    /// dropped, both recursively so `--x` works.
     private mutating func parseUnary(_ vars: [String: Double]) -> Double? {
         if let tok = peek(), case .op(let op) = tok, op == "-" {
             _ = take()
@@ -174,6 +197,8 @@ struct Expression {
         return parsePower(vars)
     }
 
+    /// Parses an atom and an optional `^` whose right side is a unary, so powers
+    /// group to the right (`2^3^2` is `2^(3^2)`).
     private mutating func parsePower(_ vars: [String: Double]) -> Double? {
         guard let base = parseAtom(vars) else {
             return nil
@@ -188,6 +213,10 @@ struct Expression {
         return base
     }
 
+    /// Parses one atom: a number, a bracketed expression, or a name resolved as a
+    /// variable, a constant (`pi`, `π`, `e`) or a supported function. Functions take
+    /// a bracketed argument or a single term (`sin x`). Domain errors such as
+    /// `sqrt(-1)`, `ln(0)` or a tangent beyond 1e12 return nil.
     private mutating func parseAtom(_ vars: [String: Double]) -> Double? {
         guard let tok = take() else {
             return nil
@@ -264,6 +293,8 @@ struct Expression {
         }
     }
 
+    /// Converts a trig argument from degrees to radians unless the angle unit is
+    /// `AngleUnit.radians`.
     private func trigInput(_ x: Double) -> Double {
         angleUnit == .radians ? x : x * .pi / 180
     }

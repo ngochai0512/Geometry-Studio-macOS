@@ -202,12 +202,18 @@ extension InspectorView {
 
     // MARK: - Mutations
 
+    /// Applies a style edit to every selected object as one undoable change.
+    /// Opens a checkpoint under `name`, reusing `key` so repeated writes merge
+    /// into one history entry.
     func applyToSelection(_ name: String, coalescing key: String? = nil,
                           _ change: (inout SketchObject) -> Void) {
+        // Leave history untouched when nothing is selected.
         guard !model.selection.isEmpty else {
             return
         }
+        // Open one checkpoint so the whole batch undoes in one step.
         model.checkpoint(name, coalescing: key)
+        // Rewrite each selected object through its index.
         for id in model.selection {
             if let i = model.index(of: id) {
                 change(&model.objects[i])
