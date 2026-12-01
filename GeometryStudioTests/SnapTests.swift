@@ -166,7 +166,10 @@ struct SnapTests {
         var parser = try #require(Expression("sin(20x)"))
         parser.setAngleUnit(model.settings.angleUnit)
         for hit in hits {
-            let y = try #require(parser.evaluate(x: hit.x))
+            // `#require` captures its receiver immutably, and `evaluate` is
+            // mutating, so the call has to happen before the macro.
+            let evaluated = parser.evaluate(x: hit.x)
+            let y = try #require(evaluated)
             #expect(abs(y - hit.y) < 1e-5)
             #expect(abs(hit.y) < 1e-6)
         }
