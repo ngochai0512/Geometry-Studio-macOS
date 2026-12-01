@@ -5,12 +5,13 @@ on:
   pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:
     runs-on: xcode-27
+    timeout-minutes: 40
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -58,10 +59,27 @@ jobs:
           test -d "$GENERATED/GeometryStudio.xcodeproj"
 
       - name: Build package
-        run: swift build -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110
+        run: |
+          swift build --scratch-path "$RUNNER_TEMP/swift-build" \
+            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110
 
       - name: Test package
-        run: swift test -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110
+        run: |
+          set +e
+          swift test --scratch-path "$RUNNER_TEMP/swift-build" \
+            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110 \
+            2>&1 | tee "$RUNNER_TEMP/test.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            # Surface the failing tests as annotations: the raw log needs
+            # admin rights, annotations are readable on a public repository.
+            grep -E "✘|recorded an issue|error:" "$RUNNER_TEMP/test.log" | head -20 |
+              while IFS= read -r line; do
+                echo "::error::${line//'%'/'%25'}"
+              done
+            exit "$status"
+          fi
 
       - name: Build app target
         run: |
@@ -92,5 +110,5 @@ jobs:
 
       - name: Screenshot smoke test
         run: |
-          ./.build/debug/GeometryStudio --screenshot "$RUNNER_TEMP/geometry-studio.png"
+          "$RUNNER_TEMP/swift-build/debug/GeometryStudio" --screenshot "$RUNNER_TEMP/geometry-studio.png"
           test -s "$RUNNER_TEMP/geometry-studio.png"

@@ -10,6 +10,7 @@ permissions:
 jobs:
   release:
     runs-on: xcode-27
+    timeout-minutes: 90
     env:
       SCHEME: GeometryStudio
       PROJECT: GeometryStudio.xcodeproj
@@ -76,7 +77,9 @@ jobs:
           # checked in rather than regenerating over that upgrade.
 
       - name: Test package
-        run: swift test -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110
+        run: |
+          swift test --scratch-path "$RUNNER_TEMP/swift-build" \
+            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110
 
       - name: Import Developer ID certificate
         if: steps.signing.outputs.signed == 'true'
