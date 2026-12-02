@@ -64,24 +64,26 @@ extension SketchCanvas {
                         let tol = 9 / model.settings.scale
                         let hit = model.hitTest(world, tolerance: tol)
                         let hitObject = hit.flatMap { model.objectByID($0) }
-                        // A label or caption wins, because it sits on top of its object.
-                        if let labelHit = model.hitTestLabel(world, tolerance: tol),
-                           let object = model.objectByID(labelHit) {
+                        // A point wins over its own label and over a bounding-box
+                        // handle: a label can sit on the point, and on an
+                        // axis-aligned segment the corner handles sit on the
+                        // endpoints, where scaling would move both.
+                        if let hit, let hitObject,
+                           hitObject.isPointLike || isTransformedPoint(hitObject),
+                           !hitObject.isLocked {
+                            pressHitID = hit
+                            dragNeedsHold = !model.selection.contains(hit)
+                            dragPointID = model.beginDrag(at: world, tolerance: tol)
+                        } else if let labelHit = model.hitTestLabel(world, tolerance: tol),
+                                  let object = model.objectByID(labelHit) {
+                            // Labels and captions drag on their own only when no
+                            // point is under the pointer.
                             pressHitID = labelHit
                             dragNeedsHold = !model.selection.contains(labelHit)
                             dragLabelID = labelHit
                             dragLabelBaseOffset = object.offset
                             dragLabelBasePosition = object.position ?? .zero
                             dragLabelIsCaption = isPositionCard(object)
-                        } else if let hit, let hitObject,
-                                  hitObject.isPointLike || isTransformedPoint(hitObject),
-                                  !hitObject.isLocked {
-                            // A point wins over a bounding-box handle: on an
-                            // axis-aligned segment the corner handles sit on the
-                            // endpoints, and scaling would move both.
-                            pressHitID = hit
-                            dragNeedsHold = !model.selection.contains(hit)
-                            dragPointID = model.beginDrag(at: world, tolerance: tol)
                         } else if let handle = selectionHandleHit(value.startLocation, size: size) {
                             // Grab a corner handle to scale, or the stalk above to rotate.
                             selectionHandle = handle

@@ -459,7 +459,7 @@ extension SketchModel {
     /// Keeps the original label when it is still unique. Points get the next free
     /// letter; other objects a numeric suffix such as "d 2" so calculation
     /// variables do not collide.
-    private func uniqueCopiedLabel(_ original: SketchObject) -> String {
+    func uniqueCopiedLabel(_ original: SketchObject) -> String {
         let label = original.label
         guard !label.isEmpty else {
             return label
@@ -482,7 +482,7 @@ extension SketchModel {
 
     /// Rewrites every parent id inside a kind through the copy map. Ids outside
     /// the payload are left alone, so the copy still resolves them.
-    private func remappedKind(_ kind: ObjectKind, using map: [UUID: UUID]) -> ObjectKind {
+    func remappedKind(_ kind: ObjectKind, using map: [UUID: UUID]) -> ObjectKind {
         /// Maps a parent id to its copy, leaving ids outside the payload alone.
         func m(_ id: UUID) -> UUID {
             map[id] ?? id
