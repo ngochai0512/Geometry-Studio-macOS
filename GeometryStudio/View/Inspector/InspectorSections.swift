@@ -63,8 +63,18 @@ extension InspectorView {
                     Image(systemName: model.symbol(for: object))
                         .foregroundStyle(.tint)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(objectName.isEmpty ? type : objectName)
-                            .font(.callout.weight(.semibold))
+                        if object.isPointLike {
+                            // The header is the rename field for points; the
+                            // separate Label row was removed for them.
+                            TextField(type, text: labelBinding(id))
+                                .textFieldStyle(.plain)
+                                .font(.callout.weight(.semibold))
+                                .frame(minWidth: 48, maxWidth: 180, alignment: .leading)
+                                .help("Math: ^{2}, _{1}, \\alpha, \\overline{AB}, \\widehat{AB}")
+                        } else {
+                            Text(objectName.isEmpty ? type : objectName)
+                                .font(.callout.weight(.semibold))
+                        }
                         if definitionRepeatsHeader {
                             if !objectName.isEmpty {
                                 Text(type)
@@ -80,7 +90,7 @@ extension InspectorView {
                     }
                 }
 
-                if needsLabel(object) {
+                if needsLabel(object), !object.isPointLike {
                     LabeledContent("Label") {
                         TextField("Label", text: labelBinding(id))
                             .textFieldStyle(.bordered)
@@ -89,16 +99,6 @@ extension InspectorView {
                             .font(.subheadline)
                             .help("Math: ^{2}, _{1}, \\alpha, \\overline{AB}, \\widehat{AB}")
                     }
-                }
-
-                if needsLabel(object), !object.label.isEmpty {
-                    Text(MathLabel.attributed(object.label,
-                                              base: .callout,
-                                              script: .caption2,
-                                              superscriptOffset: 5,
-                                              subscriptOffset: -2))
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
                 }
 
                 if case .caption = object.kind {
@@ -145,8 +145,8 @@ extension InspectorView {
            let object = model.objectByID(id) {
             if case .freePoint = object.kind {
                 Section("Position") {
-                    lengthField("x", pointXBinding(id))
-                    lengthField("y", pointYBinding(id))
+                    coordinateField("x", pointXBinding(id))
+                    coordinateField("y", pointYBinding(id))
                 }
             } else if case .circleRadius = object.kind {
                 Section("Geometry") {
@@ -184,6 +184,17 @@ extension InspectorView {
                 Text(model.settings.lengthUnit.short)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    /// Builds a labelled coordinate field with no unit suffix: a coordinate
+    /// pair is dimensionless on screen even though it is stored in the canvas
+    /// unit.
+    private func coordinateField(_ title: String, _ value: Binding<Double>) -> some View {
+        LabeledContent(title) {
+            TextField(title, value: value, format: .number)
+                .textFieldStyle(.roundedBorder)
+                .frame(minWidth: 72)
         }
     }
 

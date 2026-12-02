@@ -164,11 +164,16 @@ extension SketchModel {
         return eval.definition(of: object.id)
     }
 
-    /// The definition with the object's name removed, for the inspector header
-    /// where the name is already the title. Parameters show "Value" and the range;
-    /// a name absent from the text leaves it unchanged.
+    /// The definition with the name removed, for the inspector header where the
+    /// name is the title. Free points show the kind only because Position shows
+    /// their coordinates; parameters show their value and range.
     func headerDefinition(for object: SketchObject) -> String {
         let definition = definition(for: object)
+        // The Position fields already show x and y, so the header names the
+        // kind only.
+        if case .freePoint = object.kind {
+            return "Free point"
+        }
         if case .parameter = object.kind {
             // The name is the title; keep the value and range only.
             if let separator = definition.range(of: " = ") {
