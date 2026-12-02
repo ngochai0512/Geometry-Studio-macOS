@@ -1,8 +1,25 @@
 // App scenes: document windows, new-document defaults and Settings.
 
+import AppKit
 import SwiftUI
 
+/// Restores document windows and tab groups across launches.
+private final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Enables native window tabs before the first document window exists.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSWindow.allowsAutomaticWindowTabbing = true
+    }
+
+    /// Opts into secure state restoration, which macOS needs to save windows
+    /// and their tab groups.
+    func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
+        true
+    }
+}
+
 struct GeometryStudioApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     var body: some Scene {
         DocumentGroup { document in
             DocumentWorkspace(document: document)
@@ -19,6 +36,8 @@ struct GeometryStudioApp: App {
         }
         .defaultSize(width: 1320, height: 860)
         .windowToolbarStyle(.unified)
+        .windowResizability(.contentMinSize)
+        .restorationBehavior(.automatic)
         .commands {
             SketchCommands()
         }

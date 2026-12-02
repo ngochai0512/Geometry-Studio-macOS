@@ -44,7 +44,7 @@ Standard, dense, triangular, polar, and isometric grids. Plot `y = …` function
 Animate a point along its path (0.25×–4×, forward/reverse, step-by-frame), trace moving objects, and build loci from a driver point.
 
 **Share it**
-A real Mac document app: autosave, Versions, tabs, multiple windows. Print to one page, or export vector PDF, SVG, and 2× PNG for slides and papers. Present full-screen with the chrome hidden.
+A real Mac document app: autosave, Versions, tabs, multiple windows, and window and tab restoration across launches. Print to one page, or export vector PDF, SVG, and 2× PNG for slides and papers. Present full-screen with the chrome hidden.
 
 A few thoughtful touches: smart guides and snapping with haptics, ⌘K command palette, named undo history (80 steps), construction protocol, math labels (`x^{2}`, `\alpha`, `\overline{AB}`), light/dark/paper canvas themes, and VoiceOver descriptions.
 

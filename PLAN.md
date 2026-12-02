@@ -6,7 +6,7 @@ Anyone adding a new **object family** (arc, mark, vector, table, picture, button
 
 ## Status snapshot
 
-Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing, locus, calculations, named undo/redo with history menu (80 deep) and an undo history panel, versioned JSON `.gsp` save/open, document-based windows with autosave, Versions, Open Recent and tabs, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gsp` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode.
+Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing, locus, calculations, named undo/redo with history menu (80 deep) and an undo history panel, versioned JSON `.gsp` save/open, document-based windows with autosave, Versions, Open Recent and tabs, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gsp` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode.
 
 Missing outright: tables, iterations, custom tools, scripts, action buttons, pictures, pages, parametric plots, hot text.
 
@@ -82,7 +82,7 @@ Item 12 ships as two fill modes on the arc object: Sector (centre wedge) and Seg
 | 45 | Dark-mode-aware canvas, theme presets, custom paper tints | S | [x] |
 | 46 | Full localization via String Catalog; RTL canvas mirroring | M | [ ] |
 | 47 | Accessibility: VoiceOver object descriptions, keyboard-only construction, high contrast | M | [ ] |
-| 48 | Window state restore, tabs, Stage Manager behaviour | S | [ ] |
+| 48 | Window state restore, tabs, Stage Manager behaviour | S | [x] |
 | 49 | Math labels: superscripts, subscripts, Greek, overline, arc notation | M | [x] |
 | 50 | Presentation mode: hide chrome, full screen, page through | S | [x] |
 

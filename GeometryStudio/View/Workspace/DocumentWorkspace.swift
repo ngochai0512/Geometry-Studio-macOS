@@ -5,6 +5,7 @@ import SwiftUI
 struct DocumentWorkspace: View {
     var document: SketchFileDocument
     @State private var model: SketchModel
+    @SceneStorage("inspectorVisible") private var storedInspectorVisible = true
     @Environment(\.undoManager) private var windowUndoManager
 
     /// Creates the workspace for one document, building the model once from
@@ -22,6 +23,11 @@ struct DocumentWorkspace: View {
                 // The window's undo manager is the only undo stack; Edit > Undo
                 // and the document's edited state both read it.
                 model.undoManager = windowUndoManager
+                // Scene storage carries the panel state across launches.
+                model.inspectorVisible = storedInspectorVisible
+            }
+            .onChange(of: model.inspectorVisible) { _, visible in
+                storedInspectorVisible = visible
             }
             .onChange(of: model.document) { _, newValue in
                 if document.sketch != newValue {
