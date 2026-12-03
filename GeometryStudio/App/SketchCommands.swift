@@ -248,6 +248,21 @@ struct SketchCommands: Commands {
             }
             .keyboardShortcut("0", modifiers: [.command, .shift])
             .disabled(model?.selection.isEmpty != false)
+            Menu("Axes Scale") {
+                ForEach(GridMetrics.verticalScaleChoices, id: \.self) { choice in
+                    Button {
+                        model?.setVerticalScale(choice)
+                    } label: {
+                        if model?.verticalScale == choice {
+                            Label(choice == 1 ? "Equalised (1×)" : "Vertical \(choice.formatted())×",
+                                  systemImage: "checkmark")
+                        } else {
+                            Text(choice == 1 ? "Equalised (1×)" : "Vertical \(choice.formatted())×")
+                        }
+                    }
+                }
+            }
+            .disabled(model == nil)
             Divider()
             Toggle("Show Grid", isOn: Binding(
                 get: { model?.settings.grid ?? true },

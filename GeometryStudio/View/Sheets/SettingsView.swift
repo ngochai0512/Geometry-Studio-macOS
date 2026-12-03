@@ -89,7 +89,7 @@ struct SettingsView: View {
                 Toggle("GPU rendering", isOn: $settings.useMetalRenderer)
                     .disabled(!MetalCanvas.isSupported)
                     .help(MetalCanvas.isSupported
-                          ? "Draw sketch geometry with Metal"
+                          ? "Draw sketch geometry with Metal; the grid uses Core Graphics"
                           : "Metal is not available on this Mac")
             } header: {
                 Text("Rendering")

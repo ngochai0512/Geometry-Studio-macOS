@@ -122,12 +122,16 @@ struct CanvasSettings: Codable, Hashable {
         if !scale.isFinite || scale <= 0 {
             scale = SketchMetrics.pixelsPerCentimetre
         } else {
-            scale = min(max(scale, 12), 420)
+            scale = min(max(scale, GridMetrics.minimumScale), GridMetrics.maximumScale)
         }
         center = try c.decodeIfPresent(Vec2.self, forKey: .center) ?? Vec2(0, 0)
         if !center.x.isFinite || !center.y.isFinite {
             center = Vec2(0, 0)
         }
+        // Keep a saved pan inside the same Double-safe window the live model uses.
+        let maximumOffset = GridMetrics.maximumPanPoints / max(scale, GridMetrics.minimumScale)
+        center = Vec2(min(max(center.x, -maximumOffset), maximumOffset),
+                      min(max(center.y, -maximumOffset), maximumOffset))
     }
 }
 

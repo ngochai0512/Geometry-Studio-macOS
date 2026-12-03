@@ -59,8 +59,8 @@ extension SketchCanvas {
         drawMarquee(context: &context, size: size)
     }
 
-    /// Draws the CPU background beneath the Metal geometry: grid, axes and the
-    /// coordinate systems, the same background the plain canvas gets.
+    /// Draws the CPU background beneath the Metal geometry: grid, axes, labels
+    /// and the coordinate systems, the same background the plain canvas gets.
     func drawBackground(context: inout GraphicsContext, size: CGSize) {
         let rect = model.visibleRect(size: size)
         drawGrid(context: &context, size: size, rect: rect)

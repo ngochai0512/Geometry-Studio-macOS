@@ -4,9 +4,19 @@ import AppKit
 import MetalKit
 import SwiftUI
 
+/// An `MTKView` that asks for a redraw when the window moves to a display with
+/// another backing scale, so geometry strokes stay at the new pixel density.
+final class GeometryMTKView: MTKView {
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        layer?.contentsScale = window?.backingScaleFactor ?? 1
+        setNeedsDisplay(bounds)
+    }
+}
+
 /// A Metal-backed geometry layer. Grid, labels, points and interaction chrome
-/// stay in the SwiftUI canvases above and below this view; fills, paths,
-/// traces and ticks are drawn here with one triangle pipeline.
+/// stay in the SwiftUI canvases above and below this view; fills, paths and
+/// traces are drawn here with one triangle pipeline.
 struct MetalCanvas: NSViewRepresentable {
     let model: SketchModel
     var onFirstFrame: () -> Void = {}
@@ -30,21 +40,42 @@ struct MetalCanvas: NSViewRepresentable {
     /// renderer is attached once the device and pipeline build, and reports its
     /// first non-empty frame through `onFirstFrame`.
     func makeNSView(context: Context) -> MTKView {
-        let view = MTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
+        let view = GeometryMTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
         view.isPaused = true
         view.enableSetNeedsDisplay = true
         view.framebufferOnly = true
         view.colorPixelFormat = .bgra8Unorm
+        // Blend in sRGB-encoded space, matching SwiftUI/CoreGraphics, and keep
+        // the layer clear so CPU coordinate systems below remain visible.
+        view.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        view.autoResizeDrawable = true
         view.wantsLayer = true
         view.layer?.isOpaque = false
         view.layer?.backgroundColor = NSColor.clear.cgColor
+        view.layer?.contentsScale = view.window?.backingScaleFactor
+            ?? NSScreen.main?.backingScaleFactor ?? 1
+        // Four samples smooth thin geometry strokes without a second pass.
+        if let device = view.device, device.supportsTextureSampleCount(4) {
+            view.sampleCount = 4
+        }
 
-        if let device = view.device,
-           let renderer = MetalSceneRenderer(device: device, pixelFormat: view.colorPixelFormat) {
-            renderer.onFirstFrame = onFirstFrame
-            view.delegate = renderer
-            context.coordinator.renderer = renderer
+        if let device = view.device {
+            var renderer = MetalSceneRenderer(device: device,
+                                              pixelFormat: view.colorPixelFormat,
+                                              sampleCount: view.sampleCount)
+            if renderer == nil, view.sampleCount > 1 {
+                // Multisampling is an optimisation, not a requirement.
+                view.sampleCount = 1
+                renderer = MetalSceneRenderer(device: device,
+                                              pixelFormat: view.colorPixelFormat,
+                                              sampleCount: 1)
+            }
+            if let renderer {
+                renderer.onFirstFrame = onFirstFrame
+                view.delegate = renderer
+                context.coordinator.renderer = renderer
+            }
         }
         return view
     }
@@ -55,6 +86,8 @@ struct MetalCanvas: NSViewRepresentable {
         guard let renderer = context.coordinator.renderer else {
             return
         }
+        view.layer?.contentsScale = view.window?.backingScaleFactor
+            ?? NSScreen.main?.backingScaleFactor ?? 1
         renderer.update(model: model, size: view.bounds.size)
         view.setNeedsDisplay(view.bounds)
     }
@@ -85,7 +118,7 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
     /// Creates the renderer if Metal supplies a queue, the runtime shader library
     /// and a source-over blended pipeline, returning `nil` otherwise. The shader is
     /// compiled from source and passes six floats through to a clip-space vertex.
-    init?(device: MTLDevice, pixelFormat: MTLPixelFormat) {
+    init?(device: MTLDevice, pixelFormat: MTLPixelFormat, sampleCount: Int = 1) {
         guard let queue = device.makeCommandQueue() else {
             return nil
         }
@@ -118,12 +151,16 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = vertexFunction
         descriptor.fragmentFunction = fragmentFunction
+        descriptor.rasterSampleCount = max(1, sampleCount)
         let attachment = descriptor.colorAttachments[0]
         attachment?.pixelFormat = pixelFormat
         attachment?.isBlendingEnabled = true
         attachment?.sourceRGBBlendFactor = .sourceAlpha
         attachment?.destinationRGBBlendFactor = .oneMinusSourceAlpha
-        attachment?.sourceAlphaBlendFactor = .sourceAlpha
+        // The drawable is composited as premultiplied alpha. RGB is already
+        // premultiplied by the source-alpha factor above, so destination alpha
+        // must be srcA + dstA(1 - srcA), not srcA² + …
+        attachment?.sourceAlphaBlendFactor = .one
         attachment?.destinationAlphaBlendFactor = .oneMinusSourceAlpha
         guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else {
             return nil
@@ -145,8 +182,8 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
         vertices = builder.build()
     }
 
-    /// Ignores drawable resizes: `updateNSView` rebuilds the vertices from the view
-    /// bounds on every model change, so no size is kept here.
+    /// No work here: the drawable size is resolved by the view automatically and
+    /// geometry is expressed in points, so no vertex rebuild is needed.
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     /// Encodes one frame: copies the vertex list into a shared-storage buffer and
@@ -191,7 +228,7 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 }
 
-private struct MetalSceneBuilder {
+struct MetalSceneBuilder {
     let model: SketchModel
     let size: CGSize
     let rect: WorldRect
@@ -206,8 +243,8 @@ private struct MetalSceneBuilder {
         self.rect = model.visibleRect(size: size)
     }
 
-    /// Builds the triangle list for one frame in `order`: traces at 50% alpha, then
-    /// fills from the evaluated shape or its path, then strokes with a wide
+    /// Builds the triangle list for one frame in `order`: traces at 50% alpha,
+    /// then fills from the evaluated shape or its path, then strokes with a wide
     /// translucent glow behind a selected path.
     mutating func build() -> [MetalVertex] {
         var evaluator = model.evaluator()
@@ -438,9 +475,16 @@ private struct MetalSceneBuilder {
     }
 
     /// Appends a segment as two triangles forming a quad of `width`, each corner
-    /// half the width either side along the normal. Very short segments are dropped.
+    /// half the width either side along the normal. The segment is clipped to a
+    /// small margin around the viewport first, so even a spoke from a far-away
+    /// origin reaches the shader as bounded screen coordinates.
     private mutating func appendLine(_ a: CGPoint, _ b: CGPoint, color: RGBA,
                                      width: Double, alpha: Double) {
+        guard let segment = clipToViewport(a, b) else {
+            return
+        }
+        let a = segment.0
+        let b = segment.1
         let dx = b.x - a.x
         let dy = b.y - a.y
         let length = hypot(dx, dy)
@@ -455,6 +499,53 @@ private struct MetalSceneBuilder {
         let p4 = CGPoint(x: b.x - nx, y: b.y - ny)
         appendTriangle(p1, p2, p3, color: color, alpha: alpha)
         appendTriangle(p2, p4, p3, color: color, alpha: alpha)
+    }
+
+    /// Clips a screen segment to the viewport plus a margin, using Liang–Barsky.
+    /// Returns nil when the segment lies entirely outside. Bounding the endpoints
+    /// keeps every value sent to Metal small even when the world origin is far
+    /// off-screen.
+    private func clipToViewport(_ a: CGPoint, _ b: CGPoint) -> (CGPoint, CGPoint)? {
+        let margin: CGFloat = 64
+        let minX = -margin
+        let maxX = size.width + margin
+        let minY = -margin
+        let maxY = size.height + margin
+        let dx = b.x - a.x
+        let dy = b.y - a.y
+        var t0: CGFloat = 0
+        var t1: CGFloat = 1
+
+        /// Narrows the parameter interval by one edge; false when it is empty.
+        func clip(_ p: CGFloat, _ q: CGFloat) -> Bool {
+            if abs(p) < 1e-12 {
+                return q >= 0
+            }
+            let r = q / p
+            if p < 0 {
+                if r > t1 {
+                    return false
+                }
+                if r > t0 {
+                    t0 = r
+                }
+            } else {
+                if r < t0 {
+                    return false
+                }
+                if r < t1 {
+                    t1 = r
+                }
+            }
+            return true
+        }
+
+        guard clip(-dx, a.x - minX), clip(dx, maxX - a.x),
+              clip(-dy, a.y - minY), clip(dy, maxY - a.y) else {
+            return nil
+        }
+        return (CGPoint(x: a.x + t0 * dx, y: a.y + t0 * dy),
+                CGPoint(x: a.x + t1 * dx, y: a.y + t1 * dy))
     }
 
     /// Appends up to three perpendicular ticks spaced along a segment, each arm

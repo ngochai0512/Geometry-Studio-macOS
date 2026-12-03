@@ -41,9 +41,10 @@ extension SketchCanvas {
                     let dx = value.location.x - value.startLocation.x
                     let dy = value.location.y - value.startLocation.y
                     model.settings.center = panStartCenter - Vec2(
-                        dx / model.settings.scale,
-                        -dy / model.settings.scale
+                        dx / model.scaleX,
+                        -dy / model.scaleY
                     )
+                    model.clampCenter()
                     return
                 }
 
@@ -408,7 +409,7 @@ extension SketchCanvas {
     }
 
     /// Builds the pinch-to-zoom gesture, which starts each pinch from the
-    /// canvas's current scale and clamps the result between 12 and 420.
+    /// canvas's current scale and clamps the result to `GridMetrics`' tested range.
     func magnification(size: CGSize) -> some Gesture {
         MagnifyGesture()
             .onChanged { value in
@@ -416,7 +417,7 @@ extension SketchCanvas {
                     magnifyBase = model.settings.scale
                 }
                 let scale = (magnifyBase ?? SketchMetrics.pixelsPerCentimetre) * value.magnification
-                model.settings.scale = min(max(scale, 12), 420)
+                model.setZoom(scale)
             }
             .onEnded { _ in
                 magnifyBase = nil

@@ -38,7 +38,7 @@ Distance, length, perimeter, circumference, angle, area, radius, ratio, coordina
 Mark a mirror line, centre, angle, ratio, or vector — then reflect, rotate, dilate, or translate. Copies stay live: change the original and the image follows.
 
 **Graph**
-Standard, dense, triangular, polar, and isometric grids. Plot `y = …` functions with implicit multiplication and `sin x`-style shorthand, add derivatives, integrals, tangents, value tables, and solve for roots and intersections.
+Standard, dense, triangular, polar, and isometric grids. The grid is drawn with Core Graphics from only the visible lines, snapped to device pixels, with a 1-2-5 adaptive step and independent x/y scales, so it stays sharp at any zoom or pan; labels switch to scientific notation for extreme values. Plot `y = …` functions with implicit multiplication and `sin x`-style shorthand, add derivatives, integrals, tangents, value tables, and solve for roots and intersections.
 
 **Bring it to life**
 Animate a point along its path (0.25×–4×, forward/reverse, step-by-frame), trace moving objects, and build loci from a driver point.

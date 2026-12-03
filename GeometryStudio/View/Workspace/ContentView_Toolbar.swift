@@ -6,6 +6,16 @@ import Combine
 
 extension ContentView {
 
+    /// The zoom menu title. Extreme zooms use the same scientific thresholds as
+    /// the axis labels instead of rounding a tiny zoom to "0%".
+    var zoomLabel: String {
+        let percent = model.settings.scale / SketchMetrics.pixelsPerCentimetre * 100
+        if percent >= 10_000 || (percent > 0 && percent < 1) {
+            return "\(GridMetrics.formatLabel(percent))%"
+        }
+        return "\(Int(percent.rounded()))%"
+    }
+
     @ToolbarContentBuilder
     var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
@@ -59,7 +69,7 @@ extension ContentView {
                     .disabled(model.selection.isEmpty)
                 Button("Actual Size") { model.setZoom(SketchMetrics.pixelsPerCentimetre) }
             } label: {
-                Text("\(Int(model.settings.scale / SketchMetrics.pixelsPerCentimetre * 100))%")
+                Text(zoomLabel)
                     .font(.system(.subheadline, design: .rounded, weight: .semibold))
                     .monospacedDigit()
                     .frame(minWidth: 40)

@@ -36,6 +36,7 @@ struct SketchCanvas: View {
     @State var dragPreviewStart: Vec2?
     @State var dragPreviewCurrent: Vec2?
     @State var metalReady = false
+    @Environment(\.displayScale) var displayScale
     @State var editingLabelID: UUID?
     @State var labelDraft = ""
     @FocusState var labelFieldFocused: Bool
@@ -93,12 +94,13 @@ struct SketchCanvas: View {
         [UUID: [Vec2]],
         SketchTool,
         [SmartGuide],
-        UUID?
+        UUID?,
+        Double
     ) {
         let hover = (model.draft.isEmpty && model.tool != .point) ? nil : model.hoverWorld
         return (model.document, model.selection, model.draft, hover,
                 model.tracedIDs, model.tracePaths, model.tool, model.smartGuides,
-                hoveredObjectID)
+                hoveredObjectID, model.verticalScale)
     }
 
     var body: some View {

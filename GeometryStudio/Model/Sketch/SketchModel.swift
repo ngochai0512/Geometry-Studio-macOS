@@ -38,6 +38,10 @@ final class SketchModel {
     /// The canvas's last laid-out size, so Fit and the inspector use the real
     /// window instead of a guessed frame.
     var canvasSize = CGSize(width: 900, height: 720)
+    /// Vertical zoom divided by the horizontal `settings.scale`. One when the
+    /// axes are equalised; other values stretch y independently so the grid can
+    /// show unequal x and y scales. Presentation state only — not persisted.
+    var verticalScale: Double = 1
     var inspectorVisible = true
     var statusMessage: String = ""
     var showAbout = false

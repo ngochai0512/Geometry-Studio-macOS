@@ -664,15 +664,15 @@ extension SketchModel {
 
     /// Adds a coordinate system of the given kind at the first selected point, or at a silent
     /// point under the pointer.
-    /// Sizes its step with `GridMetrics.step` for the current scale and length unit.
+    /// Sizes its cell with `GridMetrics.spacing` for the current scale and length unit.
     func constructCoordinateSystem(_ kind: CoordinateKind) {
         checkpoint("Add Coordinate System")
         // Anchor at the selected point, or insert one at the pointer or view centre.
         let origin = selectedPoints().first
             ?? ensureSilentPoint(at: hoverWorld ?? lastPointerWorld ?? settings.center)
-        // Match the label spacing to the current grid.
-        let step = GridMetrics.step(scale: settings.scale,
-                                    perUnit: settings.lengthUnit.perUnit)
+        // Match the label spacing to the current grid's minor cell.
+        let step = GridMetrics.spacing(pointsPerWorldUnit: settings.scale,
+                                       worldUnitsPerDisplayUnit: settings.lengthUnit.perUnit).minor
         // Commit the system in the sketch's display unit.
         let id = commit(kind: .coordinateSystem(kind: kind, origin: origin,
                                                 step: step, unit: settings.lengthUnit),

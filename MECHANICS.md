@@ -45,7 +45,10 @@ sketches to centimetres, hundredths and degrees. The distance factor table is
 | Plain angle range | 0–180°, undirected | |
 | Directed angle range | −180…180° (radians −π…π) | |
 | Measurement decimals | 2 (hundredths), choices 0–5 | |
-| Grid spacing | the smallest unit candidate (0.1–100) at least 50 points apart (24 for the dense grid) | the grid follows the chosen unit; labels drop to every fifth line when dense |
+| Grid spacing | adaptive 1-2-5 major step near 250 points apart; minor lines split it into 5 (4 when the major step starts with 2) | computed per axis from its own scale; only the visible index range is built; labels on major lines use scientific notation beyond 1e4 / below 1e-3 |
+| Grid raster | Core Graphics filled rectangles from the current display scale; minor/major rules and ticks are 1 device pixel, axes 2 on Retina (1 on 1×), all axis-aligned rules snapped to pixel centres or boundaries | colours are pre-blended against the canvas background so lines are opaque; strengths are minor 0.16, major 0.30, axes/ticks 0.55 (bold 0.24/0.44); labels remain a SwiftUI text overlay |
+| Zoom range | 1e-3–1e6 points per world unit; pan limited to 1e9 points from the origin | keeps world→screen math inside Double's exact range at every allowed zoom |
+| Axes scale | equalised (1×) by default; View > Axes Scale offers 0.5×, 1.5× and 2× vertical stretches | presentation only, not written to the sketch |
 | Canvas scale at 100% | 28.35 points per cm (72 points per inch) | |
 | Point sizes | Dot 3, Small 4.5, Medium 6, Large 8 px | **estimated** |
 | Line width | 1.5 px default; hairline…heavy presets 0.8–3.2 | **estimated** |
@@ -106,11 +109,12 @@ above.
 - Transforms: reflect, rotate, dilate, translate (copies recompute from their source).
 - Construct, Measure and the graph extras are disabled when the selection cannot satisfy them;
   one measurement plan decides both the command and its menu item.
-- Graph: orthogonal (standard and dense), triangular, polar and isometric grids with a
-  selectable colour and bold style, axes with numbers and label styles, snapping to points, path
-  intersections (including sampled function plots), the grid, smart guides and angle increments,
-  function plots with an expression parser, derivative plots, integral shading, tangents, value
-  tables and root/intersection solvers.
+- Graph: orthogonal (standard and dense), triangular, polar and isometric grids drawn with
+  Core Graphics from only the visible line ranges and snapped to device pixels, with a
+  selectable colour and bold style, a 1-2-5 adaptive step per axis, axes with numbers and label
+  styles, snapping to points, path intersections (including sampled function plots), the grid,
+  smart guides and angle increments, function plots with an expression parser, derivative plots,
+  integral shading, tangents, value tables and root/intersection solvers.
 - Expression grammar: implicit multiplication (`2x`, `2(x+1)`, `3cos(2x)`), functions with or
   without parentheses (`sin x`), and optional `y=` / `f(x)=` prefixes. Unconsumed tokens make the
   expression invalid instead of plotting a prefix.
@@ -125,8 +129,8 @@ above.
   editable x/y, radius, length and angle for the objects that define them. "Show lengths" hides
   the segment length row.
 - Canvas: automatic (following the system appearance), light, dark, paper and custom themes,
-  with paper/notebook tints, automatic inverse tokens on dark backgrounds, and an optional
-  Metal renderer for geometry.
+  with paper/notebook tints, automatic inverse tokens on dark backgrounds, a Core Graphics grid,
+  and an optional Metal renderer for geometry.
 - Labels support lightweight math markup: superscripts, subscripts, Greek names, overlines and
   arcs.
 - Command palette (⌘K) with fuzzy search, shortcuts and recents; named undo history with a

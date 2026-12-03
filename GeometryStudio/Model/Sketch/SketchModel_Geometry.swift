@@ -47,18 +47,30 @@ extension SketchModel {
 
     /// Converts a world point to screen coordinates for a canvas of `size`.
     /// The world origin sits at the canvas centre and `settings.scale` gives
-    /// points per world unit; y flips because screen y grows downward.
+    /// points per world unit; y flips because screen y grows downward. The
+    /// vertical axis may be stretched independently by `verticalScale`.
     func screenPoint(_ p: Vec2, size: CGSize) -> CGPoint {
-        CGPoint(x: size.width / 2 + (p.x - settings.center.x) * settings.scale,
-                y: size.height / 2 - (p.y - settings.center.y) * settings.scale)
+        CGPoint(x: size.width / 2 + (p.x - settings.center.x) * scaleX,
+                y: size.height / 2 - (p.y - settings.center.y) * scaleY)
     }
 
     /// Converts a screen point to world coordinates for a canvas of `size`.
     /// The inverse of `screenPoint`: offset from the canvas centre, divide by
-    /// `settings.scale`, and flip y back to the mathematical orientation.
+    /// the axis scale, and flip y back to the mathematical orientation.
     func worldPoint(_ p: CGPoint, size: CGSize) -> Vec2 {
-        Vec2(settings.center.x + (p.x - size.width / 2) / settings.scale,
-             settings.center.y - (p.y - size.height / 2) / settings.scale)
+        Vec2(settings.center.x + (p.x - size.width / 2) / scaleX,
+             settings.center.y - (p.y - size.height / 2) / scaleY)
+    }
+
+    /// Points per world unit on the horizontal axis.
+    var scaleX: Double {
+        settings.scale
+    }
+
+    /// Points per world unit on the vertical axis, including any independent
+    /// vertical stretch. Never zero.
+    var scaleY: Double {
+        settings.scale * max(verticalScale, 1e-9)
     }
 
     /// The world rectangle covered by a canvas of `size`.
@@ -71,14 +83,12 @@ extension SketchModel {
                          maxX: max(tl.x, br.x), maxY: max(tl.y, br.y))
     }
 
-    /// The world-space cell size of the current grid at this zoom. Dense
-    /// orthogonal grids keep 24 points of spacing and every other family 50,
-    /// both chosen through `GridMetrics.step`.
+    /// The world-space minor cell size of the current grid at this zoom. The
+    /// spacing ladder keeps the major cell near 250 points and the minor cell
+    /// near 50, so snapping follows the same lines the renderer draws.
     func gridStep() -> Double {
-        let minimumSpacing = settings.gridType == .orthogonalDense ? 24.0 : 50.0
-        return GridMetrics.step(scale: settings.scale,
-                                perUnit: settings.lengthUnit.perUnit,
-                                minimumSpacing: minimumSpacing)
+        GridMetrics.spacing(pointsPerWorldUnit: settings.scale,
+                            worldUnitsPerDisplayUnit: settings.lengthUnit.perUnit).minor
     }
 
     /// Rounds a point to the nearest lattice point of the current grid, or returns
@@ -613,20 +623,47 @@ extension SketchModel {
         }
     }
 
-    /// Multiplies the zoom by a factor, clamped to 12–420 points per world unit.
+    /// Sets the vertical stretch relative to the horizontal scale and clamps the
+    /// pan so the Double-safe window still holds. One equalises the axes.
+    func setVerticalScale(_ value: Double) {
+        guard value.isFinite, value > 0 else {
+            return
+        }
+        verticalScale = value
+        clampCenter()
+    }
+
+    /// Multiplies the zoom by a factor, clamped to the documented range of
+    /// `GridMetrics.minimumScale` through `GridMetrics.maximumScale`.
     func zoom(by factor: Double) {
-        settings.scale = min(max(settings.scale * factor, 12), 420)
+        setZoom(settings.scale * factor)
     }
 
-    /// Sets the zoom directly, clamped to 12–420 points per world unit.
+    /// Sets the zoom directly, clamped to `GridMetrics.minimumScale` through
+    /// `GridMetrics.maximumScale` points per world unit.
     func setZoom(_ value: Double) {
-        settings.scale = min(max(value, 12), 420)
+        guard value.isFinite else {
+            return
+        }
+        settings.scale = min(max(value, GridMetrics.minimumScale), GridMetrics.maximumScale)
+        clampCenter()
     }
 
-    /// Pans the view by a screen-space delta converted through `settings.scale`,
+    /// Pans the view by a screen-space delta converted through each axis scale,
     /// moving the centre opposite so the content follows the pointer.
     func pan(dx: Double, dy: Double) {
-        settings.center = settings.center - Vec2(dx / settings.scale, -dy / settings.scale)
+        settings.center = settings.center - Vec2(dx / scaleX, -dy / scaleY)
+        clampCenter()
+    }
+
+    /// Keeps the world origin within `GridMetrics.maximumPanPoints` screen
+    /// points of the viewport. That bounds the world coordinates and keeps the
+    /// Double subtraction used to build vertices exact at every allowed zoom.
+    func clampCenter() {
+        let maxX = GridMetrics.maximumPanPoints / max(scaleX, GridMetrics.minimumScale)
+        let maxY = GridMetrics.maximumPanPoints / max(scaleY, GridMetrics.minimumScale)
+        settings.center = Vec2(min(max(settings.center.x, -maxX), maxX),
+                               min(max(settings.center.y, -maxY), maxY))
     }
 
     /// Copies the shared canvas defaults onto this sketch, replacing presentation
@@ -733,7 +770,11 @@ extension SketchModel {
         let w = max(box.width, 2)
         let h = max(box.height, 2)
         settings.center = box.center
-        settings.scale = min(max(min(size.width / (w * 1.35), size.height / (h * 1.35)), 18), 180)
+        // Account for any vertical stretch so the fitted box still fits both axes.
+        let vertical = max(verticalScale, 1e-9)
+        let fit = min(size.width / (w * 1.35), size.height / (h * 1.35) / vertical)
+        settings.scale = min(max(fit, 18), 180)
+        clampCenter()
     }
 
     // MARK: hit testing
