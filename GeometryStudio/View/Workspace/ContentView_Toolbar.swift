@@ -84,6 +84,13 @@ extension ContentView {
             }
             .help("Zoom in")
 
+            Button {
+                model.centerOrigin()
+            } label: {
+                Label("Center Origin", systemImage: "scope")
+            }
+            .help("Bring the world origin back to the centre of the canvas")
+
             constructMenu
             measureMenu
 

@@ -56,7 +56,7 @@ A few thoughtful touches: smart guides and snapping with haptics, ⌘K command p
 
 Sketches save as `.gsp` — this app's own readable JSON format, with automatic recovery if a file is damaged.
 
-Shortcuts you'll use daily: `⌘Z` undo, `⌘D` duplicate, `⌘K` commands, `Space-drag` to pan, pinch to zoom, `⌘0` actual size, double-click a point to type its coordinates.
+Shortcuts you'll use daily: `⌘Z` undo, `⌘D` duplicate, `⌘K` commands, `Space-drag` to pan, pinch to zoom, `⌘0` actual size, double-click a point to type its coordinates. The scope button returns the world origin to the centre without changing zoom.
 
 ## Requirements
 
