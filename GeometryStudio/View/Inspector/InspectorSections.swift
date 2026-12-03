@@ -63,9 +63,9 @@ extension InspectorView {
                     Image(systemName: model.symbol(for: object))
                         .foregroundStyle(.tint)
                     VStack(alignment: .leading, spacing: 1) {
-                        if object.isPointLike {
-                            // The header is the rename field for points; the
-                            // separate Label row was removed for them.
+                        if needsLabel(object) {
+                            // The header is the rename field for every labelled
+                            // object, so the separate Label row is gone.
                             TextField(type, text: labelBinding(id))
                                 .textFieldStyle(.plain)
                                 .font(.callout.weight(.semibold))
@@ -87,17 +87,6 @@ extension InspectorView {
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
                         }
-                    }
-                }
-
-                if needsLabel(object), !object.isPointLike {
-                    LabeledContent("Label") {
-                        TextField("Label", text: labelBinding(id))
-                            .textFieldStyle(.bordered)
-                            .textInputBorderShape(.roundedRectangle)
-                            .frame(minWidth: 120)
-                            .font(.subheadline)
-                            .help("Math: ^{2}, _{1}, \\alpha, \\overline{AB}, \\widehat{AB}")
                     }
                 }
 

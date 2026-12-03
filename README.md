@@ -29,7 +29,7 @@ Start blank or open the built-in triangle sample from the welcome window and sta
 ## Things you can do
 
 **Construct**
-Points, segments, rays, lines, circles (centre + point, or centre + radius), arcs, polygons and interiors, midpoints, intersections, perpendiculars, parallels, bisectors, tangents, vectors, parameters, and loci.
+Points, segments, rays, lines, circles (centre + point, or centre + radius), arcs, polygons and interiors, midpoints, intersections, perpendiculars, parallels, bisectors, tangents, vectors, parameters, and loci. Save any construction as a reusable tool from the Tools menu, then replay it on new points.
 
 **Measure**
 Distance, length, perimeter, circumference, angle, area, radius, ratio, coordinates, arc angle/length, slope, and equations — plus a calculator for combining them. Pick cm, inches, or pixels; degrees or radians; 0–5 decimal places.
@@ -78,7 +78,7 @@ xcodegen generate
 open GeometryStudio.xcodeproj
 ```
 
-- `AGENTS.md` — how to work in this repo
+- `AGENTS.md` — how agents (and human) work in this repo
 - `MECHANICS.md` — the geometry rules and values this build implements
 - `PLAN.md` — what's done and what's next
 - `RELEASING.md` — how releases are built
@@ -86,13 +86,13 @@ open GeometryStudio.xcodeproj
 No third-party dependencies — Xcode command-line tools are enough.
 
 ## Status & roadmap
-- Core sketching, constructions, measurements, transforms, graphing, animation, printing, and export are in. Still to come: custom tools, tables, iterations, action buttons, pictures, and multiple pages. See `PLAN.md` for the full backlog.
+- Core sketching, constructions, measurements, transforms, graphing, animation, printing, and export are in. Still to come: tables, iterations, action buttons, pictures, and multiple pages. See `PLAN.md` for the full backlog.
 
-- The app is not signed and notarised by Apple, and Gatekeeper will block it. You will need to do the following steps:
+- The app is not signed and notarised by Apple, therefore, Gatekeeper will block it. You will need to do the following steps:
 1. go to System Settings 
 2. click Privacy and Security
 3. scroll down to the bottom
-4. look for a section that says, “App name” was blocked from use because it is not from an identified developer
+4. look for a section that says, "[App name] was blocked from use because it is not from an identified developer."
 5. click Open Anyway button
  
 ## Credits
