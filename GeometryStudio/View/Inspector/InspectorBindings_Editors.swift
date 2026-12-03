@@ -6,16 +6,29 @@ import AppKit
 extension InspectorView {
 
     /// Binds one object's label text, opening a per-object undo checkpoint so
-    /// typing merges into a single history entry.
+    /// typing merges into a single history entry. Legacy angle labels show and
+    /// write without their old "m∠" prefix.
     func labelBinding(_ id: UUID) -> Binding<String> {
         Binding(
-            get: { model.objectByID(id)?.label ?? "" },
+            get: {
+                guard let object = model.objectByID(id) else {
+                    return ""
+                }
+                if case .angle = object.kind {
+                    return model.angleLabelText(object.label)
+                }
+                return object.label
+            },
             set: { value in
                 guard let i = model.index(of: id) else {
                     return
                 }
+                var cleaned = value
+                if case .angle = model.objects[i].kind, cleaned.hasPrefix("m∠") {
+                    cleaned = String(cleaned.dropFirst(2))
+                }
                 model.checkpoint("Edit Label", coalescing: "label-\(id)")
-                model.objects[i].label = value
+                model.objects[i].label = cleaned
             }
         )
     }

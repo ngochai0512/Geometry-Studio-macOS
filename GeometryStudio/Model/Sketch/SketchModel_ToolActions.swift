@@ -230,7 +230,7 @@ extension SketchModel {
                     let firstLabel = objectByID(draft[0])?.label ?? ""
                     let vertexLabel = objectByID(draft[1])?.label ?? ""
                     let secondLabel = objectByID(draft[2])?.label ?? ""
-                    object.label = "m∠\(firstLabel)\(vertexLabel)\(secondLabel)"
+                    object.label = "\(firstLabel)\(vertexLabel)\(secondLabel)"
                     object.order = (objects.map(\.order).max() ?? 0) + 1
                     objects.append(object)
                     selection = [object.id]

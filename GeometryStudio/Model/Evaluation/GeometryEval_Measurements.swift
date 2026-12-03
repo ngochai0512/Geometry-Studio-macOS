@@ -66,7 +66,7 @@ extension GeometryEval {
                 result.value = angle.value
                 result.anglePoints = (angle.start, angle.vertex, angle.end)
                 result.angleValue = angle.value
-                result.text = "m∠\(labels(Array(refs.prefix(3)))) = \(formatAngle(angle.value))"
+                result.text = "\(labels(Array(refs.prefix(3)))) = \(formatAngle(angle.value))"
                 result.anchor = angle.vertex + angle.bisector * Metrics.measuredAngleLabelRadius
             }
         case .arcAngle:
@@ -323,7 +323,10 @@ extension GeometryEval {
         result.angleValue = angle.value
         result.anglePoints = (angle.start, angle.vertex, angle.end)
         result.anchor = angle.vertex + angle.bisector * Metrics.angleLabelRadius
-        result.text = label.isEmpty ? text : "\(label) = \(text)"
+        // Older sketches stored angle labels as "m∠ABC". Strip that prefix so
+        // the card and inspector agree with the current "ABC" naming.
+        let displayLabel = label.hasPrefix("m∠") ? String(label.dropFirst(2)) : label
+        result.text = displayLabel.isEmpty ? text : "\(displayLabel) = \(text)"
         return result
     }
 

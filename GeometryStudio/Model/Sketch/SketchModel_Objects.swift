@@ -114,10 +114,18 @@ extension SketchModel {
         }
     }
 
+    /// Returns an angle's label without the legacy "m∠" measurement prefix.
+    func angleLabelText(_ label: String) -> String {
+        label.hasPrefix("m∠") ? String(label.dropFirst(2)) : label
+    }
+
     /// The object's own name without its kind: its label, or the name the evaluator derives
-    /// from its endpoints.
+    /// from its endpoints. Legacy angle labels lose their "m∠" prefix.
     func shortName(for object: SketchObject) -> String {
         if !object.label.isEmpty {
+            if case .angle = object.kind {
+                return angleLabelText(object.label)
+            }
             return object.label
         }
         let e = evaluator()
@@ -149,7 +157,8 @@ extension SketchModel {
         case .polygon:
             return "Polygon"
         case .angle:
-            return "Angle \(object.label)"
+            let label = angleLabelText(object.label)
+            return label.isEmpty ? "Angle" : "Angle \(label)"
         case .measurement(let kind, _):
             return "\(kind.title) \(object.label)"
         case .calculation:

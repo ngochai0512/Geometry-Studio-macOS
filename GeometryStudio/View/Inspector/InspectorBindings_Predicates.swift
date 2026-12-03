@@ -18,11 +18,12 @@ extension InspectorView {
         }
     }
 
-    /// Reports whether the object has evaluated text worth showing:
-    /// measurements, calculations and angles.
+    /// Reports whether the object has an evaluated text row worth showing in
+    /// the inspector. Angles are excluded because their angle value is already
+    /// in the Geometry field and their name sits in the header.
     func isMeasurement(_ object: SketchObject) -> Bool {
         switch object.kind {
-        case .measurement, .calculation, .angle:
+        case .measurement, .calculation:
             return true
         default:
             return false

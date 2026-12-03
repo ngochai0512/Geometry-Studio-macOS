@@ -264,7 +264,7 @@ final class SketchModel {
 
         // Add the angle, length and coordinate cards, then caption the sketch.
         let ang = add(kind: .angle(a: a, vertex: b, c: c),
-                      kindLabel: "m∠ABC", silent: true)
+                      kindLabel: "ABC", silent: true)
         if let i = index(of: ang) {
             // The bisector points up-left here; keep the card to the right of B
             // so it does not cover the vertex or its label.

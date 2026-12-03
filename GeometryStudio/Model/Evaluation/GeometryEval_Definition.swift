@@ -49,8 +49,8 @@ extension GeometryEval {
         case .polygon:
             let polygonName = object.label.isEmpty ? name(of: id) : object.label
             return polygonName.isEmpty ? "Polygon" : "Polygon \(polygonName)"
-        case .angle(let a, let vertex, let c):
-            return "Angle ∠\(angleName(a, vertex, c))"
+        case .angle:
+            return "Angle"
         case .measurement(let kind, let refs):
             let name = object.label.isEmpty
                 ? "\(kind.title) measurement"

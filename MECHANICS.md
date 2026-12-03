@@ -17,8 +17,11 @@ This sheet records the behavior this build implements and the values it uses. Va
 - Measure commands: length, distance, perimeter, circumference, angle, arc angle, arc length,
   area, geometric slope, radius, ratio, calculate, coordinates, abscissa/ordinate, polar
   distance/direction, coordinate distance, equation.
-- Measurements use the prefixes `m` for a measured segment (e.g. `m AB`), `m∠` for angles,
-  `Area`, `Radius` and `Length`.
+- Measurements use the prefix `m` for a measured segment (e.g. `m AB`), plus `Area`,
+  `Radius` and `Length`. Angles are named `ABC` without an `m∠` prefix; the inspector shows
+  `ABC` as the title, `Angle` as the kind, and the value once in Geometry.
+- The angle tool connects the three points in click order (`first → vertex → second`) and
+  draws the same two legs on the finished angle.
 
 ## Units, precision and styles
 

@@ -311,6 +311,15 @@ extension SketchCanvas {
             }
             let selected = model.isSelected(object.id)
             let color = selected ? accent : palette.resolve(object.style.color).color
+            // The two legs join the three defining points in their stored order:
+            // first point → vertex → second point.
+            var legs = Path()
+            legs.move(to: model.screenPoint(a, size: size))
+            legs.addLine(to: model.screenPoint(v, size: size))
+            legs.addLine(to: model.screenPoint(c, size: size))
+            context.stroke(legs, with: .color(color.opacity(0.9)),
+                           style: StrokeStyle(lineWidth: selected ? 2 : 1.3,
+                                              lineCap: .round))
             // Draw the marker the style asks for.
             switch object.style.angleMarker {
             case .none:
