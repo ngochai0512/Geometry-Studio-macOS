@@ -131,6 +131,33 @@ struct CanvasSettings: Codable, Hashable {
     }
 }
 
+/// A saved construction that can be replayed on new input points.
+///
+/// The template excludes the free points that become inputs; their ids are
+/// replaced by placeholder ids in every template parent reference.
+struct CustomTool: Codable, Hashable, Identifiable {
+    /// What the user must select for one tool input.
+    enum InputKind: String, Codable {
+        case point
+        case path
+    }
+
+    /// One parameter of the tool: a placeholder id and the expected selection.
+    struct Input: Codable, Hashable {
+        var id: UUID = UUID()
+        var name: String
+        var kind: InputKind = .point
+    }
+
+    var id: UUID = UUID()
+    var name: String
+    var inputs: [Input] = []
+    /// Construction steps, in draw order, without the input points.
+    var template: [SketchObject] = []
+    /// Template object ids selected after the tool runs.
+    var outputs: [UUID] = []
+}
+
 struct SketchDocument: Codable, Equatable {
     /// The on-disk schema revision. Older builds wrote no version key at all,
     /// which decodes as revision 0. Bump this when a migration is required.
@@ -141,6 +168,8 @@ struct SketchDocument: Codable, Equatable {
     var settings: CanvasSettings = CanvasSettings()
     var marks: TransformMarks = TransformMarks()
     var title: String = "Untitled Sketch"
+    /// User tools saved with this sketch; older files decode as empty.
+    var customTools: [CustomTool] = []
 
     /// Creates an empty sketch at `currentVersion`: default settings, no marks and the
     /// title "Untitled Sketch".
@@ -162,6 +191,7 @@ struct SketchDocument: Codable, Equatable {
         settings = try c.decodeIfPresent(CanvasSettings.self, forKey: .settings) ?? CanvasSettings()
         marks = try c.decodeIfPresent(TransformMarks.self, forKey: .marks) ?? TransformMarks()
         title = try c.decodeIfPresent(String.self, forKey: .title) ?? "Untitled Sketch"
+        customTools = try c.decodeIfPresent([CustomTool].self, forKey: .customTools) ?? []
         try migrateToCurrent()
     }
 
@@ -226,6 +256,11 @@ extension SketchDocument {
            let marksData = try? JSONSerialization.data(withJSONObject: rawMarks),
            let marks = try? decoder.decode(TransformMarks.self, from: marksData) {
             document.marks = marks
+        }
+        if let rawTools = root["customTools"] as? [Any],
+           let toolsData = try? JSONSerialization.data(withJSONObject: rawTools),
+           let tools = try? decoder.decode([CustomTool].self, from: toolsData) {
+            document.customTools = tools
         }
         return SalvageResult(document: document, recovered: recovered.count,
                              total: rawObjects.count)

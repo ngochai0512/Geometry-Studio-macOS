@@ -17,7 +17,7 @@ extension SketchModel {
             lastCheckpointAt = Date()
             return
         }
-        registerUndo(action: action, snapshot: Snapshot(objects: objects, selection: selection, marks: marks))
+        registerUndo(action: action, snapshot: Snapshot(objects: objects, selection: selection, marks: marks, customTools: customTools))
         lastCoalescingKey = key
         lastCheckpointAt = Date()
     }
@@ -32,12 +32,13 @@ extension SketchModel {
             return
         }
         // Snapshot, then run the body without nested checkpoints.
-        let before = Snapshot(objects: objects, selection: selection, marks: marks)
+        let before = Snapshot(objects: objects, selection: selection, marks: marks, customTools: customTools)
         openGroup = true
         body()
         openGroup = false
         // Register only an actual change.
-        guard before.objects != objects || before.selection != selection || before.marks != marks else {
+        guard before.objects != objects || before.selection != selection
+            || before.marks != marks || before.customTools != customTools else {
             return
         }
         registerUndo(action: action, snapshot: before)
@@ -78,10 +79,11 @@ extension SketchModel {
             return
         }
         // Capture the state being replaced.
-        let current = Snapshot(objects: objects, selection: selection, marks: marks)
+        let current = Snapshot(objects: objects, selection: selection, marks: marks, customTools: customTools)
         objects = snapshot.objects
         selection = snapshot.selection
         marks = snapshot.marks
+        customTools = snapshot.customTools
         smartGuides = []
         lastCoalescingKey = nil
         // Move the history index and register the inverse.
@@ -109,8 +111,9 @@ extension SketchModel {
     }
 
     /// Starts a fresh undo history for a newly loaded document.
-    /// Clears the manager's actions and the history list, because snapshots hold objects and
-    /// selection only and undoing across a swap would point the window at the wrong file.
+    /// Clears the manager's actions and the history list, because snapshots hold
+    /// the sketch's objects, marks, tools and selection, and undoing across a
+    /// swap would point the window at the wrong file.
     func resetHistory() {
         if let undoManager {
             MainActor.assumeIsolated {

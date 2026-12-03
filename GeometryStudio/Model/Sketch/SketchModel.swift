@@ -140,6 +140,7 @@ final class SketchModel {
         var objects: [SketchObject]
         var selection: [UUID]
         var marks: TransformMarks
+        var customTools: [CustomTool]
     }
 
     var objects: [SketchObject] {
@@ -165,6 +166,16 @@ final class SketchModel {
         }
         set {
             document.marks = newValue
+        }
+    }
+
+    /// The user tools saved with this sketch, in toolbox order.
+    var customTools: [CustomTool] {
+        get {
+            document.customTools
+        }
+        set {
+            document.customTools = newValue
         }
     }
 

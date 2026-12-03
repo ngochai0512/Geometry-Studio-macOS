@@ -331,4 +331,88 @@ struct EditingTests {
         #expect(model.objects.count == 2)
         #expect(model.undoHistoryIndex == 2)
     }
+
+    /// Verifies a saved midpoint tool rebuilds itself on new points and selects
+    /// the replayed output.
+    @Test("a custom tool replays a construction on new points")
+    func customToolReplays() throws {
+        let model = SketchModel()
+        let a = point(model, 0, 0)
+        let b = point(model, 2, 0)
+        let segment = model.add(kind: .segment(a: a, b: b), silent: true)
+        let midpoint = model.add(kind: .midpoint(a: a, b: b), silent: true)
+        model.selection = [a, b, segment, midpoint]
+
+        #expect(model.canCreateCustomTool)
+        #expect(model.createCustomTool(named: "Midpoint"))
+        let tool = try #require(model.customTools.first)
+        #expect(tool.inputs.count == 2)
+        #expect(tool.outputs.contains(midpoint))
+
+        // Replay on two new points; the midpoint must follow them.
+        let c = point(model, 5, 0)
+        let d = point(model, 5, 4)
+        model.selection = [c, d]
+        #expect(model.canApplyCustomTool(tool))
+        #expect(model.applyCustomTool(tool.id))
+
+        let replay = try #require(model.objects.first { object in
+            if case .midpoint(let p, let q) = object.kind {
+                return p == c && q == d
+            }
+            return false
+        })
+        let position = try #require(model.evaluated(replay.id).point)
+        #expect(position.distance(to: Vec2(5, 2)) < 1e-9)
+        #expect(model.selection.contains(replay.id))
+    }
+
+    /// Verifies the tool captures the selected step's parents automatically, and
+    /// still needs both a free input and a construction step.
+    @Test("a custom tool captures its construction")
+    func customToolCapturesParents() throws {
+        let model = SketchModel()
+        let a = point(model, 0, 0)
+        let b = point(model, 2, 0)
+        let midpoint = model.add(kind: .midpoint(a: a, b: b), silent: true)
+        model.selection = [midpoint]
+        #expect(model.canCreateCustomTool)
+        #expect(model.createCustomTool(named: "Half"))
+        let tool = try #require(model.customTools.first)
+        #expect(tool.inputs.count == 2)
+        #expect(tool.outputs == [midpoint])
+
+        // Points alone have no construction step.
+        let bare = SketchModel()
+        let c = point(bare, 0, 0)
+        let d = point(bare, 1, 0)
+        bare.selection = [c, d]
+        #expect(!bare.canCreateCustomTool)
+        #expect(!bare.createCustomTool(named: "Empty"))
+        #expect(bare.customTools.isEmpty)
+    }
+
+    /// Verifies tools persist with the sketch and older files decode with none.
+    @Test("custom tools round-trip with the document")
+    func customToolsRoundTrip() throws {
+        let model = SketchModel()
+        let a = point(model, 0, 0)
+        let b = point(model, 2, 2)
+        let segment = model.add(kind: .segment(a: a, b: b), silent: true)
+        model.selection = [a, b, segment]
+        #expect(model.createCustomTool(named: "Segment"))
+
+        let data = try JSONEncoder().encode(model.document)
+        let decoded = try JSONDecoder().decode(SketchDocument.self, from: data)
+        #expect(decoded.customTools == model.document.customTools)
+
+        // A file written before tools existed has no key; it decodes as empty.
+        let legacy = try JSONSerialization.data(withJSONObject: [
+            "version": SketchDocument.currentVersion,
+            "title": "Legacy",
+            "objects": []
+        ])
+        let old = try JSONDecoder().decode(SketchDocument.self, from: legacy)
+        #expect(old.customTools.isEmpty)
+    }
 }

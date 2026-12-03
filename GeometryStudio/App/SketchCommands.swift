@@ -132,6 +132,22 @@ struct SketchCommands: Commands {
             .disabled(model == nil)
         }
 
+        CommandMenu("Tools") {
+            Button("Custom Tools…") {
+                NotificationCenter.default.post(name: .openCustomTools, object: nil)
+            }
+            .disabled(model == nil)
+            if let tools = model?.customTools, !tools.isEmpty {
+                Divider()
+                ForEach(tools) { tool in
+                    Button(tool.name) {
+                        _ = model?.applyCustomTool(tool.id)
+                    }
+                    .disabled(model.map { !$0.canApplyCustomTool(tool) } ?? true)
+                }
+            }
+        }
+
         CommandMenu("Measure") {
             measureCommandMenu(for: model)
         }

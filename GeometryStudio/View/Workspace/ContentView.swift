@@ -21,6 +21,7 @@ struct ContentView: View {
     @State var welcomeFirstRun = true
     @State var showPalette = false
     @State var showHistory = false
+    @State var showCustomTools = false
     @State var recentPalette: [String] = []
     @State var exportNotice: ExportNotice?
     @State var enteredFullScreen = false
@@ -211,6 +212,9 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .openUndoHistory)) { _ in
                 showHistory = true
             }
+            .onReceive(NotificationCenter.default.publisher(for: .openCustomTools)) { _ in
+                showCustomTools = true
+            }
             .onReceive(NotificationCenter.default.publisher(for: .openTips)) { _ in
                 welcomeFirstRun = false
                 showWelcome = true
@@ -259,6 +263,9 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showHistory) {
                 UndoHistorySheet(model: model)
+            }
+            .sheet(isPresented: $showCustomTools) {
+                CustomToolsSheet(model: model)
             }
             .sheet(isPresented: $model.showAbout) { AboutView() }
     }
