@@ -97,12 +97,21 @@ extension SketchCanvas {
                             dragNeedsHold = false
                         } else if let hit, let object = hitObject {
                             // Grab the object itself, moving whatever the drag supports.
+                            // A card press is already claimed above by dragLabelID, so
+                            // reaching here with a label-like object means the press
+                            // is on its body: move an angle as a whole, otherwise
+                            // fall back to its label.
                             pressHitID = hit
                             dragNeedsHold = !model.selection.contains(hit)
                             if (object.isPointLike || isTransformedPoint(object)),
                                model.groupID(for: hit) == nil {
                                 dragPointID = model.beginDrag(at: world, tolerance: tol)
-                            } else if isLabelLike(object) {
+                            } else if isLabelLike(object) && !model.canMoveObject(hit) {
+                                dragLabelID = hit
+                                dragLabelBaseOffset = object.offset
+                                dragLabelBasePosition = object.position ?? .zero
+                                dragLabelIsCaption = isPositionCard(object)
+                            } else if isLabelLike(object) && model.hitTestLabel(world, tolerance: tol) == hit {
                                 dragLabelID = hit
                                 dragLabelBaseOffset = object.offset
                                 dragLabelBasePosition = object.position ?? .zero
@@ -438,10 +447,18 @@ extension SketchCanvas {
                              maxX: max(a.x, b.x), maxY: max(a.y, b.y))
         var e = model.evaluator()
         var hits: [UUID] = []
-        // Match the box against the point, path and anchor of each visible object.
+        // Match the box against the point, path, angle legs and anchor of each
+        // visible object.
         for object in model.objects where object.visible {
             let r = e.evaluate(object.id)
             if let p = r.point, rect.contains(p) {
+                hits.append(object.id)
+                continue
+            }
+            if let (a, v, c) = r.anglePoints,
+               rect.contains(v) || rect.contains(a) || rect.contains(c)
+               || EvalPath.segment(a, v).intersects(rect)
+               || EvalPath.segment(v, c).intersects(rect) {
                 hits.append(object.id)
                 continue
             }

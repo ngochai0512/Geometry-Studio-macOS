@@ -515,13 +515,14 @@ extension SketchModel {
 
     /// Whether a whole construction can be dragged by its free ancestors. Rejects
     /// locked objects and kinds that follow other state, then needs at least one
-    /// movable point.
+    /// movable point. Angles move as a whole through their three defining
+    /// points; measurements, captions and parameters move by their label only.
     func canMoveObject(_ id: UUID) -> Bool {
         guard let object = objectByID(id), !object.isLocked else {
             return false
         }
         switch object.kind {
-        case .transformed, .locus, .measurement, .calculation, .caption, .angle,
+        case .transformed, .locus, .measurement, .calculation, .caption,
              .parameter, .graph, .functionPlot:
             return false
         default:
@@ -785,8 +786,9 @@ extension SketchModel {
     // MARK: hit testing
 
     /// The topmost visible object within `tolerance` of a world point, or nil. Tests
-    /// points, then paths, fills and plots (9 screen points), then parameter cards
-    /// and text boxes in draw order. The tolerance is never below 0.03 world units.
+    /// points, then angle bodies, then paths, fills and plots (9 screen points),
+    /// then parameter cards and text boxes in draw order. The tolerance is never
+    /// below 0.03 world units.
     func hitTest(_ p: Vec2, tolerance: Double) -> UUID? {
         let tol = max(tolerance, 0.03)
         var e = evaluator()
@@ -804,6 +806,27 @@ extension SketchModel {
         }
         if let best {
             return best.0
+        }
+        // Angle bodies next, so dragging the marker moves the whole angle
+        // instead of falling through to a card or an underlying segment.
+        // Legs win over the vertex disc; the disc keeps a small marker grabbable.
+        for object in objects.reversed() where object.visible {
+            guard case .angle = object.kind else {
+                continue
+            }
+            let result = e.evaluate(object.id)
+            guard let (a, v, c) = result.anglePoints else {
+                continue
+            }
+            if EvalPath.segment(a, v).distance(to: p) <= tol {
+                return object.id
+            }
+            if EvalPath.segment(v, c).distance(to: p) <= tol {
+                return object.id
+            }
+            if p.distance(to: v) <= tol + 0.1 {
+                return object.id
+            }
         }
         // Paths.
         for object in objects.reversed() where object.visible {
