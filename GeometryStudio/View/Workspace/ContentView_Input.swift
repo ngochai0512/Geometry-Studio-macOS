@@ -135,6 +135,10 @@ extension ContentView {
         [
             PaletteCommand(title: "Duplicate Selection", category: "Edit",
                            symbol: "plus.square.on.square", shortcut: "⌘D") { model.duplicateSelection() },
+            PaletteCommand(title: "Group Selection", category: "Edit",
+                           symbol: "square.on.square.dashed", shortcut: "⌘G") { model.groupSelection() },
+            PaletteCommand(title: "Ungroup Selection", category: "Edit",
+                           symbol: "square.dashed", shortcut: "⇧⌘G") { model.ungroupSelection() },
             PaletteCommand(title: "Copy Objects", category: "Edit",
                            symbol: "doc.on.doc", shortcut: "⌘C") { model.copySelection() },
             PaletteCommand(title: "Cut Objects", category: "Edit",

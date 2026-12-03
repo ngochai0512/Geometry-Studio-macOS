@@ -65,6 +65,8 @@ struct SketchObject: Identifiable, Codable, Hashable {
     var position: Vec2? = nil
     var order: Int = 0
     var isLocked: Bool = false
+    /// Shared identifier for objects that select and move as one group.
+    var groupID: UUID? = nil
 
     /// Creates an object of the given kind with default style: visible, unlocked,
     /// unlabelled and drawn at `order` 0.
@@ -87,6 +89,7 @@ struct SketchObject: Identifiable, Codable, Hashable {
         position = try c.decodeIfPresent(Vec2.self, forKey: .position)
         order = try c.decodeIfPresent(Int.self, forKey: .order) ?? 0
         isLocked = try c.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
+        groupID = try c.decodeIfPresent(UUID.self, forKey: .groupID)
     }
 
     var isPointLike: Bool {

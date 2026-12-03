@@ -6,6 +6,8 @@ This sheet records the behavior this build implements and the values it uses. Va
 - Every object has kind, genus (family), layer, alpha, colour, line width/stroke or point style,
   label state, visibility and up to four parents. Genus is the family used by commands and by the
   constraint checker.
+- Objects may share a group id. Selecting or dragging any member selects and moves the whole
+  group; Group and Ungroup are `⌘G` and `⇧⌘G`. Groups are saved with the sketch.
 - Object families: point, midpoint, line, ray, segment, polygon, circle, circle interior, arc,
   arc interior/sector/segment, text, measurement, caption, action button, coordinate
   system/axis, locus, function plot, parametric plot, transformed image, plotted point, table,

@@ -113,9 +113,13 @@ extension InspectorView {
                     graphControls(id, feature: feature)
                 }
             } else if model.selection.count > 1 {
-                Text("\(model.selection.count) objects selected")
+                Text(model.selectionIsSingleGroup
+                     ? "Group"
+                     : "\(model.selection.count) objects selected")
                     .font(.callout.weight(.medium))
-                Text("Change their colour, line style or visibility together, or use Construct to build from them.")
+                Text(model.selectionIsSingleGroup
+                     ? "\(model.selection.count) objects select and move as one."
+                     : "Change their colour, line style or visibility together, or use Construct to build from them.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -354,6 +358,12 @@ extension InspectorView {
                           alignment: .leading, spacing: 6) {
                     actionButton("Duplicate", "plus.square.on.square") {
                         model.duplicateSelection()
+                    }
+                    actionButton("Group", "square.on.square.dashed") {
+                        model.groupSelection()
+                    }
+                    actionButton("Ungroup", "square.dashed") {
+                        model.ungroupSelection()
                     }
                     actionButton(lockLabel, selectionIsLocked ? "lock.open" : "lock") {
                         model.toggleLockSelection()
@@ -730,7 +740,7 @@ extension InspectorView {
     /// existing multi-selection that already holds the id alone.
     private func selectForRow(_ id: UUID) {
         if !model.selection.contains(id) {
-            model.selection = [id]
+            model.select(id)
         }
     }
 

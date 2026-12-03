@@ -49,7 +49,7 @@ extension InspectorView {
             set: { newValue in
                 let kept = model.selection.filter { newValue.contains($0) }
                 let added = model.objects.map(\.id).filter { newValue.contains($0) && !kept.contains($0) }
-                model.selection = kept + added
+                model.selection = model.expandedSelection(kept + added)
             }
         )
     }

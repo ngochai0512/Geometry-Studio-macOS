@@ -71,7 +71,8 @@ extension SketchCanvas {
                         // endpoints, where scaling would move both.
                         if let hit, let hitObject,
                            hitObject.isPointLike || isTransformedPoint(hitObject),
-                           !hitObject.isLocked {
+                           !hitObject.isLocked,
+                           model.groupID(for: hit) == nil {
                             pressHitID = hit
                             dragNeedsHold = !model.selection.contains(hit)
                             dragPointID = model.beginDrag(at: world, tolerance: tol)
@@ -98,7 +99,8 @@ extension SketchCanvas {
                             // Grab the object itself, moving whatever the drag supports.
                             pressHitID = hit
                             dragNeedsHold = !model.selection.contains(hit)
-                            if object.isPointLike || isTransformedPoint(object) {
+                            if (object.isPointLike || isTransformedPoint(object)),
+                               model.groupID(for: hit) == nil {
                                 dragPointID = model.beginDrag(at: world, tolerance: tol)
                             } else if isLabelLike(object) {
                                 dragLabelID = hit
@@ -106,7 +108,9 @@ extension SketchCanvas {
                                 dragLabelBasePosition = object.position ?? .zero
                                 dragLabelIsCaption = isPositionCard(object)
                             } else {
-                                let movingIDs = model.selection.contains(hit) ? model.selection : [hit]
+                                let movingIDs = model.selection.contains(hit)
+                                    ? model.selection
+                                    : model.expandedSelection([hit])
                                 let positions = model.canMoveObject(hit)
                                     ? model.movablePositions(for: movingIDs)
                                     : [:]
@@ -450,14 +454,16 @@ extension SketchCanvas {
             }
         }
         // Fold the hits into the selection, honouring Shift, and report the count.
+        // Touching one member selects its whole group.
+        let expanded = model.expandedSelection(hits)
         if NSEvent.modifierFlags.contains(.shift) {
-            for h in hits where !model.selection.contains(h) {
+            for h in expanded where !model.selection.contains(h) {
                 model.selection.append(h)
             }
         } else {
-            model.selection = hits
+            model.selection = expanded
         }
-        model.statusMessage = hits.isEmpty ? "" : "\(hits.count) selected"
+        model.statusMessage = expanded.isEmpty ? "" : "\(expanded.count) selected"
     }
 
     /// Returns the selection-box handle within 9 points of a screen point, or

@@ -80,6 +80,14 @@ struct SketchCommands: Commands {
                 .keyboardShortcut("d", modifiers: .command)
                 .disabled(model?.selection.isEmpty != false)
 
+            Button("Group") { model?.groupSelection() }
+                .keyboardShortcut("g", modifiers: .command)
+                .disabled(model?.canGroupSelection != true)
+
+            Button("Ungroup") { model?.ungroupSelection() }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+                .disabled(model?.canUngroupSelection != true)
+
             Button("Undo History…") {
                 NotificationCenter.default.post(name: .openUndoHistory, object: nil)
             }

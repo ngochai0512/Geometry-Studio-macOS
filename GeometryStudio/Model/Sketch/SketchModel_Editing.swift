@@ -21,19 +21,102 @@ extension SketchModel {
         selection.contains(id)
     }
 
-    /// Adds or removes one object from the selection; `additive` toggles the id,
-    /// otherwise it becomes the only selection. Clears the status message.
+    /// Adds or removes one object from the selection; a grouped object expands
+    /// to its whole group. `additive` toggles the group, otherwise it becomes
+    /// the only selection. Clears the status message.
     func select(_ id: UUID, additive: Bool = false) {
+        let ids = expandedSelection([id])
         if additive {
-            if let i = selection.firstIndex(of: id) {
-                selection.remove(at: i)
+            let allSelected = ids.allSatisfy(selection.contains)
+            if allSelected {
+                selection.removeAll { ids.contains($0) }
             } else {
-                selection.append(id)
+                for member in ids where !selection.contains(member) {
+                    selection.append(member)
+                }
             }
         } else {
-            selection = [id]
+            selection = ids
         }
         statusMessage = ""
+    }
+
+    /// Expands a list of ids to include every member of any group it touches,
+    /// preserving first-seen order.
+    func expandedSelection(_ ids: [UUID]) -> [UUID] {
+        var seen: Set<UUID> = []
+        var result: [UUID] = []
+        for id in ids {
+            let members: [UUID]
+            if let group = objectByID(id)?.groupID {
+                members = objects.filter { $0.groupID == group }.map(\.id)
+            } else {
+                members = [id]
+            }
+            for member in members where !seen.contains(member) {
+                seen.insert(member)
+                result.append(member)
+            }
+        }
+        return result
+    }
+
+    /// Returns the group id for an object, or nil when it is ungrouped.
+    func groupID(for id: UUID) -> UUID? {
+        objectByID(id)?.groupID
+    }
+
+    /// True when at least two selected objects can be grouped.
+    var canGroupSelection: Bool {
+        expandedSelection(selection).count >= 2
+    }
+
+    /// True when the selection contains an object that belongs to a group.
+    var canUngroupSelection: Bool {
+        selection.contains { objectByID($0)?.groupID != nil }
+    }
+
+    /// True when every selected object shares one group id.
+    var selectionIsSingleGroup: Bool {
+        let groups = Set(selection.compactMap { objectByID($0)?.groupID })
+        return groups.count == 1 && selection.count >= 2
+    }
+
+    /// Groups the current selection under one new id. Grouping a member of an
+    /// existing group brings the whole existing group along.
+    func groupSelection() {
+        let ids = expandedSelection(selection)
+        guard ids.count >= 2 else {
+            statusMessage = "Select at least two objects to group"
+            return
+        }
+        checkpoint("Group Selection")
+        let group = UUID()
+        for i in objects.indices where ids.contains(objects[i].id) {
+            objects[i].groupID = group
+        }
+        selection = ids
+        statusMessage = "Grouped \(ids.count) objects"
+    }
+
+    /// Removes every selected group from its members. Loose objects are left
+    /// alone, so a mixed selection ungroups only the grouped items.
+    func ungroupSelection() {
+        let groups = Set(selection.compactMap { objectByID($0)?.groupID })
+        guard !groups.isEmpty else {
+            statusMessage = "Select a group to ungroup"
+            return
+        }
+        checkpoint("Ungroup Selection")
+        let members = Set(objects.filter { object in
+            guard let group = object.groupID else { return false }
+            return groups.contains(group)
+        }.map(\.id))
+        for i in objects.indices where members.contains(objects[i].id) {
+            objects[i].groupID = nil
+        }
+        selection = expandedSelection(selection)
+        statusMessage = "Ungrouped \(members.count) object\(members.count == 1 ? "" : "s")"
     }
 
     /// Empties the selection without touching the objects.
@@ -436,6 +519,8 @@ extension SketchModel {
             identifiers[object.id] = UUID()
         }
         let baseOrder = (objects.map(\.order).max() ?? 0) + 1
+        // Copies keep the grouping structure but never join the originals.
+        var groups: [UUID: UUID] = [:]
         // Copy each object with remapped parents and the shared offset.
         var newIDs: [UUID] = []
         for (index, original) in payload.objects.enumerated() {
@@ -445,6 +530,15 @@ extension SketchModel {
             object.label = uniqueCopiedLabel(original)
             if let position = object.position {
                 object.position = position + offset
+            }
+            if let group = object.groupID {
+                if let copy = groups[group] {
+                    object.groupID = copy
+                } else {
+                    let copy = UUID()
+                    groups[group] = copy
+                    object.groupID = copy
+                }
             }
             object.order = baseOrder + index
             object.isLocked = false
