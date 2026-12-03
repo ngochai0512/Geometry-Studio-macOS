@@ -353,17 +353,17 @@ extension InspectorView {
 
                 // Four labelled buttons do not fit one inspector row; two
                 // columns keep every word visible at the narrowest width.
+                Toggle(isOn: groupedBinding) {
+                    Label("Grouped", systemImage: "square.on.square.dashed")
+                }
+                .disabled(!model.canGroupSelection && !model.canUngroupSelection)
+                .help("Group the selection as one, or ungroup it")
+                .accessibilityLabel("Grouped")
                 LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading),
                                     GridItem(.flexible(), alignment: .leading)],
                           alignment: .leading, spacing: 6) {
                     actionButton("Duplicate", "plus.square.on.square") {
                         model.duplicateSelection()
-                    }
-                    actionButton("Group", "square.on.square.dashed") {
-                        model.groupSelection()
-                    }
-                    actionButton("Ungroup", "square.dashed") {
-                        model.ungroupSelection()
                     }
                     actionButton(lockLabel, selectionIsLocked ? "lock.open" : "lock") {
                         model.toggleLockSelection()
@@ -457,25 +457,27 @@ extension InspectorView {
                     .labelsHidden()
                     .pickerStyle(.menu)
                 }
-                LabeledContent("Point") {
-                    Picker("Point", selection: pointShapeBinding) {
-                        ForEach(PointShape.allCases) { shape in
-                            Text(shape.name).tag(shape)
+                if anySelectedIsPoint {
+                    LabeledContent("Point") {
+                        Picker("Point", selection: pointShapeBinding) {
+                            ForEach(PointShape.allCases) { shape in
+                                Text(shape.name).tag(shape)
+                            }
                         }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                }
-                LabeledContent("Size") {
-                    Picker("Size", selection: pointSizeBinding) {
-                        Text("Default").tag(5.5)
-                        Text("Dot").tag(3.0)
-                        Text("Small").tag(4.5)
-                        Text("Medium").tag(6.0)
-                        Text("Large").tag(8.0)
+                    LabeledContent("Size") {
+                        Picker("Size", selection: pointSizeBinding) {
+                            Text("Default").tag(5.5)
+                            Text("Dot").tag(3.0)
+                            Text("Small").tag(4.5)
+                            Text("Medium").tag(6.0)
+                            Text("Large").tag(8.0)
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
                 }
                 if anySelectedIsSegment {
                     LabeledContent("Ticks") {

@@ -96,9 +96,9 @@ extension InspectorView {
 
     var pointShapeBinding: Binding<PointShape> {
         Binding(
-            get: { model.selectedObjects.first?.style.pointShape ?? .filled },
+            get: { model.selectedObjects.first(where: { $0.isPointLike })?.style.pointShape ?? .filled },
             set: { value in
-                applyToSelection("Change Point Shape") {
+                applyToPointSelection("Change Point Shape") {
                     $0.style.pointShape = value
                 }
             }
@@ -107,10 +107,30 @@ extension InspectorView {
 
     var pointSizeBinding: Binding<Double> {
         Binding(
-            get: { model.selectedObjects.first?.style.pointSize ?? 5.5 },
+            get: { model.selectedObjects.first(where: { $0.isPointLike })?.style.pointSize ?? 5.5 },
             set: { value in
-                applyToSelection("Change Point Size") {
+                applyToPointSelection("Change Point Size") {
                     $0.style.pointSize = value
+                }
+            }
+        )
+    }
+
+    /// True when the selection holds a point whose marker shape can change.
+    var anySelectedIsPoint: Bool {
+        model.selectedObjects.contains(where: { $0.isPointLike })
+    }
+
+    /// Grouped checkbox state: on when the selection is one shared group.
+    /// Turning it on groups the selection, turning it off ungroups it.
+    var groupedBinding: Binding<Bool> {
+        Binding(
+            get: { model.selectionIsSingleGroup },
+            set: { grouped in
+                if grouped {
+                    model.groupSelection()
+                } else {
+                    model.ungroupSelection()
                 }
             }
         )
@@ -215,6 +235,25 @@ extension InspectorView {
         model.checkpoint(name, coalescing: key)
         // Rewrite each selected object through its index.
         for id in model.selection {
+            if let i = model.index(of: id) {
+                change(&model.objects[i])
+            }
+        }
+    }
+
+    /// Applies a point-marker edit to the point-like members of the selection
+    /// only, so changing a shape never writes a dormant style onto lines or
+    /// regions. Non-point selections leave history untouched.
+    func applyToPointSelection(_ name: String, coalescing key: String? = nil,
+                               _ change: (inout SketchObject) -> Void) {
+        let ids = model.selection.filter { id in
+            model.objectByID(id)?.isPointLike == true
+        }
+        guard !ids.isEmpty else {
+            return
+        }
+        model.checkpoint(name, coalescing: key)
+        for id in ids {
             if let i = model.index(of: id) {
                 change(&model.objects[i])
             }
