@@ -633,6 +633,11 @@ extension SketchModel {
         clampCenter()
     }
 
+    /// Returns the view to the world origin without changing the zoom.
+    func centerOrigin() {
+        settings.center = .zero
+    }
+
     /// Multiplies the zoom by a factor, clamped to the documented range of
     /// `GridMetrics.minimumScale` through `GridMetrics.maximumScale`.
     func zoom(by factor: Double) {

@@ -242,6 +242,8 @@ extension ContentView {
                            symbol: "arrow.up.left.and.arrow.down.right", shortcut: "⇧⌘F") {
                 model.fitCanvas(size: model.canvasSize)
             },
+            PaletteCommand(title: "Center Origin", category: "View",
+                           symbol: "scope") { model.centerOrigin() },
             PaletteCommand(title: "Toggle Grid", category: "View",
                            symbol: "squareshape.split.2x2") { model.settings.grid.toggle() },
             PaletteCommand(title: "Toggle Axes", category: "View",

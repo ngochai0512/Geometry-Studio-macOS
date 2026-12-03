@@ -234,6 +234,8 @@ struct SketchCommands: Commands {
             Button("Actual Size") { model?.setZoom(SketchMetrics.pixelsPerCentimetre) }
                 .keyboardShortcut("0", modifiers: .command)
                 .disabled(model == nil)
+            Button("Center Origin") { model?.centerOrigin() }
+                .disabled(model == nil)
             Button("Fit Sketch") {
                 if let model {
                     model.fitCanvas(size: model.canvasSize)
