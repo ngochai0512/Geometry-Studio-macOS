@@ -299,7 +299,7 @@ If any box can't be checked, say so explicitly in the report rather than omittin
 - Conventional style: `type(scope): imperative summary` — e.g. `feat(locus): sample the driver path into a traced target`.
 - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Body (when non-trivial): what moved, why, verification line. Pure refactors state "no behavior change" explicitly.
-- One logical change per commit — don't bundle a refactor and a feature, and don't spread one change across unrelated commits.
+- One logical change per commit — don't bundle a refactor and a feature, and don't spread one change across unrelated commits. You need to split commits when there are features and refactors mixed together.
 - PRs: one logical change, targeting `main`, with what/why/how-verified and any unchecked DoD boxes.
 
 ## 12. Shipping Status
