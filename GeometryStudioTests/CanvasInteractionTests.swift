@@ -77,6 +77,32 @@ struct CanvasInteractionTests {
         #expect(model.angleLabelText("ABC") == "ABC")
     }
 
+    /// Verifies that an angle's drag target covers its full value card rather
+    /// than only the short "ABC" name.
+    @Test("the angle card is draggable across its value text")
+    func angleCardDragTarget() throws {
+        let model = SketchModel()
+        model.settings.scale = 28.35
+        model.settings.center = .zero
+        model.canvasSize = CGSize(width: 320, height: 240)
+        model.tool = .angle
+        model.clickCanvas(at: Vec2(-2, 0), tolerance: 0.2, additive: false)
+        model.clickCanvas(at: Vec2(0, 0), tolerance: 0.2, additive: false)
+        model.clickCanvas(at: Vec2(0, 2), tolerance: 0.2, additive: false)
+        let angle = try #require(model.objects.first { object in
+            if case .angle = object.kind {
+                return true
+            }
+            return false
+        })
+        let bounds = try #require(model.labelBounds(for: angle))
+        let anchor = try #require(model.evaluated(angle.id).anchor)
+        let nameBounds = model.textBounds(text: angle.label, anchor: anchor)
+        #expect(bounds.width > nameBounds.width)
+        let farSide = Vec2(bounds.maxX - 0.05, bounds.center.y)
+        #expect(model.hitTestLabel(farSide, tolerance: 0) == angle.id)
+    }
+
     /// Verifies the Center Origin action resets pan while leaving zoom alone.
     @Test("center origin returns the view to the world origin")
     func centerOrigin() {

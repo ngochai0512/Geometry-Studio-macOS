@@ -338,13 +338,29 @@ extension SketchModel {
     }
 
     /// The world rectangle a label occupies, or nil when labels are off or the
-    /// object is hidden, nameless or unanchored.
+    /// object is hidden or unanchored. The evaluated text is used so an angle or
+    /// measurement card is draggable across its whole value, not just its name.
     func labelBounds(for object: SketchObject) -> WorldRect? {
-        guard settings.showLabels, object.visible, object.showLabel, !object.label.isEmpty,
-              let anchor = labelAnchor(for: object) else {
+        guard settings.showLabels, object.visible, object.showLabel else {
             return nil
         }
-        return textBounds(text: object.label, anchor: anchor)
+        let result = evaluated(object.id)
+        let text = result.text ?? object.label
+        guard !text.isEmpty else {
+            return nil
+        }
+        let anchor: Vec2?
+        if let resultAnchor = result.anchor {
+            anchor = resultAnchor
+        } else if let point = result.point {
+            anchor = point + object.offset
+        } else {
+            anchor = nil
+        }
+        guard let anchor else {
+            return nil
+        }
+        return textBounds(text: text, anchor: anchor)
     }
 
     /// Returns the topmost visible label under the pointer; labels drag on their
