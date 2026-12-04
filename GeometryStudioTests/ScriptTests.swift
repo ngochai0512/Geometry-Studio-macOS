@@ -21,8 +21,9 @@ struct ScriptTests {
         PerpendicularLine(A, Line(A, B))
         """)
         #expect(result.error == nil)
-        // A, B, the segment, the line, the inline line and the perpendicular.
-        #expect(result.created.count == 6)
+        // A, B, the segment, the line, and the perpendicular; the nested
+        // `Line(A, B)` reuses the line the previous statement made.
+        #expect(result.created.count == 5)
 
         let a = try #require(model.objects.first { $0.label == "A" })
         let position = try #require(a.position)
