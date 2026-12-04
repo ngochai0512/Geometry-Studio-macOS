@@ -231,7 +231,10 @@ extension ContentView {
                 showCalculation = true
             },
             PaletteCommand(title: "Plot Function…", category: "Graph",
-                           symbol: "function") { showFunction = true },
+                           symbol: "function") {
+                functionText = ""
+                showFunction = true
+            },
             PaletteCommand(title: "Custom Tools…", category: "Construct",
                            symbol: "hammer") { showCustomTools = true },
             PaletteCommand(title: "Zoom to Selection", category: "View",

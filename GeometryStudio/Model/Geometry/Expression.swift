@@ -93,6 +93,14 @@ struct Expression {
         angleUnit = unit
     }
 
+    /// Makes the expression read trig angles in radians, which is what a function
+    /// plot's x coordinate means. Plots do not follow the sketch's measurement
+    /// unit: `sin(x)` over a graph's x axis is a sine wave, not a table of angles
+    /// in degrees.
+    mutating func usePlotUnits() {
+        angleUnit = .radians
+    }
+
     /// Evaluates the expression with `x` bound and any extra `variables` looked up
     /// by name; `x` overrides a variable of the same name. Returns nil unless the
     /// whole token stream is consumed, so a partly parsed expression reports no

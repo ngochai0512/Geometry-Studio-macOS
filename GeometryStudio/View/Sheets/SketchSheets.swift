@@ -40,6 +40,8 @@ struct FunctionSheet: View {
     @Binding var text: String
     var onPlot: (String) -> Void
 
+    @FocusState private var fieldFocused: Bool
+
     var body: some View {
         VStack(spacing: 0) {
             Form {
@@ -48,10 +50,11 @@ struct FunctionSheet: View {
                         .textFieldStyle(.bordered)
                         .textInputBorderShape(.roundedRectangle)
                         .font(.system(.body, design: .monospaced))
+                        .focused($fieldFocused)
                 } header: {
                     Label("Plot a Function", systemImage: "function")
                 } footer: {
-                    Text("Type an expression in x. Examples: sin(x), sin x, 2x + 1, x^2 - 2, 3cos(2x) + 1.")
+                    Text("Type an expression in x. Examples: sin(x), sin x, 2x + 1, x^2 - 2, 3cos(2x) + 1. Plots use radians.")
                 }
             }
             .formStyle(.grouped)
@@ -59,6 +62,9 @@ struct FunctionSheet: View {
             SheetFooter("Plot", isEnabled: Expression(text) != nil) { onPlot(text) }
         }
         .frame(minWidth: 420, minHeight: 240)
+        .onAppear {
+            fieldFocused = true
+        }
     }
 }
 

@@ -832,7 +832,7 @@ extension SketchModel {
         for object in objects.reversed() where object.visible {
             if case .functionPlot(let expression) = object.kind {
                 if var parser = Expression(expression) {
-                    parser.setAngleUnit(settings.angleUnit)
+                    parser.usePlotUnits()
                     if let y = parser.evaluate(x: p.x), abs(y - p.y) * settings.scale <= 9 {
                         return object.id
                     }

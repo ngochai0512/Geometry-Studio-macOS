@@ -27,7 +27,7 @@ struct ContentView: View {
     @State var enteredFullScreen = false
     @State var showPresentationHint = false
     @State var circleRadius: Double = 2
-    @State var functionText = "sin(x)"
+    @State var functionText = ""
     @State var calculationText = ""
     @State var scrollMonitor: Any?
     @State var keyMonitor: Any?
@@ -200,6 +200,9 @@ struct ContentView: View {
                 showTextSheet = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .openFunction)) { _ in
+                // Start each plot from an empty field so a previous expression
+                // is never extended by accident.
+                functionText = ""
                 showFunction = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .openCalculation)) { _ in

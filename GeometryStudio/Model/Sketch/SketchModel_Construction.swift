@@ -446,7 +446,7 @@ extension SketchModel {
         if case .functionPlot(let expression) = path {
             var candidate = location.x
             if var parser = Expression(expression) {
-                parser.setAngleUnit(settings.angleUnit)
+                parser.usePlotUnits()
                 if parser.evaluate(x: candidate) == nil {
                     let rect = visibleRect(size: canvasSize)
                     let samples = 160
@@ -862,14 +862,14 @@ extension SketchModel {
         statusMessage = "\(created.count) intersection\(created.count == 1 ? "" : "s") found"
     }
 
-    /// Evaluates a function source at one x under the current angle unit, parsing the
-    /// text on each call.
+    /// Evaluates a function source at one x in radians, matching how the plot is
+    /// drawn, and parses the text on each call.
     /// Returns nil when the text does not parse or the value is undefined.
     private func functionValue(_ source: String, at x: Double) -> Double? {
         guard var parser = Expression(source) else {
             return nil
         }
-        parser.setAngleUnit(settings.angleUnit)
+        parser.usePlotUnits()
         return parser.evaluate(x: x)
     }
 

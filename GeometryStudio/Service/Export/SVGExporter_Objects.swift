@@ -405,7 +405,7 @@ extension SVGExporter {
         guard var parser = Expression(expression) else {
             return nil
         }
-        parser.setAngleUnit(settings.angleUnit)
+        parser.usePlotUnits()
         let rect = visibleRect
         let dx = 2.0 / settings.scale
         var x = rect.minX

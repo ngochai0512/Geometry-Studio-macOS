@@ -406,4 +406,22 @@ struct GeometryEvalTests {
         #expect(definition.contains("A"))
         #expect(definition.contains("B"))
     }
+
+    /// Verifies that a plot reads its x axis in radians even when the sketch
+    /// measures angles in degrees, so `sin(x)` is a sine wave and not a nearly
+    /// flat line produced by treating every x as a measured angle.
+    @Test("function plots evaluate trigonometry in radians")
+    func plotUsesRadians() throws {
+        var settings = CanvasSettings()
+        settings.angleUnit = .degrees
+        let eval = GeometryEval(objects: [], settings: settings)
+
+        let value = try #require(eval.expressionValue("sin(x)", x: .pi / 2))
+        #expect(abs(value - 1) < 1e-9)
+
+        let samples = eval.sampleFunction("sin(x)", from: 0, to: .pi,
+                                          samples: 2, derivative: false)
+        #expect(samples.count == 3)
+        #expect(abs(samples[1].y - 1) < 1e-9)
+    }
 }

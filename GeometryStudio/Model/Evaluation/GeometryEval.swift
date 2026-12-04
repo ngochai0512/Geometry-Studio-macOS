@@ -31,7 +31,7 @@ struct GeometryEval {
         static let maximumFractionDigits = 6
         /// A function plot has no natural bounds. Sample this half-span (in
         /// world units) when no other path limits it, wide enough for
-        /// degree-mode trigonometry near the origin.
+        /// trigonometry near the origin.
         static let plotSpan = 400.0
         static let plotSteps = 720
         static let plotValueLimit = 1e7
@@ -128,7 +128,7 @@ struct GeometryEval {
             if let path = path(parent) {
                 if case .functionPlot(let expression) = path {
                     if var parser = Expression(expression) {
-                        parser.setAngleUnit(settings.angleUnit)
+                        parser.usePlotUnits()
                         if let y = parser.evaluate(x: param) {
                             result.point = Vec2(param, y)
                         }
@@ -407,7 +407,7 @@ struct GeometryEval {
         guard var parser = Expression(expression) else {
             return []
         }
-        parser.setAngleUnit(settings.angleUnit)
+        parser.usePlotUnits()
         // Pick the x window the plot is sampled over.
         let range = samplingRange(for: path)
         if range.maxX - range.minX <= Metrics.epsilon {
@@ -534,8 +534,8 @@ struct GeometryEval {
         guard var f = Expression(first), var g = Expression(second) else {
             return []
         }
-        f.setAngleUnit(settings.angleUnit)
-        g.setAngleUnit(settings.angleUnit)
+        f.usePlotUnits()
+        g.usePlotUnits()
         let span = Metrics.plotSpan
         let steps = Metrics.plotSteps
         var hits: [Vec2] = []
@@ -599,13 +599,13 @@ struct GeometryEval {
         guard tol > 0 else {
             return []
         }
-        // Parse the plot sources with the canvas angle mode.
+        // Parse the plot sources with plot units (radians).
         var parsers: [Expression] = []
         for source in plots {
             guard var parser = Expression(source) else {
                 continue
             }
-            parser.setAngleUnit(settings.angleUnit)
+            parser.usePlotUnits()
             parsers.append(parser)
         }
         guard !parsers.isEmpty else {

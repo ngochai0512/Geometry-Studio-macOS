@@ -66,13 +66,13 @@ extension GeometryEval {
         return result
     }
 
-    /// Evaluates a source expression at one x in the sketch's angle unit, or nil when
-    /// it does not parse or the value is undefined.
+    /// Evaluates a source expression at one x in radians, as a function plot
+    /// reads its x axis, or nil when it does not parse or the value is undefined.
     func expressionValue(_ source: String, x: Double) -> Double? {
         guard var expression = Expression(source) else {
             return nil
         }
-        expression.setAngleUnit(settings.angleUnit)
+        expression.usePlotUnits()
         return expression.evaluate(x: x)
     }
 
@@ -84,7 +84,7 @@ extension GeometryEval {
         guard var expression = Expression(source) else {
             return []
         }
-        expression.setAngleUnit(settings.angleUnit)
+        expression.usePlotUnits()
         let count = max(2, samples)
         var points: [Vec2] = []
         for index in 0...count {
