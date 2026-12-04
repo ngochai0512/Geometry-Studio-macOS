@@ -732,7 +732,8 @@ private struct ScriptRunner {
         let unit = max(model.settings.lengthUnit.perUnit, 1e-6)
         return append(kind: .freePoint,
                       label: label ?? model.nextPointLabel(),
-                      position: Vec2(x * unit, y * unit))
+                      position: Vec2(x * unit, y * unit),
+                      dedupe: label == nil)
     }
 
     /// Dispatches one command to the object kind it builds.
@@ -894,7 +895,8 @@ private struct ScriptRunner {
                 + "\(model.objectByID(vertex)?.label ?? "")"
                 + "\(model.objectByID(c)?.label ?? "")"
             return append(kind: .angle(a: a, vertex: vertex, c: c),
-                          label: label ?? derived)
+                          label: label ?? derived,
+                          dedupe: label == nil)
 
         case "vector":
             let pair = try argumentCount(list, 2, signature, line)
@@ -1273,9 +1275,20 @@ private struct ScriptRunner {
     }
 
     /// Appends a new object to the sketch, opening the run's single undo step
-    /// before the first one lands.
+    /// before the first one lands. An unnamed line reuses an identical object
+    /// instead of adding a copy, so pressing Run twice cannot pile up
+    /// duplicates; a named line always creates, because the name is the reason
+    /// it exists.
     private mutating func append(kind: ObjectKind, label: String,
-                                 position: Vec2? = nil) -> UUID {
+                                 position: Vec2? = nil,
+                                 dedupe: Bool? = nil) -> UUID {
+        let shouldDedupe = dedupe ?? label.isEmpty
+        if shouldDedupe, let existing = model.objects.first(where: {
+            $0.kind == kind && $0.position == position
+        }) {
+            skipped += 1
+            return existing.id
+        }
         if !checkpointed {
             checkpointed = true
             model.checkpoint("Run Script")

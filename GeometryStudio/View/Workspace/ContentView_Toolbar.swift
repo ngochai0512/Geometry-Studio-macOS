@@ -127,17 +127,31 @@ extension ContentView {
         }
     }
 
-    /// Floating script input: type commands and press Return to build them.
-    @ViewBuilder
-    var scriptInputOverlay: some View {
-        ScriptInputPanel(model: model,
-                         text: $scriptInput,
-                         onClose: { showScriptInput = false },
-                         onOpenScript: {
-                             showScriptInput = false
-                             showScript = true
-                         })
-            .padding(.top, 64)
+    /// Opens or closes the floating script bar. It is a real child window, so
+    /// dragging it never re-lays out the SwiftUI content. Window work runs on
+    /// the main actor, where the button and menu actions call it.
+    func syncScriptPanel(_ open: Bool) {
+        MainActor.assumeIsolated {
+            if open {
+                if scriptPanel == nil {
+                    scriptPanel = ScriptPanelController(
+                        model: model,
+                        text: $scriptInput,
+                        onOpenScript: {
+                            showScriptInput = false
+                            showScript = true
+                        },
+                        onClose: {
+                            showScriptInput = false
+                        }
+                    )
+                }
+                scriptPanel?.show(relativeTo: NSApp.keyWindow ?? NSApp.mainWindow)
+                return
+            }
+            scriptPanel?.close()
+            scriptPanel = nil
+        }
     }
 
     /// Export result, with a path to the file in Finder. Clears itself after

@@ -54,6 +54,28 @@ struct ScriptTests {
         #expect(model.objects.count == 3)
     }
 
+    /// Verifies that unnamed lines are not duplicated by a repeated run: the
+    /// segment, and the line inlined into a perpendicular, are reused.
+    @Test("a repeated run does not duplicate unnamed objects")
+    func repeatedRunDeduplicates() {
+        let model = SketchModel()
+        let source = """
+        A = (1, 2)
+        B = (4, 2)
+        Segment(A, B)
+        PerpendicularLine(A, Line(A, B))
+        """
+        let first = model.runScript(source)
+        #expect(first.error == nil)
+        #expect(first.created.count == 5)
+
+        let second = model.runScript(source)
+        #expect(second.error == nil)
+        #expect(second.created.isEmpty)
+        #expect(second.skipped == 5)
+        #expect(model.objects.count == 5)
+    }
+
     /// Verifies that a syntax error names its line and creates nothing, because
     /// the whole script is parsed before any object is built.
     @Test("a syntax error reports its line before building anything")

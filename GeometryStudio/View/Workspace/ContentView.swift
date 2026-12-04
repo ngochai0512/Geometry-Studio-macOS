@@ -25,6 +25,8 @@ struct ContentView: View {
     @State var showScript = false
     @State var showScriptInput = false
     @State var scriptInput = ""
+    /// The floating script bar's window, created the first time it opens.
+    @State var scriptPanel: ScriptPanelController?
     @State var recentPalette: [String] = []
     @State var exportNotice: ExportNotice?
     @State var enteredFullScreen = false
@@ -99,12 +101,6 @@ struct ContentView: View {
                     paletteOverlay
                 }
             }
-            .overlay(alignment: .top) {
-                if showScriptInput {
-                    scriptInputOverlay
-                }
-            }
-            .animation(.easeInOut(duration: 0.15), value: showScriptInput)
             .overlay(alignment: .bottom) {
                 exportToast
             }
@@ -147,19 +143,19 @@ struct ContentView: View {
             // Install the scroll and key monitors for the view's lifetime.
             .onAppear(perform: installScrollMonitor)
             .onAppear(perform: installKeyMonitor)
-            // Suspend the tool keys while the palette or the script bar is open.
+            // Suspend the tool keys while the palette is open.
             .onChange(of: showPalette) { _, open in
                 if open {
                     showScriptInput = false
                 }
-                applyFloatingPanelChange()
+                applyPaletteChange()
             }
-            // The script bar and the palette share the top of the canvas.
+            // The script bar is its own window, so it does not take the tool keys.
             .onChange(of: showScriptInput) { _, open in
                 if open {
                     showPalette = false
                 }
-                applyFloatingPanelChange()
+                syncScriptPanel(open)
             }
             .onAppear {
                 ActiveSketch.model = model
@@ -167,6 +163,10 @@ struct ContentView: View {
             // Remove the monitors and release the menu focus on the way out.
             .onDisappear {
                 removeEventMonitors()
+                MainActor.assumeIsolated {
+                    scriptPanel?.close()
+                    scriptPanel = nil
+                }
                 if ActiveSketch.model === model {
                     ActiveSketch.model = nil
                 }
@@ -332,12 +332,12 @@ struct ContentView: View {
         }
     }
 
-    /// Suspends the tool-key monitor while a floating panel (the command palette
-    /// or the script bar) owns the keyboard, since both need typed letters and
-    /// Escape; clears Space-panning either way and restores the monitor after.
-    func applyFloatingPanelChange() {
+    /// Suspends the tool-key monitor while the command palette owns the keyboard,
+    /// since its search field needs the letters; clears Space-panning either way
+    /// and restores the monitor after.
+    func applyPaletteChange() {
         model.spacePanning = false
-        if showPalette || showScriptInput {
+        if showPalette {
             if let monitor = keyMonitor {
                 NSEvent.removeMonitor(monitor)
                 keyMonitor = nil
