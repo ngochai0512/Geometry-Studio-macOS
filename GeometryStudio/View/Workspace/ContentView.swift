@@ -22,6 +22,9 @@ struct ContentView: View {
     @State var showPalette = false
     @State var showHistory = false
     @State var showCustomTools = false
+    @State var showScript = false
+    @State var showScriptInput = false
+    @State var scriptInput = ""
     @State var recentPalette: [String] = []
     @State var exportNotice: ExportNotice?
     @State var enteredFullScreen = false
@@ -96,6 +99,12 @@ struct ContentView: View {
                     paletteOverlay
                 }
             }
+            .overlay(alignment: .top) {
+                if showScriptInput {
+                    scriptInputOverlay
+                }
+            }
+            .animation(.easeInOut(duration: 0.15), value: showScriptInput)
             .overlay(alignment: .bottom) {
                 exportToast
             }
@@ -138,9 +147,19 @@ struct ContentView: View {
             // Install the scroll and key monitors for the view's lifetime.
             .onAppear(perform: installScrollMonitor)
             .onAppear(perform: installKeyMonitor)
-            // Suspend the tool keys while the palette is open.
+            // Suspend the tool keys while the palette or the script bar is open.
             .onChange(of: showPalette) { _, open in
-                applyPaletteChange(open)
+                if open {
+                    showScriptInput = false
+                }
+                applyFloatingPanelChange()
+            }
+            // The script bar and the palette share the top of the canvas.
+            .onChange(of: showScriptInput) { _, open in
+                if open {
+                    showPalette = false
+                }
+                applyFloatingPanelChange()
             }
             .onAppear {
                 ActiveSketch.model = model
@@ -215,6 +234,13 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .openCustomTools)) { _ in
                 showCustomTools = true
             }
+            .onReceive(NotificationCenter.default.publisher(for: .openScript)) { _ in
+                showScript = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openScriptInput)) { _ in
+                showPalette = false
+                showScriptInput = true
+            }
             .onReceive(NotificationCenter.default.publisher(for: .openTips)) { _ in
                 welcomeFirstRun = false
                 showWelcome = true
@@ -267,6 +293,9 @@ struct ContentView: View {
             .sheet(isPresented: $showCustomTools) {
                 CustomToolsSheet(model: model)
             }
+            .sheet(isPresented: $showScript) {
+                ScriptSheet(model: model)
+            }
             .sheet(isPresented: $model.showAbout) { AboutView() }
     }
 
@@ -303,12 +332,12 @@ struct ContentView: View {
         }
     }
 
-    /// Suspends the tool-key monitor while the palette is open, since the search
-    /// field needs the letters, and clears Space-panning either way.
-    func applyPaletteChange(_ open: Bool) {
-        // Tool letters belong to the palette search while it is open.
+    /// Suspends the tool-key monitor while a floating panel (the command palette
+    /// or the script bar) owns the keyboard, since both need typed letters and
+    /// Escape; clears Space-panning either way and restores the monitor after.
+    func applyFloatingPanelChange() {
         model.spacePanning = false
-        if open {
+        if showPalette || showScriptInput {
             if let monitor = keyMonitor {
                 NSEvent.removeMonitor(monitor)
                 keyMonitor = nil

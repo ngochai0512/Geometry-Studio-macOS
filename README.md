@@ -48,6 +48,9 @@ Animate a point along its path (0.25×–4×, forward/reverse, step-by-frame), t
 **Share it**
 A real Mac document app: autosave, Versions, tabs, multiple windows, and window and tab restoration across launches. Print to one page, or export vector PDF, SVG, and 2× PNG for slides and papers. Present full-screen with the chrome hidden.
 
+**Write it as a script**
+Click the script button in the toolbar (or press `⌥⌘S`) to type commands on a small floating bar: press Return to build them. View > Script View opens the full editor, where the whole sketch appears as commands — one per line — to edit, copy, print or run. Type `A = (1, 2)`, then `B = (4, 5)`, then `Line(A, B)`, `Segment(A, B)`, `Circle(A, B)`, `Midpoint(A, B)` or `PerpendicularLine(A, Line(A, B))`; coordinates are in the canvas unit. Running skips names the sketch already has, so you can extend a script and run it again without duplicates.
+
 A few thoughtful touches: smart guides and snapping with haptics, ⌘K command palette, named undo history (80 steps), construction protocol, ten point marker shapes with a default in Settings, math labels (`x^{2}`, `\alpha`, `\overline{AB}`), light/dark/paper canvas themes, and VoiceOver descriptions.
 
 ![Settings](Screenshots/settings.png)

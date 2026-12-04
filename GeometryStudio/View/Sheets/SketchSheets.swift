@@ -732,6 +732,284 @@ struct CustomToolsSheet: View {
     }
 }
 
+/// The script editor: the sketch written as commands, with Generate, Copy,
+/// Print and Run. Running skips lines whose names are already in the sketch.
+struct ScriptSheet: View {
+    @Bindable var model: SketchModel
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var loaded = false
+    @State private var report: String?
+
+    /// Creates the sheet for one sketch model.
+    init(model: SketchModel) {
+        _model = Bindable(wrappedValue: model)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Script View")
+                    .font(.title3.weight(.semibold))
+                Text("One command per line. Names already in the sketch are skipped, so Run only adds what is new.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+
+            Divider()
+
+            TextEditor(text: $text)
+                .font(.system(.body, design: .monospaced))
+                .padding(6)
+                .accessibilityLabel("Sketch script")
+
+            Divider()
+
+            footer
+        }
+        .frame(minWidth: 640, minHeight: 520)
+        .onAppear {
+            if !loaded {
+                text = model.scriptText()
+                loaded = true
+            }
+        }
+        .onChange(of: text) { _, _ in
+            report = nil
+        }
+    }
+
+    /// The action row: Generate, Copy, Print, the parse status, Run and Done.
+    private var footer: some View {
+        HStack(spacing: 8) {
+            Button {
+                text = model.scriptText()
+                report = "Script generated from the sketch"
+            } label: {
+                Label("Generate", systemImage: "wand.and.stars")
+            }
+            .help("Replace the editor with a script of the current sketch")
+            Button {
+                copyScript()
+            } label: {
+                Label("Copy", systemImage: "doc.on.doc")
+            }
+            .disabled(text.isEmpty)
+            Button {
+                printScript()
+            } label: {
+                Label("Print", systemImage: "printer")
+            }
+            .disabled(text.isEmpty)
+
+            Spacer(minLength: 8)
+
+            Text(status.message)
+                .font(.caption)
+                .foregroundStyle(status.isError ? Color.red : Color.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+
+            Button("Run") {
+                runScript()
+            }
+            .keyboardShortcut(.return, modifiers: [.command])
+            .help("Run the script (⌘⏎)")
+            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button("Done") {
+                dismiss()
+            }
+            .keyboardShortcut(.cancelAction)
+        }
+        .padding(12)
+    }
+
+    /// The last run's report, or the parse result and statement count while the
+    /// text changes.
+    private var status: (message: String, isError: Bool) {
+        if let report {
+            return (report, report.hasPrefix("Line "))
+        }
+        do {
+            let count = try SketchScript.statements(in: text).count
+            return ("\(count) statement\(count == 1 ? "" : "s")", false)
+        } catch let error as SketchScript.ScriptError {
+            return (error.localizedDescription, true)
+        } catch {
+            return ("The script could not be read", true)
+        }
+    }
+
+    /// Runs the script, leaving the report in the footer and the status bar.
+    private func runScript() {
+        let result = model.runScript(text)
+        if let error = result.error {
+            report = error.localizedDescription
+            return
+        }
+        if result.created.isEmpty {
+            report = result.skipped > 0
+                ? "Already built · \(result.skipped) skipped"
+                : "Nothing to add"
+            return
+        }
+        let added = "Added \(result.created.count) object\(result.created.count == 1 ? "" : "s")"
+        report = result.skipped > 0 ? "\(added) · \(result.skipped) skipped" : added
+    }
+
+    /// Copies the script to the clipboard.
+    private func copyScript() {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        report = "Copied the script"
+    }
+
+    /// Prints the script through the standard print panel. The print panel is
+    /// main-actor code, and this runs from a button action on the main thread.
+    private func printScript() {
+        let printed = MainActor.assumeIsolated {
+            SketchPrinter.printScript(text)
+        }
+        report = printed ? "Printed the script" : "Printing cancelled"
+    }
+}
+
+/// A floating command bar for typing a construction: one field, Return runs the
+/// text, Escape closes it, and a link opens the full Script View.
+struct ScriptInputPanel: View {
+    let model: SketchModel
+    @Binding var text: String
+    var onClose: () -> Void
+    var onOpenScript: () -> Void
+
+    @State private var report: String?
+    @State private var failed = false
+    @State private var keyMonitor: Any?
+    @FocusState private var fieldFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "chevron.left.forwardslash.chevron.right")
+                    .foregroundStyle(.tint)
+                TextField("A = (1, 2) · Line(A, B) · Circle(A, B)", text: $text)
+                    .textFieldStyle(.plain)
+                    .font(.system(.body, design: .monospaced))
+                    .focused($fieldFocused)
+                    .onSubmit { runScript() }
+                    .accessibilityLabel("Script command")
+                Button("Run") {
+                    runScript()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .disabled(trimmed.isEmpty)
+                Button {
+                    onClose()
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Close script input")
+            }
+
+            HStack(spacing: 6) {
+                Text(statusText)
+                    .font(.caption)
+                    .foregroundStyle(failed ? Color.red : Color.secondary)
+                    .lineLimit(2)
+                Spacer(minLength: 8)
+                Button("Script View…") {
+                    onOpenScript()
+                }
+                .buttonStyle(.link)
+                .font(.caption)
+            }
+        }
+        .padding(12)
+        .frame(width: 560)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(.quaternary, lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
+        .onAppear {
+            fieldFocused = true
+            installKeyMonitor()
+        }
+        .onDisappear {
+            removeKeyMonitor()
+        }
+        .onChange(of: text) { _, _ in
+            // Editing after a failure clears the error; a success report stays.
+            if failed {
+                failed = false
+                report = nil
+            }
+        }
+    }
+
+    /// The current input without surrounding whitespace.
+    private var trimmed: String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The last run's report, or the key hint while the bar is fresh.
+    private var statusText: String {
+        report ?? "Return runs · Esc closes"
+    }
+
+    /// Runs the typed text, clearing the field after it builds something so the
+    /// next command can be typed at once; a failure keeps the text for fixing.
+    private func runScript() {
+        guard !trimmed.isEmpty else {
+            return
+        }
+        let result = model.runScript(text)
+        if let error = result.error {
+            report = error.localizedDescription
+            failed = true
+            return
+        }
+        failed = false
+        if result.created.isEmpty {
+            report = result.skipped > 0 ? "Already built · nothing new" : "Nothing to add"
+            return
+        }
+        let count = result.created.count
+        report = "Added \(count) object\(count == 1 ? "" : "s")"
+        text = ""
+    }
+
+    /// Installs a local key monitor so Escape closes the bar even while the
+    /// field has focus; other keys reach the field untouched.
+    private func installKeyMonitor() {
+        guard keyMonitor == nil else {
+            return
+        }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == 53 {
+                onClose()
+                return nil
+            }
+            return event
+        }
+    }
+
+    /// Removes the key monitor so none outlives the panel.
+    private func removeKeyMonitor() {
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+        }
+        keyMonitor = nil
+    }
+}
+
 /// The Cancel/confirm pair every sheet closes with.
 private struct SheetFooter: View {
     var title: String
@@ -820,4 +1098,18 @@ private struct SheetFooter: View {
 #Preview("Custom Tools") {
     CustomToolsSheet(model: SketchModel.sample())
         .frame(width: 520, height: 460)
+}
+
+#Preview("Script View") {
+    ScriptSheet(model: SketchModel.sample())
+        .frame(width: 700, height: 560)
+}
+
+#Preview("Script Input") {
+    ScriptInputPanel(model: SketchModel.sample(),
+                     text: .constant("A = (1, 2)"),
+                     onClose: {},
+                     onOpenScript: {})
+        .padding()
+        .frame(width: 640, height: 160)
 }

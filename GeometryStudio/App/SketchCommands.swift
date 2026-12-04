@@ -344,6 +344,15 @@ struct SketchCommands: Commands {
             }
             .keyboardShortcut("k", modifiers: .command)
             .disabled(model == nil)
+            Button("Script Input…") {
+                NotificationCenter.default.post(name: .openScriptInput, object: nil)
+            }
+            .keyboardShortcut("s", modifiers: [.command, .option])
+            .disabled(model == nil)
+            Button("Script View…") {
+                NotificationCenter.default.post(name: .openScript, object: nil)
+            }
+            .disabled(model == nil)
         }
 
         CommandGroup(replacing: .help) {

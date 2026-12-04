@@ -83,6 +83,12 @@ extension ContentView {
             constructMenu
             measureMenu
 
+            Toggle(isOn: $showScriptInput) {
+                Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
+            }
+            .toggleStyle(.button)
+            .help("Type construction commands (⌥⌘S)")
+
             gridMenu
             shareMenu
 
@@ -119,6 +125,19 @@ extension ContentView {
                                 onClose: { showPalette = false })
                 .padding(.top, 64)
         }
+    }
+
+    /// Floating script input: type commands and press Return to build them.
+    @ViewBuilder
+    var scriptInputOverlay: some View {
+        ScriptInputPanel(model: model,
+                         text: $scriptInput,
+                         onClose: { showScriptInput = false },
+                         onOpenScript: {
+                             showScriptInput = false
+                             showScript = true
+                         })
+            .padding(.top, 64)
     }
 
     /// Export result, with a path to the file in Finder. Clears itself after

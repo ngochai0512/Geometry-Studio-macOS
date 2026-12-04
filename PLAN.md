@@ -8,7 +8,7 @@ Anyone adding a new **object family** (arc, mark, vector, table, picture, button
 
 Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing, locus, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned JSON `.gsp` save/open, document-based windows with autosave, Versions, Open Recent and tabs, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gsp` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode.
 
-Missing outright: tables, iterations, scripts, action buttons, pictures, pages, parametric plots, hot text.
+Missing outright: tables, iterations, action buttons, pictures, pages, parametric plots, hot text.
 
 ## Tier 1 — Foundations (unblocks everything else)
 
@@ -56,7 +56,7 @@ Item 12 ships as two fill modes on the arc object: Sector (centre wedge) and Seg
 | # | Feature | Where it lands | Effort | Done |
 | --- | --- | --- | --- | --- |
 | 26 | Custom tools: save a construction as a reusable tool, toolbox of user tools, persisted in the document | `Model/Document/Document.swift` + `SketchModel_Construction` + Tools sheet | L | [x] |
-| 27 | Script View: textual script of a construction, copy/print script, run script | new `Model/Script.swift` | M/L | [ ] |
+| 27 | Script View: textual script of a construction, copy/print script, run script | new `Model/Script.swift` | M/L | [x] |
 | 28 | Iterations: iterate a construction to depth, iterated images, increase/decrease depth, final-orbit view | new `Model/Iteration.swift` | L | [ ] |
 | 29 | Tables: tabulate measurements as a driver moves | `ObjectKind` + new view | M | [ ] |
 | 30 | Action buttons: hide/show, move, animate, hyperlink, presentation slideshow | new `Model/ActionButton.swift` | M | [ ] |
