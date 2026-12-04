@@ -102,6 +102,64 @@ enum DashStyle: String, Codable, CaseIterable, Identifiable {
     var name: String {
         rawValue.capitalized
     }
+
+    /// The on/off lengths a stroke walks, in points; empty for a solid line.
+    /// `CanvasDrawing` and the Metal layer share these so a style reads the
+    /// same in both renderers.
+    var pattern: [CGFloat] {
+        switch self {
+        case .solid:
+            return []
+        case .dashed:
+            return [7, 4]
+        case .dotted:
+            return [1.2, 3.5]
+        }
+    }
+}
+
+/// The line weights offered by the inspector and Settings, lightest first.
+enum LineWeight: CaseIterable, Identifiable {
+    case hairline
+    case thin
+    case regular
+    case bold
+    case heavy
+
+    var id: String {
+        title
+    }
+
+    var title: String {
+        switch self {
+        case .hairline:
+            return "Hairline"
+        case .thin:
+            return "Thin"
+        case .regular:
+            return "Regular"
+        case .bold:
+            return "Bold"
+        case .heavy:
+            return "Heavy"
+        }
+    }
+
+    /// The stroke width in points.
+    var width: Double {
+        switch self {
+        case .hairline:
+            return 0.8
+        case .thin:
+            return 1.2
+        case .regular:
+            return 1.5
+        case .bold:
+            return 2.2
+        case .heavy:
+            return 3.2
+        }
+    }
 }
 
 enum PointShape: String, Codable, CaseIterable, Identifiable {
@@ -193,7 +251,7 @@ struct AxisLabelStyle: Codable, Hashable {
 
 struct ObjectStyle: Codable, Hashable {
     var color: RGBA = .black
-    var lineWidth: Double = 1.5
+    var lineWidth: Double = LineWeight.regular.width
     var dash: DashStyle = .solid
     var pointSize: Double = 5.5
     var pointShape: PointShape = .filled
@@ -211,7 +269,8 @@ struct ObjectStyle: Codable, Hashable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         color = try c.decodeIfPresent(RGBA.self, forKey: .color) ?? .black
-        lineWidth = try c.decodeIfPresent(Double.self, forKey: .lineWidth) ?? 1.5
+        lineWidth = try c.decodeIfPresent(Double.self, forKey: .lineWidth)
+            ?? LineWeight.regular.width
         dash = try c.decodeIfPresent(DashStyle.self, forKey: .dash) ?? .solid
         pointSize = try c.decodeIfPresent(Double.self, forKey: .pointSize) ?? 5.5
         pointShape = try c.decodeIfPresent(PointShape.self, forKey: .pointShape) ?? .filled

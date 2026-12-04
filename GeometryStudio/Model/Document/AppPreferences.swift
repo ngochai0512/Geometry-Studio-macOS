@@ -52,8 +52,9 @@ enum AppearanceFamily: String, CaseIterable, Identifiable {
     }
 }
 
-/// Default object colours for newly created geometry. Existing objects keep
-/// their stored style, so changing these never recolours an open sketch.
+/// Default object colours and graph line style for newly created geometry.
+/// Existing objects keep their stored style, so changing these never restyles
+/// an open sketch.
 struct AppearancePreferences: Codable, Hashable {
     var pointColor: RGBA = .black
     var lineColor: RGBA = .black
@@ -62,6 +63,10 @@ struct AppearancePreferences: Codable, Hashable {
     var measureColor: RGBA = .black
     /// Marker shape for newly created points.
     var pointShape: PointShape = .filled
+    /// Stroke width for newly created graphs, in points.
+    var graphLineWidth: Double = LineWeight.regular.width
+    /// Dash style for newly created graphs.
+    var graphDash: DashStyle = .solid
 
     /// Creates the default palette, where every family starts black.
     init() {}
@@ -76,6 +81,9 @@ struct AppearancePreferences: Codable, Hashable {
         regionColor = try c.decodeIfPresent(RGBA.self, forKey: .regionColor) ?? .black
         measureColor = try c.decodeIfPresent(RGBA.self, forKey: .measureColor) ?? .black
         pointShape = try c.decodeIfPresent(PointShape.self, forKey: .pointShape) ?? .filled
+        graphLineWidth = try c.decodeIfPresent(Double.self, forKey: .graphLineWidth)
+            ?? LineWeight.regular.width
+        graphDash = try c.decodeIfPresent(DashStyle.self, forKey: .graphDash) ?? .solid
     }
 
     /// Returns the default colour stored for a family.

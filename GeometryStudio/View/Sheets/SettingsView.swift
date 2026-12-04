@@ -57,8 +57,15 @@ struct SettingsView: View {
         .onChange(of: settings) { _, newValue in
             persist(newValue)
         }
-        .onChange(of: appearance) { _, newValue in
+        .onChange(of: appearance) { oldValue, newValue in
             AppPreferences.saveAppearance(newValue)
+            // Graph thickness and style apply to the open sketch at once; the
+            // other appearance values stay defaults for newly created objects.
+            if oldValue.graphLineWidth != newValue.graphLineWidth
+                || oldValue.graphDash != newValue.graphDash {
+                ActiveSketch.model?.applyGraphStyle(lineWidth: newValue.graphLineWidth,
+                                                    dash: newValue.graphDash)
+            }
         }
         .onDisappear {
             AppPreferences.saveAppearance(appearance)
@@ -125,6 +132,31 @@ struct SettingsView: View {
                 Text("Default Object Colors")
             } footer: {
                 Text("Applied to newly created objects. Existing objects keep their own colors and point shape.")
+            }
+
+            Section {
+                LabeledContent("Thickness") {
+                    Picker("Thickness", selection: $appearance.graphLineWidth) {
+                        ForEach(LineWeight.allCases) { weight in
+                            Text(weight.title).tag(weight.width)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                }
+                LabeledContent("Style") {
+                    Picker("Style", selection: $appearance.graphDash) {
+                        ForEach(DashStyle.allCases) { dash in
+                            Text(dash.name).tag(dash)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                }
+            } header: {
+                Text("Graphs")
+            } footer: {
+                Text("Applied to graphs in the open sketch and used for newly plotted ones. Each graph's own style can still be changed in the inspector.")
             }
 
             Section {

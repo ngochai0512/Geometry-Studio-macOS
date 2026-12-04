@@ -185,6 +185,65 @@ struct DocumentTests {
         #expect(read.recoveryNote != nil)
     }
 
+    /// Verifies the graph style defaults round-trip and older blobs fall back to
+    /// a regular solid line.
+    @Test("graph style preferences round-trip and default to regular solid")
+    func graphStylePreference() throws {
+        var appearance = AppearancePreferences()
+        appearance.graphLineWidth = LineWeight.bold.width
+        appearance.graphDash = .dashed
+        let data = try JSONEncoder().encode(appearance)
+        let decoded = try JSONDecoder().decode(AppearancePreferences.self, from: data)
+        #expect(decoded.graphLineWidth == LineWeight.bold.width)
+        #expect(decoded.graphDash == .dashed)
+
+        let legacy = try JSONDecoder().decode(AppearancePreferences.self,
+                                              from: Data("{}".utf8))
+        #expect(legacy.graphLineWidth == LineWeight.regular.width)
+        #expect(legacy.graphDash == .solid)
+    }
+
+    /// Verifies a new graph takes the graph thickness and dash, while a segment
+    /// keeps the regular solid line.
+    @Test("new graphs take the configured thickness and dash")
+    func graphDefaults() {
+        var appearance = AppearancePreferences()
+        appearance.graphLineWidth = LineWeight.heavy.width
+        appearance.graphDash = .dotted
+
+        let model = SketchModel()
+        let graph = model.defaultObjectStyle(for: .functionPlot("x^2"),
+                                             appearance: appearance)
+        #expect(graph.lineWidth == LineWeight.heavy.width)
+        #expect(graph.dash == .dotted)
+
+        let segment = model.defaultObjectStyle(for: .segment(a: UUID(), b: UUID()),
+                                              appearance: appearance)
+        #expect(segment.lineWidth == LineWeight.regular.width)
+        #expect(segment.dash == .solid)
+    }
+
+    /// Verifies the graph style command restyles plots and derivatives, and
+    /// leaves a segment's line alone.
+    @Test("applying a graph style restyles only graphs")
+    func applyGraphStyle() {
+        let model = SketchModel()
+        var plot = SketchObject(kind: .functionPlot("x^2"))
+        plot.style.lineWidth = LineWeight.thin.width
+        let derivative = SketchObject(kind: .graph(.derivative("x^2")))
+        let segment = SketchObject(kind: .segment(a: UUID(), b: UUID()))
+        model.objects = [plot, derivative, segment]
+
+        model.applyGraphStyle(lineWidth: LineWeight.heavy.width, dash: .dotted)
+
+        #expect(model.objects[0].style.lineWidth == LineWeight.heavy.width)
+        #expect(model.objects[0].style.dash == .dotted)
+        #expect(model.objects[1].style.lineWidth == LineWeight.heavy.width)
+        #expect(model.objects[1].style.dash == .dotted)
+        #expect(model.objects[2].style.lineWidth == LineWeight.regular.width)
+        #expect(model.objects[2].style.dash == .solid)
+    }
+
     /// Verifies an unversioned document decodes as revision 0 and migrates to the current
     /// revision with its title intact.
     @Test("an unversioned sketch is revision 0 and migrates")

@@ -59,14 +59,14 @@ extension SketchCanvas {
 
     /// Strokes one evaluated path in its style, with optional selection or glow.
     /// Both switch to the accent colour; glow adds 5 points at 0.22 opacity and
-    /// selection adds 1.2. Rays and lines clip to `rect`, dashes are `[7, 4]` and
-    /// dots `[1.2, 3.5]`, and arcs flatten to at most 512 chords.
+    /// selection adds 1.2. Rays and lines clip to `rect`, dashes follow
+    /// `DashStyle.pattern`, and arcs flatten to at most 512 chords.
     func stroke(path: EvalPath, style: ObjectStyle, selected: Bool, glow: Bool,
                         context: inout GraphicsContext, size: CGSize, rect: WorldRect) {
         // Resolve colour, width and dash from the style and selection.
         let color = glow ? accent : (selected ? accent : palette.resolve(style.color).color)
         let width = glow ? style.lineWidth + 5 : (selected ? style.lineWidth + 1.2 : style.lineWidth)
-        let dash: [CGFloat] = style.dash == .dashed ? [7, 4] : style.dash == .dotted ? [1.2, 3.5] : []
+        let dash = style.dash.pattern
         let strokeStyle = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dash)
 
         switch path {
@@ -166,7 +166,7 @@ extension SketchCanvas {
     func drawFunction(expression: String, style: ObjectStyle, selected: Bool, glow: Bool,
                               context: inout GraphicsContext, size: CGSize, rect: WorldRect) {
         var parser = Expression(expression)
-        parser?.setAngleUnit(model.settings.angleUnit)
+        parser?.usePlotUnits()
         guard var p = parser else {
             return
         }
@@ -201,9 +201,12 @@ extension SketchCanvas {
         }
         let color = glow ? accent : (selected ? accent : palette.resolve(style.color).color)
         // Stroke the accumulated curve, widened by 4 points for a glow pass.
+        // The dash runs through the wire's pattern, so a dashed plot reads the
+        // same here as it does in the Metal layer and on export.
         context.stroke(final, with: .color(color.opacity(glow ? 0.2 : 1)),
                        style: StrokeStyle(lineWidth: glow ? style.lineWidth + 4 : style.lineWidth,
-                                          lineCap: .round, lineJoin: .round))
+                                          lineCap: .round, lineJoin: .round,
+                                          dash: style.dash.pattern))
     }
 
     /// Draws an arrow head for every visible vector or directed measure:

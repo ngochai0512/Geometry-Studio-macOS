@@ -15,17 +15,64 @@ extension SketchModel {
     }
 
     /// Builds the default style for a new object, taking its colour from the appearance
-    /// family for that kind and leaving the rest at `ObjectStyle` defaults.
+    /// family for that kind and leaving the rest at `ObjectStyle` defaults. Graphs take
+    /// their own thickness and dash so plotted curves can read as a separate family.
     func defaultObjectStyle(for kind: ObjectKind) -> ObjectStyle {
+        defaultObjectStyle(for: kind, appearance: AppPreferences.appearance())
+    }
+
+    /// Reports whether a kind is drawn as a graph: a function plot or one of its
+    /// derivative, tangent, integral or table features.
+    func isGraphKind(_ kind: ObjectKind) -> Bool {
+        switch kind {
+        case .functionPlot, .graph:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Builds the default style from an explicit appearance, so the rule can be
+    /// tested without touching the stored defaults.
+    func defaultObjectStyle(for kind: ObjectKind,
+                            appearance: AppearancePreferences) -> ObjectStyle {
         var style = ObjectStyle()
         if let family = AppearanceFamily.family(for: kind) {
-            let appearance = AppPreferences.appearance()
             style.color = appearance.color(for: family)
             if family == .point {
                 style.pointShape = appearance.pointShape
             }
+            // Plots, derivatives and tangents share the graph line defaults.
+            if isGraphKind(kind) {
+                style.lineWidth = appearance.graphLineWidth
+                style.dash = appearance.graphDash
+            }
         }
         return style
+    }
+
+    /// Restyles every graph in the document to the given thickness and dash, in
+    /// one undoable step. Called when the graph defaults change, so the open
+    /// sketch follows the setting instead of waiting for the next new graph.
+    func applyGraphStyle(lineWidth: Double, dash: DashStyle) {
+        var updated = objects
+        var changed = false
+        for index in updated.indices where isGraphKind(updated[index].kind) {
+            guard updated[index].style.lineWidth != lineWidth
+                || updated[index].style.dash != dash else {
+                continue
+            }
+            updated[index].style.lineWidth = lineWidth
+            updated[index].style.dash = dash
+            changed = true
+        }
+        guard changed else {
+            return
+        }
+        // Checkpoint before the write so one undo takes the whole restyle back.
+        checkpoint("Change Graph Style", coalescing: "graph-style")
+        objects = updated
+        statusMessage = "Graph style updated"
     }
 
     /// Makes an object of the given kind with its family's default style applied.

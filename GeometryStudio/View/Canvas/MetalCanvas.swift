@@ -289,17 +289,10 @@ struct MetalSceneBuilder {
         return vertices
     }
 
-    /// Returns the dash pattern for a stroke style: `[7, 4]` dashed,
-    /// `[1.2, 3.5]` dotted and empty for solid, matching the SwiftUI strokes.
+    /// Returns the dash pattern for a stroke style, matching the SwiftUI
+    /// strokes because both read `DashStyle.pattern`.
     private func dashPattern(_ style: ObjectStyle) -> [CGFloat] {
-        switch style.dash {
-        case .solid:
-            return []
-        case .dashed:
-            return [7, 4]
-        case .dotted:
-            return [1.2, 3.5]
-        }
+        style.dash.pattern
     }
 
     /// Maps a world point to the canvas with the model's zoom and pan.
@@ -381,7 +374,7 @@ struct MetalSceneBuilder {
         guard var parser = Expression(expression) else {
             return
         }
-        parser.setAngleUnit(model.settings.angleUnit)
+        parser.usePlotUnits()
         let steps = 400
         var run: [CGPoint] = []
         for index in 0...steps {

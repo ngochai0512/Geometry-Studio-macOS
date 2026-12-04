@@ -439,11 +439,9 @@ extension InspectorView {
                 colorRow
                 LabeledContent("Line") {
                     Picker("Line", selection: lineWidthBinding) {
-                        Text("Hairline").tag(0.8)
-                        Text("Thin").tag(1.2)
-                        Text("Regular").tag(1.5)
-                        Text("Bold").tag(2.2)
-                        Text("Heavy").tag(3.2)
+                        ForEach(LineWeight.allCases) { weight in
+                            Text(weight.title).tag(weight.width)
+                        }
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
