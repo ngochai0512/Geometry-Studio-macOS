@@ -32,7 +32,7 @@ This sheet records the behavior this build implements and the values it uses. Va
 | Distance units | cm, inches, pixels | pixels are 72-ppi points, not CSS pixels |
 | Angle units | degrees, directed degrees, radians | plain degrees are 0–180°; directed degrees −180…180°; radians −π…π |
 | Precision | units, tenths, hundredths, thousandths, ten-thousandths, hundred-thousandths | 0–5 decimal places; display only |
-| Point styles | Dot, Small, Medium, Large | |
+| Point styles | Filled, Hollow, Square, Cross, Diamond, Triangle, Plus, Star, Pentagon, Hexagon | the default for new points is chosen in Settings > Appearance |
 | Line styles | solid, dashed, dotted (plus width) | |
 | Toolbox | selection arrows, point, compass, straightedge, polygon, text, marker, information, custom tools | |
 | Grid | show/hide on a coordinate system; snap points to integer coordinates | |

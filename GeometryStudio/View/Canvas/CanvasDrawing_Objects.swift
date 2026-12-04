@@ -428,6 +428,45 @@ extension SketchCanvas {
                 triangle.addLine(to: CGPoint(x: s.x - r * 0.7, y: s.y + r * 0.55))
                 triangle.closeSubpath()
                 context.fill(triangle, with: .color(color))
+            case .plus:
+                let arm = r * 0.64
+                let thickness = r * 0.28
+                var plus = Path()
+                plus.addRect(CGRect(x: s.x - thickness / 2, y: s.y - arm / 2,
+                                    width: thickness, height: arm))
+                plus.addRect(CGRect(x: s.x - arm / 2, y: s.y - thickness / 2,
+                                    width: arm, height: thickness))
+                context.fill(plus, with: .color(color))
+            case .star:
+                var star = Path()
+                for index in 0..<10 {
+                    let angle = -Double.pi / 2 + Double(index) * Double.pi / 5
+                    let radius = index.isMultiple(of: 2) ? r * 0.68 : r * 0.29
+                    let point = CGPoint(x: s.x + CGFloat(cos(angle)) * radius,
+                                        y: s.y + CGFloat(sin(angle)) * radius)
+                    if index == 0 {
+                        star.move(to: point)
+                    } else {
+                        star.addLine(to: point)
+                    }
+                }
+                star.closeSubpath()
+                context.fill(star, with: .color(color))
+            case .pentagon, .hexagon:
+                let sides = object.style.pointShape == .pentagon ? 5 : 6
+                var polygon = Path()
+                for index in 0..<sides {
+                    let angle = -Double.pi / 2 + Double(index) * 2 * Double.pi / Double(sides)
+                    let point = CGPoint(x: s.x + CGFloat(cos(angle)) * r * 0.62,
+                                        y: s.y + CGFloat(sin(angle)) * r * 0.62)
+                    if index == 0 {
+                        polygon.move(to: point)
+                    } else {
+                        polygon.addLine(to: point)
+                    }
+                }
+                polygon.closeSubpath()
+                context.fill(polygon, with: .color(color))
             }
 
             if object.showLabel && model.settings.showLabels && !object.label.isEmpty {

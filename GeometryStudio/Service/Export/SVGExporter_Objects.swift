@@ -279,6 +279,39 @@ extension SVGExporter {
                 + "L \(num(p.x + radius * 0.7)) \(num(p.y + radius * 0.55)) "
                 + "L \(num(p.x - radius * 0.7)) \(num(p.y + radius * 0.55)) Z"
             return element("path", [("d", d), ("fill", color)])
+        case .plus:
+            let arm = radius * 0.64
+            let thickness = radius * 0.28
+            let d = "M \(num(p.x - thickness / 2)) \(num(p.y - arm / 2)) "
+                + "L \(num(p.x + thickness / 2)) \(num(p.y - arm / 2)) "
+                + "L \(num(p.x + thickness / 2)) \(num(p.y + arm / 2)) "
+                + "L \(num(p.x - thickness / 2)) \(num(p.y + arm / 2)) Z "
+                + "M \(num(p.x - arm / 2)) \(num(p.y - thickness / 2)) "
+                + "L \(num(p.x + arm / 2)) \(num(p.y - thickness / 2)) "
+                + "L \(num(p.x + arm / 2)) \(num(p.y + thickness / 2)) "
+                + "L \(num(p.x - arm / 2)) \(num(p.y + thickness / 2)) Z"
+            return element("path", [("d", d), ("fill", color)])
+        case .star:
+            var d = ""
+            for index in 0..<10 {
+                let angle = -Double.pi / 2 + Double(index) * Double.pi / 5
+                let length = index.isMultiple(of: 2) ? radius * 0.68 : radius * 0.29
+                let point = (p.x + cos(angle) * length, p.y + sin(angle) * length)
+                d += index == 0 ? "M \(num(point.0)) \(num(point.1)) "
+                    : "L \(num(point.0)) \(num(point.1)) "
+            }
+            return element("path", [("d", d + "Z"), ("fill", color)])
+        case .pentagon, .hexagon:
+            let sides = shape == .pentagon ? 5 : 6
+            var d = ""
+            for index in 0..<sides {
+                let angle = -Double.pi / 2 + Double(index) * 2 * Double.pi / Double(sides)
+                let point = (p.x + cos(angle) * radius * 0.62,
+                             p.y + sin(angle) * radius * 0.62)
+                d += index == 0 ? "M \(num(point.0)) \(num(point.1)) "
+                    : "L \(num(point.0)) \(num(point.1)) "
+            }
+            return element("path", [("d", d + "Z"), ("fill", color)])
         }
     }
 

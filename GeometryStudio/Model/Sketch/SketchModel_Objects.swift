@@ -19,7 +19,11 @@ extension SketchModel {
     func defaultObjectStyle(for kind: ObjectKind) -> ObjectStyle {
         var style = ObjectStyle()
         if let family = AppearanceFamily.family(for: kind) {
-            style.color = AppPreferences.appearance().color(for: family)
+            let appearance = AppPreferences.appearance()
+            style.color = appearance.color(for: family)
+            if family == .point {
+                style.pointShape = appearance.pointShape
+            }
         }
         return style
     }

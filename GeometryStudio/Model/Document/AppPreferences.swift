@@ -60,6 +60,8 @@ struct AppearancePreferences: Codable, Hashable {
     var circleColor: RGBA = .black
     var regionColor: RGBA = .black
     var measureColor: RGBA = .black
+    /// Marker shape for newly created points.
+    var pointShape: PointShape = .filled
 
     /// Creates the default palette, where every family starts black.
     init() {}
@@ -73,6 +75,7 @@ struct AppearancePreferences: Codable, Hashable {
         circleColor = try c.decodeIfPresent(RGBA.self, forKey: .circleColor) ?? .black
         regionColor = try c.decodeIfPresent(RGBA.self, forKey: .regionColor) ?? .black
         measureColor = try c.decodeIfPresent(RGBA.self, forKey: .measureColor) ?? .black
+        pointShape = try c.decodeIfPresent(PointShape.self, forKey: .pointShape) ?? .filled
     }
 
     /// Returns the default colour stored for a family.

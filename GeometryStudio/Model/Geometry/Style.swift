@@ -111,6 +111,10 @@ enum PointShape: String, Codable, CaseIterable, Identifiable {
     case cross
     case diamond
     case triangle
+    case plus
+    case star
+    case pentagon
+    case hexagon
     var id: String {
         rawValue
     }

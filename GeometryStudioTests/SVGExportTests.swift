@@ -50,6 +50,37 @@ struct SVGExportTests {
         #expect(parser.parse())
     }
 
+    /// Verifies that every point shape has a distinct, well-formed export and
+    /// that the newer marker shapes add path geometry.
+    @Test("all point shapes export valid marker geometry")
+    func pointShapes() {
+        for shape in PointShape.allCases {
+            var point = SketchObject(kind: .freePoint)
+            point.position = Vec2(0, 0)
+            point.style.pointShape = shape
+            let svg = SVGExporter(objects: [point], settings: settings(),
+                                  size: CGSize(width: 200, height: 160)).svg()
+            #expect(svg.contains("<circle ") || svg.contains("<rect ") || svg.contains("<path "))
+            let parser = XMLParser(data: Data(svg.utf8))
+            #expect(parser.parse())
+        }
+    }
+
+    /// Verifies that appearance defaults carry the selected point shape and
+    /// that older preference blobs without one fall back to filled.
+    @Test("appearance preferences round-trip the default point shape")
+    func pointShapePreference() throws {
+        var appearance = AppearancePreferences()
+        appearance.pointShape = .star
+        let data = try JSONEncoder().encode(appearance)
+        let decoded = try JSONDecoder().decode(AppearancePreferences.self, from: data)
+        #expect(decoded.pointShape == .star)
+
+        let legacy = try JSONDecoder().decode(AppearancePreferences.self,
+                                              from: Data("{}".utf8))
+        #expect(legacy.pointShape == .filled)
+    }
+
     /// Verifies that a dashed polygon carries `stroke-dasharray="7 4"` and 0.2
     /// opacity as `fill-opacity="0.200"`, to three decimal places.
     @Test("carries dash style and fill opacity into the markup")

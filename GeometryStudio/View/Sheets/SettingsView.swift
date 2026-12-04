@@ -112,10 +112,19 @@ struct SettingsView: View {
                             .accessibilityLabel(family.title)
                     }
                 }
+                LabeledContent("Point shape") {
+                    Picker("Point shape", selection: $appearance.pointShape) {
+                        ForEach(PointShape.allCases) { shape in
+                            Text(shape.name).tag(shape)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                }
             } header: {
                 Text("Default Object Colors")
             } footer: {
-                Text("Applied to newly created objects. Existing objects keep their own colors.")
+                Text("Applied to newly created objects. Existing objects keep their own colors and point shape.")
             }
 
             Section {
