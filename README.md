@@ -4,6 +4,8 @@
 
 Draw points, lines, circles, and polygons — then drag a free point and watch the whole construction move with it. Measure it, transform it, graph it, animate it. Geometry Studio is for building intuition, not just static diagrams.
 
+![Main View](Screenshots/main_view.png)
+
 Built with **Swift and SwiftUI** for Apple silicon. Free and open source (GPLv3).
 
 ---
@@ -46,7 +48,9 @@ Animate a point along its path (0.25×–4×, forward/reverse, step-by-frame), t
 **Share it**
 A real Mac document app: autosave, Versions, tabs, multiple windows, and window and tab restoration across launches. Print to one page, or export vector PDF, SVG, and 2× PNG for slides and papers. Present full-screen with the chrome hidden.
 
-A few thoughtful touches: smart guides and snapping with haptics, ⌘K command palette, named undo history (80 steps), construction protocol, math labels (`x^{2}`, `\alpha`, `\overline{AB}`), light/dark/paper canvas themes, and VoiceOver descriptions.
+A few thoughtful touches: smart guides and snapping with haptics, ⌘K command palette, named undo history (80 steps), construction protocol, ten point marker shapes with a default in Settings, math labels (`x^{2}`, `\alpha`, `\overline{AB}`), light/dark/paper canvas themes, and VoiceOver descriptions.
+
+![Settings](Screenshots/settings.png)
 
 ## Getting started
 
