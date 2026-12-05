@@ -18,6 +18,22 @@ private enum Haptics {
     }
 }
 
+/// A menu item target that runs a closure. `NSMenuItem` does not retain its
+/// target, so the menu builder keeps these alive while the menu is open.
+private final class MenuAction: NSObject {
+    private let handler: () -> Void
+
+    /// Stores the work an item runs when it is chosen.
+    init(_ handler: @escaping () -> Void) {
+        self.handler = handler
+    }
+
+    /// Runs the stored work.
+    @objc func run() {
+        handler()
+    }
+}
+
 extension SketchCanvas {
 
     // MARK: gestures
@@ -332,14 +348,10 @@ extension SketchCanvas {
                         model.clearSelection()
                     }
                     let clickCount = NSApp.currentEvent?.clickCount ?? 1
-                    // Double-click opens the editor that suits the object.
+                    // Double-click opens the object's action menu.
                     if !didMove, clickCount >= 2,
                        let id = pressHitID ?? model.hitTest(end, tolerance: tol) {
-                        if let object = model.objectByID(id), case .freePoint = object.kind {
-                            beginCoordinateEditing(id)
-                        } else {
-                            beginLabelEditing(id)
-                        }
+                        showObjectMenu(for: id)
                     }
                     return
                 }
@@ -522,10 +534,10 @@ extension SketchCanvas {
     }
 
     /// Returns whether an object draws a label that can be dragged on its own:
-    /// measurements, calculations, captions, angles and parameters.
+    /// measurements, calculations, captions, angles, tables and parameters.
     private func isLabelLike(_ object: SketchObject) -> Bool {
         switch object.kind {
-        case .measurement, .calculation, .caption, .angle, .parameter:
+        case .measurement, .calculation, .caption, .angle, .parameter, .table:
             return true
         default:
             return false
@@ -577,5 +589,75 @@ extension SketchCanvas {
         } else {
             NSCursor.arrow.set()
         }
+    }
+}
+
+extension SketchCanvas {
+    /// Shows the object action menu at a double-click: editing, locking,
+    /// visibility, layering, animation, tracing and deletion for that object.
+    /// The menu pops up synchronously, so the targets it keeps alive stay alive
+    /// until it closes.
+    func showObjectMenu(for id: UUID) {
+        guard let object = model.objectByID(id) else {
+            return
+        }
+        // Act on the pressed object without dropping an existing multi-selection.
+        if !model.selection.contains(id) {
+            model.select(id)
+        }
+        let menu = NSMenu()
+        var actions: [MenuAction] = []
+
+        /// Adds a working item and keeps its target alive until the menu closes.
+        func add(_ title: String, _ handler: @escaping () -> Void) {
+            let action = MenuAction(handler)
+            actions.append(action)
+            let item = NSMenuItem(title: title,
+                                  action: #selector(MenuAction.run),
+                                  keyEquivalent: "")
+            item.target = action
+            menu.addItem(item)
+        }
+
+        let header = menu.addItem(withTitle: model.displayName(for: object),
+                                  action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(.separator())
+
+        // Offer the editor that suits this kind, when it has one.
+        if !object.isLocked {
+            switch object.kind {
+            case .freePoint:
+                add("Edit Coordinates…") { beginCoordinateEditing(id) }
+            case .caption:
+                add("Edit Text…") { beginLabelEditing(id) }
+            case .measurement, .calculation, .functionPlot, .graph, .table:
+                break
+            default:
+                if model.labelAnchor(for: object) != nil {
+                    add("Rename…") { beginLabelEditing(id) }
+                }
+            }
+        }
+
+        add(object.isLocked ? "Unlock" : "Lock") { model.toggleLockSelection() }
+        if object.visible {
+            add("Hide") { model.hideSelection() }
+        }
+        add("Duplicate") { model.duplicateSelection() }
+        add("Bring to Front") { model.bringSelectionToFront() }
+        add("Send to Back") { model.sendSelectionToBack() }
+        if model.animatablePoint != nil {
+            if model.animationPointID == nil {
+                add("Animate") { model.toggleAnimation() }
+            } else {
+                add("Pause Animation") { model.toggleAnimation() }
+            }
+            add(model.tracedIDs.contains(id) ? "Untrace" : "Trace") { model.toggleTrace() }
+        }
+        menu.addItem(.separator())
+        add("Delete") { model.deleteSelection() }
+
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 }
