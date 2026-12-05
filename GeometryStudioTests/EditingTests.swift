@@ -416,7 +416,7 @@ struct EditingTests {
         #expect(old.customTools.isEmpty)
     }
 
-    /// Verifies the table command derives its driver from the selected
+    /// Verifies the table command takes an explicitly selected driver and
     /// measurement, adds one table, and selects it.
     @Test("the table command uses the selected driver and measurement")
     func measurementTableCommand() throws {
@@ -428,7 +428,7 @@ struct EditingTests {
         let distance = model.add(kind: .measurement(.distance, refs: [driver, a]),
                                  silent: true)
 
-        model.selection = [distance]
+        model.selection = [driver, distance]
         #expect(model.canAddMeasurementTable)
         model.addMeasurementTable()
 
