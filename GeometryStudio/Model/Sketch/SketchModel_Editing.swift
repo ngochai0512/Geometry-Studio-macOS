@@ -198,6 +198,8 @@ extension SketchModel {
             return [a, v, c]
         case .measurement(_, let refs):
             return refs
+        case .table(let driver, let measures):
+            return [driver] + measures
         case .transformed(let s, let spec):
             var out = [s]
             if let r = spec.reference {
@@ -324,10 +326,10 @@ extension SketchModel {
     // MARK: labels
 
     /// The world point where an object's label hangs. Measurements, calculations,
-    /// captions and angles use the anchor; point-like objects add their offset.
+    /// captions, angles and tables use the anchor; point-like objects add their offset.
     func labelAnchor(for object: SketchObject) -> Vec2? {
         switch object.kind {
-        case .measurement, .calculation, .caption, .angle:
+        case .measurement, .calculation, .caption, .angle, .table:
             return evaluated(object.id).anchor
         default:
             guard object.isPointLike else {
@@ -680,6 +682,8 @@ extension SketchModel {
                                      unit: unit)
         case .graph(let feature):
             return .graph(feature)
+        case .table(let driver, let measures):
+            return .table(driver: m(driver), measures: measures.map { m($0) })
         }
     }
 
@@ -799,8 +803,8 @@ extension SketchModel {
     }
 
     /// Moves an object by a world delta: free points and captions move position,
-    /// measurements, calculations and angles move their label offset, and other
-    /// kinds ignore it.
+    /// measurements, calculations, angles and tables move their label offset, and
+    /// other kinds ignore it.
     func translateObject(_ id: UUID, by delta: Vec2) {
         guard let i = index(of: id), !objects[i].isLocked else {
             return
@@ -808,7 +812,7 @@ extension SketchModel {
         switch objects[i].kind {
         case .freePoint, .caption:
             objects[i].position = (objects[i].position ?? .zero) + delta
-        case .measurement, .calculation, .angle:
+        case .measurement, .calculation, .angle, .table:
             objects[i].offset = objects[i].offset + delta
         default:
             break
@@ -842,8 +846,8 @@ extension SketchModel {
         }
     }
 
-    /// Nudges a label by a world delta: measurements, calculations and angles move
-    /// their offset, captions their position.
+    /// Nudges a label by a world delta: measurements, calculations, angles and
+    /// tables move their offset, captions their position.
     func moveLabel(_ id: UUID, by delta: Vec2) {
         guard let i = index(of: id), !objects[i].isLocked else {
             return
@@ -855,6 +859,8 @@ extension SketchModel {
         } else if case .caption = objects[i].kind {
             objects[i].position = (objects[i].position ?? .zero) + delta
         } else if case .angle = objects[i].kind {
+            objects[i].offset = objects[i].offset + delta
+        } else if case .table = objects[i].kind {
             objects[i].offset = objects[i].offset + delta
         }
     }

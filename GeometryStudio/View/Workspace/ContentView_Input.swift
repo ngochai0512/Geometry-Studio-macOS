@@ -230,6 +230,8 @@ extension ContentView {
                 calculationText = ""
                 showCalculation = true
             },
+            PaletteCommand(title: "Measurement Table", category: "Measure",
+                           symbol: "tablecells") { model.addMeasurementTable() },
             PaletteCommand(title: "Plot Function…", category: "Graph",
                            symbol: "function") {
                 functionText = ""

@@ -424,4 +424,34 @@ struct GeometryEvalTests {
         #expect(samples.count == 3)
         #expect(abs(samples[1].y - 1) < 1e-9)
     }
+
+    /// Verifies a measurement table sweeps its driver's path and reads the
+    /// measurement at every sample without moving the driver.
+    @Test("a measurement table samples its driver")
+    func measurementTable() throws {
+        let a = freePoint(Vec2(0, 0))
+        let b = freePoint(Vec2(10, 0))
+        let segment = SketchObject(kind: .segment(a: a.id, b: b.id))
+        let fixed = freePoint(Vec2(0, 6))
+        let driver = SketchObject(kind: .pointOnPath(path: segment.id, param: 0.8))
+        let distance = SketchObject(kind: .measurement(.distance, refs: [driver.id, fixed.id]))
+        let table = SketchObject(kind: .table(driver: driver.id, measures: [distance.id]))
+        var settings = CanvasSettings()
+        settings.precision = 4
+        var eval = GeometryEval(objects: [a, b, segment, fixed, driver, distance, table],
+                                settings: settings)
+
+        let text = try #require(eval.evaluate(table.id).text)
+        let lines = text.split(separator: "\n")
+        #expect(lines.count == SketchMetrics.measurementTableRows + 1)
+
+        // The first row sits at the path start and the last at its end.
+        let first = lines[1].split(separator: " ").compactMap { Double(String($0)) }
+        let last = lines[lines.count - 1].split(separator: " ").compactMap { Double(String($0)) }
+        #expect(first.count >= 3)
+        #expect(abs(first[0]) < 1e-9)
+        #expect(abs(last[0] - 10) < 1e-9)
+        #expect(abs(first[2] - 6) < 1e-3)
+        #expect(abs(last[2] - (136.0).squareRoot()) < 1e-3)
+    }
 }

@@ -370,6 +370,76 @@ extension SketchModel {
         statusMessage = "\(created.count) measurement\(created.count == 1 ? "" : "s") created"
     }
 
+    // MARK: measurement tables
+
+    /// The driver and columns a measurement table would use from the selection,
+    /// or nil when it is missing a point on a path or a measurement.
+    private func measurementTableSelection() -> (driver: UUID, measures: [UUID])? {
+        var driver: UUID?
+        var measures: [UUID] = []
+        for object in selectedObjects {
+            switch object.kind {
+            case .pointOnPath:
+                if driver == nil {
+                    driver = object.id
+                }
+            case .measurement, .calculation:
+                measures.append(object.id)
+            default:
+                break
+            }
+        }
+        // A measurement that already reads a point on a path can supply the
+        // driver on its own, so selecting the card is enough to tabulate it.
+        if driver == nil {
+            for id in measures {
+                guard let measure = objectByID(id) else {
+                    continue
+                }
+                let found = parents(of: measure).first { parentID in
+                    guard let parent = objectByID(parentID) else {
+                        return false
+                    }
+                    if case .pointOnPath = parent.kind {
+                        return true
+                    }
+                    return false
+                }
+                if let found {
+                    driver = found
+                    break
+                }
+            }
+        }
+        guard let driver, !measures.isEmpty else {
+            return nil
+        }
+        return (driver, measures)
+    }
+
+    /// True when the selection can become a table: a point on a path to drive it
+    /// and at least one measurement or calculation to tabulate.
+    var canAddMeasurementTable: Bool {
+        measurementTableSelection() != nil
+    }
+
+    /// Adds a table that samples the selected measurements as the selected driver
+    /// point moves along its path, in one undo step.
+    func addMeasurementTable() {
+        guard let plan = measurementTableSelection() else {
+            statusMessage = "Select a point on a path and a measurement"
+            return
+        }
+        checkpoint("Add Table")
+        var object = makeObject(kind: .table(driver: plan.driver, measures: plan.measures))
+        object.order = (objects.map(\.order).max() ?? 0) + 1
+        object.offset = Vec2(0.7, 0.7)
+        object.showLabel = true
+        objects.append(object)
+        selection = [object.id]
+        statusMessage = "Table added"
+    }
+
     struct SelectionMetrics {
         var area: Double
         var perimeter: Double

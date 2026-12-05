@@ -121,7 +121,7 @@ extension SketchModel {
         switch kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
             return true
-        case .caption, .measurement, .calculation, .angle:
+        case .caption, .measurement, .calculation, .angle, .table:
             return true
         case .parameter:
             return true
@@ -224,6 +224,8 @@ extension SketchModel {
             return "Locus"
         case .parameter:
             return "Parameter"
+        case .table:
+            return object.label.isEmpty ? "Table" : "Table \(object.label)"
         case .construction(let kind):
             switch kind {
             case .perpendicularBisector:
@@ -283,6 +285,8 @@ extension SketchModel {
             return "scribble"
         case .parameter:
             return "slider.horizontal.3"
+        case .table:
+            return "tablecells"
         case .construction(let kind):
             switch kind {
             case .perpendicularBisector:

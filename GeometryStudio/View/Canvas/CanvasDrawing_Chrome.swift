@@ -206,7 +206,7 @@ extension SketchCanvas {
             return
         }
         switch object.kind {
-        case .measurement, .calculation, .functionPlot, .graph:
+        case .measurement, .calculation, .functionPlot, .graph, .table:
             // These cards show a computed value, not an editable label.
             return
         default:

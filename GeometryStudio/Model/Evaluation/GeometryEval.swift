@@ -275,6 +275,9 @@ struct GeometryEval {
 
         case .graph(let feature):
             result = graphResult(feature, object: object)
+
+        case .table(let driver, let measures):
+            result = tableResult(driver: driver, measures: measures)
         }
         return result
     }

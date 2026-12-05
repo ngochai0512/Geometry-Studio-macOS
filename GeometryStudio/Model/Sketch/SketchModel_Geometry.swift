@@ -523,7 +523,7 @@ extension SketchModel {
         }
         switch object.kind {
         case .transformed, .locus, .measurement, .calculation, .caption,
-             .parameter, .graph, .functionPlot:
+             .parameter, .graph, .functionPlot, .table:
             return false
         default:
             return !movablePositions(for: id).isEmpty

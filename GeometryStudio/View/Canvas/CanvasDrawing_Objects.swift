@@ -511,12 +511,24 @@ extension SketchCanvas {
             }()
 
             // Resolve the font, colour and padding for this label kind.
+            let isTable = {
+                if case .table = object.kind {
+                    return true
+                }
+                return false
+            }()
             let style: Font.TextStyle = isCaption ? .body : .callout
             var font = Font.system(style, design: .rounded, weight: .medium)
             var scriptFont = Font.system(.caption2, design: .rounded, weight: .medium)
             if case .caption = object.kind {
                 font = font.italic()
                 scriptFont = scriptFont.italic()
+            }
+            // A table's columns are padded with spaces, so it needs a fixed
+            // pitch to line up.
+            if isTable {
+                font = Font.system(.caption, design: .monospaced, weight: .regular)
+                scriptFont = Font.system(.caption2, design: .monospaced, weight: .regular)
             }
             let fg = selected ? accent : (isCaption ? secondaryInk : palette.resolve(object.style.color).color)
             let resolved = context.resolve(

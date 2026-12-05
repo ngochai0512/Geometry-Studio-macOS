@@ -72,6 +72,9 @@ enum SketchMetrics {
     static let snapObjectCeiling = 240
     /// The intersection command creates at most this many points per plot pair.
     static let constructedIntersectionLimit = 24
+    /// Rows a measurement table samples across its driver's path, including the
+    /// two end rows.
+    static let measurementTableRows = 6
 }
 
 enum AngleUnit: String, Codable, CaseIterable, Identifiable {

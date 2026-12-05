@@ -510,6 +510,9 @@ func measureCommandMenu(for model: SketchModel?) -> some View {
         NotificationCenter.default.post(name: .openCalculation, object: nil)
     }
     .disabled(model == nil)
+    Divider()
+    Button("Measurement Table") { model?.addMeasurementTable() }
+        .disabled(model.map { !$0.canAddMeasurementTable } ?? true)
 }
 
 #Preview("Toolbar") {

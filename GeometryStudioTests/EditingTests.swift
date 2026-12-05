@@ -415,4 +415,30 @@ struct EditingTests {
         let old = try JSONDecoder().decode(SketchDocument.self, from: legacy)
         #expect(old.customTools.isEmpty)
     }
+
+    /// Verifies the table command derives its driver from the selected
+    /// measurement, adds one table, and selects it.
+    @Test("the table command uses the selected driver and measurement")
+    func measurementTableCommand() throws {
+        let model = SketchModel()
+        let a = point(model, 0, 0)
+        let b = point(model, 10, 0)
+        let segment = model.add(kind: .segment(a: a, b: b), silent: true)
+        let driver = model.add(kind: .pointOnPath(path: segment, param: 0.5), silent: true)
+        let distance = model.add(kind: .measurement(.distance, refs: [driver, a]),
+                                 silent: true)
+
+        model.selection = [distance]
+        #expect(model.canAddMeasurementTable)
+        model.addMeasurementTable()
+
+        let table = try #require(model.selectedObjects.first)
+        guard case .table(let tableDriver, let measures) = table.kind else {
+            Issue.record("expected a measurement table")
+            return
+        }
+        #expect(tableDriver == driver)
+        #expect(measures == [distance])
+        #expect(model.objects.count == 6)
+    }
 }

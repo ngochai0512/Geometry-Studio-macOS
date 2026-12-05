@@ -44,7 +44,7 @@ enum AppearanceFamily: String, CaseIterable, Identifiable {
             return .circle
         case .polygon, .graph(.integral):
             return .region
-        case .measurement, .calculation, .angle, .parameter, .graph(.table):
+        case .measurement, .calculation, .angle, .parameter, .graph(.table), .table:
             return .measure
         default:
             return nil

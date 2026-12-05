@@ -93,6 +93,9 @@ extension GeometryEval {
         case .coordinateSystem(let kind, let origin, let step, let unit):
             let stepText = formatNumber(step / max(unit.perUnit, 1e-6), precision: 2)
             return "\(kind.title) coordinate system at \(reference(origin)) · \(stepText) \(unit.short) step"
+        case .table(let driver, let measures):
+            let columns = measures.map { reference($0) }.joined(separator: ", ")
+            return "Table of \(columns) as \(reference(driver)) moves"
         case .graph(let feature):
             switch feature {
             case .derivative(let expression):

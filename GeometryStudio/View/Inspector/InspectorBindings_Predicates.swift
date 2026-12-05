@@ -68,10 +68,10 @@ extension InspectorView {
     }
 
     /// Reports whether the object belongs in the Measures & Text group:
-    /// measurements, calculations, captions, angles and function plots.
+    /// measurements, calculations, captions, angles, tables and function plots.
     func isMeasureObject(_ object: SketchObject) -> Bool {
         switch object.kind {
-        case .measurement, .calculation, .caption, .angle, .functionPlot:
+        case .measurement, .calculation, .caption, .angle, .functionPlot, .table:
             return true
         default:
             return false
@@ -186,6 +186,8 @@ extension InspectorView {
             return "Locus"
         case .parameter:
             return "Parameter"
+        case .table:
+            return "Measurement table"
         case .construction(let kind):
             switch kind {
             case .perpendicularBisector:

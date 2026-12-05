@@ -51,6 +51,8 @@ enum ObjectKind: Codable, Hashable {
     case coordinateSystem(kind: CoordinateKind, origin: UUID, step: Double, unit: LengthUnit)
     /// Derivative plot, integral shading, tangent at x, or a value table.
     case graph(GraphFeature)
+    /// A sampled table of measurements as a driver point moves along its path.
+    case table(driver: UUID, measures: [UUID])
 }
 
 struct SketchObject: Identifiable, Codable, Hashable {

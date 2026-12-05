@@ -115,6 +115,22 @@ struct DocumentTests {
         #expect(decoded.objects == document.objects)
     }
 
+    /// Verifies a measurement table keeps its driver and columns through a
+    /// round trip.
+    @Test("a measurement table round-trips")
+    func tableRoundTrip() throws {
+        var document = SketchDocument()
+        let driver = SketchObject(kind: .freePoint)
+        let distance = SketchObject(kind: .measurement(.distance, refs: [driver.id, driver.id]))
+        let table = SketchObject(kind: .table(driver: driver.id, measures: [distance.id]))
+        document.objects = [driver, distance, table]
+
+        let data = try JSONEncoder().encode(document)
+        let decoded = try JSONDecoder().decode(SketchDocument.self, from: data)
+
+        #expect(decoded.objects == document.objects)
+    }
+
     /// Verifies a radius circle keeps its radius and its sector fill through a round trip.
     @Test("new object kinds preserve their added data")
     func newObjectKindsRoundTrip() throws {

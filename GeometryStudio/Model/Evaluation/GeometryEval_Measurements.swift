@@ -207,6 +207,154 @@ extension GeometryEval {
         return result
     }
 
+    /// Resolves a measurement table into a header row and one row per driver
+    /// sample, with the driver's coordinates in the canvas unit and each
+    /// measurement's value in its own display unit.
+    mutating func tableResult(driver: UUID, measures: [UUID]) -> EvalResult {
+        var result = EvalResult()
+        guard let driverObject = objects[driver],
+              case .pointOnPath(let pathID, _) = driverObject.kind,
+              let driverPath = path(pathID) else {
+            return result
+        }
+        let range = tableParameterRange(for: driverPath)
+        let rows = max(2, SketchMetrics.measurementTableRows)
+        let unit = max(settings.lengthUnit.perUnit, 1e-6)
+        // Build the header and every sampled row.
+        var cells: [[String]] = [["x", "y"] + measures.map { tableHeader($0) }]
+        for row in 0..<rows {
+            let progress = Double(row) / Double(rows - 1)
+            let param = range.lowerBound + (range.upperBound - range.lowerBound) * progress
+            var sample = tableEvaluator(driver: driver, param: param)
+            var line: [String] = []
+            if let point = sample.point(driver) {
+                line.append(formatNumber(point.x / unit, precision: settings.precision))
+                line.append(formatNumber(point.y / unit, precision: settings.precision))
+            } else {
+                line.append("—")
+                line.append("—")
+            }
+            for id in measures {
+                line.append(tableCell(id, evaluator: &sample))
+            }
+            cells.append(line)
+        }
+        result.text = tableText(cells)
+        result.anchor = point(driver)
+        return result
+    }
+
+    /// The parameter interval a table sweeps: the whole 0–1 domain of a measured
+    /// path, or a default x window for a function plot.
+    private func tableParameterRange(for path: EvalPath) -> ClosedRange<Double> {
+        switch path {
+        case .functionPlot:
+            return -10.0...10.0
+        default:
+            return 0.0...1.0
+        }
+    }
+
+    /// A fresh evaluator with the driver's parameter replaced, so a table can
+    /// read dependent measurements at a sample without moving the point.
+    private func tableEvaluator(driver: UUID, param: Double) -> GeometryEval {
+        var copy = objects
+        if let object = copy[driver], case .pointOnPath(let pathID, _) = object.kind {
+            copy[driver]?.kind = .pointOnPath(path: pathID, param: param)
+        }
+        return GeometryEval(objects: Array(copy.values), settings: settings)
+    }
+
+    /// The column heading for a table measurement: its label, else the measure
+    /// name, else the derivation's own name.
+    private func tableHeader(_ id: UUID) -> String {
+        guard let object = objects[id] else {
+            return "?"
+        }
+        if !object.label.isEmpty {
+            return object.label
+        }
+        switch object.kind {
+        case .measurement(let kind, _):
+            switch kind {
+            case .distance, .length, .perimeter, .circumference, .arcLength, .radius,
+                 .abscissa, .ordinate, .polarDistance, .coordinateDistance:
+                return "\(kind.title) (\(settings.lengthUnit.short))"
+            case .angle, .arcAngle, .polarDirection:
+                return "\(kind.title) (\(settings.angleUnit.short))"
+            case .area:
+                return "\(kind.title) (\(settings.lengthUnit.short)²)"
+            case .ratio, .slope, .coordinates, .equation:
+                return kind.title
+            }
+        case .calculation:
+            return "Value"
+        default:
+            return name(of: id)
+        }
+    }
+
+    /// One sampled cell: a measurement's value in display units, a calculation's
+    /// number, or a dash when the object does not evaluate.
+    private func tableCell(_ id: UUID, evaluator: inout GeometryEval) -> String {
+        let value = evaluator.evaluate(id).value
+        guard let value, value.isFinite else {
+            return "—"
+        }
+        if case .measurement(let kind, _)? = objects[id]?.kind {
+            return tableNumber(value, kind: kind)
+        }
+        return formatNumber(value, precision: settings.precision)
+    }
+
+    /// Formats a measurement value for a table: lengths and areas in the display
+    /// unit, angles in the chosen angle unit, plain numbers otherwise.
+    private func tableNumber(_ value: Double, kind: MeasureKind) -> String {
+        let precision = settings.precision
+        let perUnit = max(settings.lengthUnit.perUnit, 1e-6)
+        switch kind {
+        case .distance, .length, .perimeter, .circumference, .arcLength, .radius,
+             .abscissa, .ordinate, .polarDistance, .coordinateDistance:
+            return formatNumber(value / perUnit, precision: precision)
+        case .angle, .arcAngle, .polarDirection:
+            let shown = settings.angleUnit == .radians ? value : value * 180 / .pi
+            return formatNumber(shown, precision: precision)
+        case .area:
+            return formatNumber(value / (perUnit * perUnit), precision: precision)
+        case .ratio, .slope, .coordinates, .equation:
+            return formatNumber(value, precision: precision)
+        }
+    }
+
+    /// Lays the table out as fixed-width columns for a monospaced label: the
+    /// header left-aligned and every number right-aligned.
+    private func tableText(_ cells: [[String]]) -> String {
+        guard let first = cells.first else {
+            return ""
+        }
+        var widths = Array(repeating: 0, count: first.count)
+        for row in cells {
+            for (index, cell) in row.enumerated() where index < widths.count {
+                widths[index] = max(widths[index], cell.count)
+            }
+        }
+        var lines: [String] = []
+        for (rowIndex, row) in cells.enumerated() {
+            var parts: [String] = []
+            for (index, cell) in row.enumerated() {
+                guard index < widths.count else {
+                    parts.append(cell)
+                    continue
+                }
+                let missing = max(0, widths[index] - cell.count)
+                let padding = String(repeating: " ", count: missing)
+                parts.append(rowIndex == 0 ? cell + padding : padding + cell)
+            }
+            lines.append(parts.joined(separator: "  "))
+        }
+        return lines.joined(separator: "\n")
+    }
+
     /// Places an arc's label one 0.3 unit outside its middle, or returns nil when
     /// the path is not an arc.
     func arcLabelAnchor(_ path: EvalPath) -> Vec2? {
