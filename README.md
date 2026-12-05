@@ -34,7 +34,7 @@ Start blank or open the built-in triangle sample from the welcome window and sta
 Points, segments, rays, lines, circles (centre + point, or centre + radius), arcs, polygons and interiors, midpoints, intersections, perpendiculars, parallels, bisectors, tangents, vectors, parameters, and loci. Save any construction as a reusable tool from the Tools menu, then replay it on new points.
 
 **Measure**
-Distance, length, perimeter, circumference, angle, area, radius, ratio, coordinates, arc angle/length, slope, and equations — plus a calculator for combining them. Pick cm, inches, or pixels; degrees or radians; 0–5 decimal places.
+Distance, length, perimeter, circumference, angle, area, radius, ratio, coordinates, arc angle/length, slope, and equations — plus a calculator for combining them. Add a measurement table to sample the selected measurements as a point moves along its path. Pick cm, inches, or pixels; degrees or radians; 0–5 decimal places.
 
 **Transform**
 Mark a mirror line, centre, angle, ratio, or vector — then reflect, rotate, dilate, or translate. Copies stay live: change the original and the image follows.
@@ -48,7 +48,7 @@ Animate a point along its path (0.25×–4×, forward/reverse, step-by-frame), t
 **Share it**
 A real Mac document app: autosave, Versions, tabs, multiple windows, and window and tab restoration across launches. Print to one page, or export vector PDF, SVG, and 2× PNG for slides and papers. Present full-screen with the chrome hidden.
 
-A few thoughtful touches: smart guides and snapping with haptics, ⌘K command palette, named undo history (80 steps), construction protocol, ten point marker shapes with a default in Settings, math labels (`x^{2}`, `\alpha`, `\overline{AB}`), light/dark/paper canvas themes, and VoiceOver descriptions.
+A few thoughtful touches: smart guides and snapping with haptics, ⌘K command palette, a double-click object action menu, named undo history (80 steps), construction protocol, ten point marker shapes with a default in Settings, math labels (`x^{2}`, `\alpha`, `\overline{AB}`), light/dark/paper canvas themes, and VoiceOver descriptions.
 
 ![Settings](Screenshots/settings.png)
 
