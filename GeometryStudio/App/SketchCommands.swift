@@ -353,6 +353,10 @@ struct SketchCommands: Commands {
                 NotificationCenter.default.post(name: .openScript, object: nil)
             }
             .disabled(model == nil)
+            Divider()
+            Button("Customize Toolbar…") {
+                (NSApp.keyWindow ?? NSApp.mainWindow)?.runToolbarCustomizationPalette(nil)
+            }
         }
 
         CommandGroup(replacing: .help) {

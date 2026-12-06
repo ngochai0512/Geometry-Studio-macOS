@@ -7,8 +7,48 @@ import Combine
 extension ContentView {
 
     @ToolbarContentBuilder
-    var toolbarContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigation) {
+    var toolbarContent: some CustomizableToolbarContent {
+        historyToolbarContent
+        toolsToolbarContent
+        zoomToolbarContent
+
+        ToolbarItem(id: "construct", placement: .primaryAction, showsByDefault: true) {
+            constructMenu
+        }
+
+        ToolbarItem(id: "measure", placement: .primaryAction, showsByDefault: true) {
+            measureMenu
+        }
+
+        ToolbarItem(id: "script", placement: .primaryAction, showsByDefault: true) {
+            Toggle(isOn: $showScriptInput) {
+                Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
+            }
+            .toggleStyle(.button)
+            .help("Type construction commands (⌥⌘S)")
+        }
+
+        ToolbarItem(id: "grid", placement: .primaryAction, showsByDefault: true) {
+            gridMenu
+        }
+
+        ToolbarItem(id: "share", placement: .primaryAction, showsByDefault: true) {
+            shareMenu
+        }
+
+        ToolbarItem(id: "inspector", placement: .primaryAction, showsByDefault: true) {
+            Toggle(isOn: $model.inspectorVisible) {
+                Label("Inspector", systemImage: "sidebar.right")
+            }
+            .toggleStyle(.button)
+            .help("Show or hide the inspector")
+        }
+    }
+
+    /// Undo and redo, at the leading edge of the window toolbar.
+    @ToolbarContentBuilder
+    private var historyToolbarContent: some CustomizableToolbarContent {
+        ToolbarItem(id: "undo", placement: .navigation, showsByDefault: true) {
             Button {
                 model.undo()
             } label: {
@@ -16,7 +56,9 @@ extension ContentView {
             }
             .help(model.undoActionName.map { "Undo \($0)" } ?? "Undo")
             .disabled(!model.canUndo)
+        }
 
+        ToolbarItem(id: "redo", placement: .navigation, showsByDefault: true) {
             Button {
                 model.redo()
             } label: {
@@ -25,9 +67,13 @@ extension ContentView {
             .help(model.redoActionName.map { "Redo \($0)" } ?? "Redo")
             .disabled(!model.canRedo)
         }
+    }
 
+    /// One toggle per drawing tool, centred over the canvas.
+    @ToolbarContentBuilder
+    private var toolsToolbarContent: some CustomizableToolbarContent {
         ForEach(SketchTool.allCases) { tool in
-            ToolbarItem(id: tool.rawValue, placement: .principal) {
+            ToolbarItem(id: "tool.\(tool.rawValue)", placement: .principal, showsByDefault: true) {
                 Toggle(isOn: toolBinding(tool)) {
                     Label(tool.title, systemImage: tool.symbol)
                 }
@@ -38,15 +84,21 @@ extension ContentView {
                 .id(model.tool)
             }
         }
+    }
 
-        ToolbarItemGroup(placement: .primaryAction) {
+    /// Zoom controls and the centre-origin button.
+    @ToolbarContentBuilder
+    private var zoomToolbarContent: some CustomizableToolbarContent {
+        ToolbarItem(id: "zoomOut", placement: .primaryAction, showsByDefault: true) {
             Button {
                 model.zoom(by: 0.84)
             } label: {
                 Label("Zoom Out", systemImage: "minus.magnifyingglass")
             }
             .help("Zoom out")
+        }
 
+        ToolbarItem(id: "zoomMenu", placement: .primaryAction, showsByDefault: true) {
             Menu {
                 Button("50%") { model.setZoom(31) }
                 Button("75%") { model.setZoom(46.5) }
@@ -65,38 +117,24 @@ extension ContentView {
             }
             .menuIndicator(.hidden)
             .help("Zoom")
+        }
 
+        ToolbarItem(id: "zoomIn", placement: .primaryAction, showsByDefault: true) {
             Button {
                 model.zoom(by: 1.19)
             } label: {
                 Label("Zoom In", systemImage: "plus.magnifyingglass")
             }
             .help("Zoom in")
+        }
 
+        ToolbarItem(id: "centerOrigin", placement: .primaryAction, showsByDefault: true) {
             Button {
                 model.centerOrigin()
             } label: {
                 Label("Center Origin", systemImage: "scope")
             }
             .help("Bring the world origin back to the centre of the canvas")
-
-            constructMenu
-            measureMenu
-
-            Toggle(isOn: $showScriptInput) {
-                Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
-            }
-            .toggleStyle(.button)
-            .help("Type construction commands (⌥⌘S)")
-
-            gridMenu
-            shareMenu
-
-            Toggle(isOn: $model.inspectorVisible) {
-                Label("Inspector", systemImage: "sidebar.right")
-            }
-            .toggleStyle(.button)
-            .help("Show or hide the inspector")
         }
     }
 
