@@ -1,0 +1,183 @@
+// Script parsing, writing and running.
+
+import Foundation
+import Testing
+@testable import GeometryStudio
+
+@Suite("Scripts")
+struct ScriptTests {
+
+    /// Verifies that a script builds points, named paths and a nested command,
+    /// and that coordinates are stored in the canvas unit.
+    @Test("a script builds points, paths and nested commands")
+    func buildsCommands() throws {
+        let model = SketchModel()
+        let result = model.runScript("""
+        # A right angle at A
+        A = (1, 2)
+        B = (4, 2)
+        s = Segment(A, B)
+        Line(A, B)
+        PerpendicularLine(A, Line(A, B))
+        """)
+        #expect(result.error == nil)
+        // A, B, the segment, the line, and the perpendicular; the nested
+        // `Line(A, B)` reuses the line the previous statement made.
+        #expect(result.created.count == 5)
+
+        let a = try #require(model.objects.first { $0.label == "A" })
+        let position = try #require(a.position)
+        #expect(abs(position.x - 1) < 1e-9)
+        #expect(abs(position.y - 2) < 1e-9)
+
+        let segment = try #require(model.objects.first { $0.label == "s" })
+        #expect(model.evaluated(segment.id).path != nil)
+    }
+
+    /// Verifies that running the same named script twice adds nothing the
+    /// second time, and reports the skipped lines.
+    @Test("a repeated run skips the names it already built")
+    func repeatedRunSkips() {
+        let model = SketchModel()
+        let source = """
+        A = (1, 2)
+        B = (3, 4)
+        s = Segment(A, B)
+        """
+        let first = model.runScript(source)
+        #expect(first.error == nil)
+        #expect(first.created.count == 3)
+
+        let second = model.runScript(source)
+        #expect(second.error == nil)
+        #expect(second.created.isEmpty)
+        #expect(second.skipped == 3)
+        #expect(model.objects.count == 3)
+    }
+
+    /// Verifies that unnamed lines are not duplicated by a repeated run: the
+    /// segment, and the line inlined into a perpendicular, are reused.
+    @Test("a repeated run does not duplicate unnamed objects")
+    func repeatedRunDeduplicates() {
+        let model = SketchModel()
+        let source = """
+        A = (1, 2)
+        B = (4, 2)
+        Segment(A, B)
+        PerpendicularLine(A, Line(A, B))
+        """
+        let first = model.runScript(source)
+        #expect(first.error == nil)
+        #expect(first.created.count == 5)
+
+        let second = model.runScript(source)
+        #expect(second.error == nil)
+        #expect(second.created.isEmpty)
+        #expect(second.skipped == 5)
+        #expect(model.objects.count == 5)
+    }
+
+    /// Verifies that a syntax error names its line and creates nothing, because
+    /// the whole script is parsed before any object is built.
+    @Test("a syntax error reports its line before building anything")
+    func syntaxErrorLine() {
+        let model = SketchModel()
+        let result = model.runScript("A = (1, 2)\nB = (")
+        #expect(result.error?.line == 2)
+        #expect(result.created.isEmpty)
+        #expect(model.objects.isEmpty)
+    }
+
+    /// Verifies that an unknown name reports the command line instead of
+    /// silently creating a point.
+    @Test("an unknown name is reported")
+    func unknownName() {
+        let model = SketchModel()
+        let result = model.runScript("Segment(A, B)")
+        #expect(result.error?.line == 1)
+        #expect(result.error?.message.contains("Unknown object") == true)
+    }
+
+    /// Verifies that a radius circle and a distance measurement read the
+    /// geometry the script described.
+    @Test("a script builds a circle by radius and a distance")
+    func circleAndMeasurement() throws {
+        let model = SketchModel()
+        let result = model.runScript("""
+        A = (0, 0)
+        B = (3, 4)
+        c = Circle(A, 2)
+        d = Distance(A, B)
+        """)
+        #expect(result.error == nil)
+
+        let circle = try #require(model.objects.first { $0.label == "c" })
+        let path = try #require(model.evaluated(circle.id).path)
+        guard case .circle(_, let radius) = path else {
+            Issue.record("The circle did not evaluate to a circle")
+            return
+        }
+        #expect(abs(radius - 2) < 1e-9)
+
+        let distance = try #require(model.objects.first { $0.label == "d" })
+        let value = try #require(model.evaluated(distance.id).value)
+        #expect(abs(value - 5) < 1e-9)
+    }
+
+    /// Verifies that coordinates are written and read in the canvas unit, so a
+    /// script means the same thing after the unit changes.
+    @Test("coordinates follow the canvas unit")
+    func coordinatesFollowUnit() throws {
+        let model = SketchModel()
+        model.settings.lengthUnit = .inches
+        let result = model.runScript("A = (1, 1)")
+        #expect(result.error == nil)
+        let a = try #require(model.objects.first { $0.label == "A" })
+        let position = try #require(a.position)
+        #expect(abs(position.x - 2.54) < 1e-9)
+        #expect(abs(position.y - 2.54) < 1e-9)
+    }
+
+    /// Verifies that the sample sketch writes as a script that rebuilds its
+    /// labelled points in a fresh document.
+    @Test("the sample writes and rebuilds its points")
+    func sampleRoundTrip() throws {
+        let source = SketchModel.sample()
+        let script = source.scriptText()
+        #expect(script.contains("A = ("))
+
+        let copy = SketchModel()
+        let result = copy.runScript(script)
+        #expect(result.error == nil)
+
+        for object in source.objects where object.isPointLike && !object.label.isEmpty {
+            guard let position = object.position else {
+                continue
+            }
+            let rebuilt = try #require(copy.objects.first { $0.label == object.label },
+                                       "Missing \(object.label)")
+            let rebuiltPosition = try #require(rebuilt.position)
+            #expect(rebuiltPosition.distance(to: position) < 1e-5)
+        }
+    }
+
+    /// Verifies that quoted text survives the writer and parser, including a
+    /// backslash and a quote.
+    @Test("quoted text round-trips")
+    func quotedText() throws {
+        let model = SketchModel()
+        let result = model.runScript(#"Text(1, 2, "a \"quoted\" path \\ end")"#)
+        #expect(result.error == nil)
+        let caption = try #require(model.objects.first { object in
+            if case .caption = object.kind {
+                return true
+            }
+            return false
+        })
+        guard case .caption(let text) = caption.kind else {
+            Issue.record("The caption did not store text")
+            return
+        }
+        #expect(text == "a \"quoted\" path \\ end")
+    }
+}

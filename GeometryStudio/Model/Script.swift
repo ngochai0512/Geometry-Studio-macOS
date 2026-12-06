@@ -1,0 +1,1305 @@
+// Textual scripts: a sketch written as one command per line, the parser that
+// reads it, the writer that rebuilds it from a sketch, and the runner that
+// applies it to the model.
+
+import Foundation
+
+/// A construction written as text: one command per line, coordinates in the
+/// canvas length unit, `#` starts a comment.
+///
+/// ```text
+/// A = (1, 2)
+/// B = (4, 2)
+/// s = Segment(A, B)
+/// PerpendicularLine(A, Line(A, B))
+/// ```
+///
+/// A name before `=` labels the object the line creates, and a line whose name
+/// already exists in the sketch is skipped, so a script can be extended and run
+/// again without duplicating what it already built.
+enum SketchScript {
+
+    // MARK: - Errors and values
+
+    /// A syntax or execution failure, reported with the line that caused it.
+    struct ScriptError: Error, LocalizedError {
+        var line: Int
+        var message: String
+
+        var errorDescription: String? {
+            line > 0 ? "Line \(line): \(message)" : message
+        }
+    }
+
+    /// What one expression resolves to while a script runs.
+    enum Value {
+        case object(UUID)
+        case number(Double)
+        case text(String)
+    }
+
+    /// One parsed expression: a command, a name, a number, quoted text or a
+    /// coordinate pair.
+    indirect enum Expression {
+        case coordinates(x: Double, y: Double)
+        case number(Double)
+        case text(String)
+        case reference(String)
+        case call(name: String, arguments: [Expression])
+    }
+
+    /// One script line: an optional name to bind, the expression and the source
+    /// line number used by error messages.
+    struct Statement {
+        var name: String?
+        var expression: Expression
+        var line: Int
+    }
+
+    /// What a run added, skipped and refused.
+    struct Result {
+        var created: [UUID] = []
+        var skipped = 0
+        var error: ScriptError?
+    }
+
+    // MARK: - Text helpers
+
+    /// Formats a script number with up to six decimals, trimming trailing zeros
+    /// and the locale-independent dot, so a written script reads back exactly.
+    static func numberText(_ value: Double) -> String {
+        guard value.isFinite else {
+            return "0"
+        }
+        var text = String(format: "%.6f", value)
+        while text.hasSuffix("0") {
+            text.removeLast()
+        }
+        if text.hasSuffix(".") {
+            text.removeLast()
+        }
+        if text == "-0" {
+            return "0"
+        }
+        return text
+    }
+
+    /// Wraps text in double quotes, escaping backslashes and quotes so a caption
+    /// or expression survives the parser unchanged.
+    static func quoted(_ text: String) -> String {
+        var out = "\""
+        for character in text {
+            if character == "\\" || character == "\"" {
+                out.append("\\")
+            }
+            out.append(character)
+        }
+        out.append("\"")
+        return out
+    }
+
+    /// Reports whether text can be a script name: a letter or underscore
+    /// followed by letters, digits or underscores.
+    static func isIdentifier(_ text: String) -> Bool {
+        guard let first = text.first, first.isLetter || first == "_" else {
+            return false
+        }
+        return text.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
+    }
+
+    /// Returns the script command for a measurement, or nil when a measurement
+    /// has no script form.
+    static func command(for kind: MeasureKind) -> String? {
+        switch kind {
+        case .distance:
+            return "Distance"
+        case .length:
+            return "Length"
+        case .perimeter:
+            return "Perimeter"
+        case .circumference:
+            return "Circumference"
+        case .angle:
+            return "AngleMeasure"
+        case .arcAngle:
+            return "ArcAngle"
+        case .arcLength:
+            return "ArcLength"
+        case .area:
+            return "Area"
+        case .radius:
+            return "Radius"
+        case .ratio:
+            return "Ratio"
+        case .coordinates:
+            return "Coordinates"
+        case .abscissa:
+            return "Abscissa"
+        case .ordinate:
+            return "Ordinate"
+        case .polarDistance:
+            return "PolarDistance"
+        case .polarDirection:
+            return "PolarDirection"
+        case .coordinateDistance:
+            return "CoordinateDistance"
+        case .equation:
+            return "Equation"
+        case .slope:
+            return "Slope"
+        }
+    }
+
+    // MARK: - Tokens
+
+    /// A single lexical token from one line.
+    private enum Token {
+        case identifier(String)
+        case number(Double)
+        case text(String)
+        case symbol(Character)
+    }
+
+    /// Describes a token for an error message, naming identifiers and symbols
+    /// as the user typed them.
+    private static func describe(_ token: Token) -> String {
+        switch token {
+        case .identifier(let name):
+            return "“\(name)”"
+        case .number(let value):
+            return numberText(value)
+        case .text(let text):
+            return quoted(text)
+        case .symbol(let symbol):
+            return "“\(symbol)”"
+        }
+    }
+}
+
+// MARK: - Reading
+
+extension SketchScript {
+
+    /// Splits a script into statements, dropping blank lines and comments, and
+    /// throws the first syntax error with its line number.
+    static func statements(in source: String) throws -> [Statement] {
+        var result: [Statement] = []
+        let lines = source.split(separator: "\n", omittingEmptySubsequences: false)
+        for (offset, line) in lines.enumerated() {
+            let lineNumber = offset + 1
+            // An empty or comment-only line carries no statement.
+            let tokens = try tokenize(String(line), line: lineNumber)
+            if tokens.isEmpty {
+                continue
+            }
+            var parser = LineParser(tokens: tokens, line: lineNumber)
+            result.append(try parser.parseStatement())
+        }
+        return result
+    }
+
+    /// Splits one line into tokens, ending at an unquoted `#`. Sign-prefixed
+    /// numbers keep their sign so a coordinate such as `-2` reads as one value.
+    private static func tokenize(_ line: String, line lineNumber: Int) throws -> [Token] {
+        var tokens: [Token] = []
+        let characters = Array(line)
+        var index = 0
+        while index < characters.count {
+            let character = characters[index]
+            if character == "#" {
+                break
+            }
+            if character.isWhitespace {
+                index += 1
+                continue
+            }
+            if character == "\"" {
+                let pair = try readText(characters, from: index + 1, line: lineNumber)
+                tokens.append(.text(pair.text))
+                index = pair.end
+                continue
+            }
+            if character.isLetter || character == "_" {
+                var name = ""
+                while index < characters.count, isNameBody(characters[index]) {
+                    name.append(characters[index])
+                    index += 1
+                }
+                tokens.append(.identifier(name))
+                continue
+            }
+            if isNumberStart(characters, at: index) {
+                var text = ""
+                while index < characters.count, isNumberBody(characters[index]) {
+                    text.append(characters[index])
+                    index += 1
+                }
+                guard let value = Double(text) else {
+                    throw ScriptError(line: lineNumber, message: "\(text) is not a number")
+                }
+                tokens.append(.number(value))
+                continue
+            }
+            if "(),=".contains(character) {
+                tokens.append(.symbol(character))
+                index += 1
+                continue
+            }
+            throw ScriptError(line: lineNumber,
+                              message: "Unexpected character “\(character)”")
+        }
+        return tokens
+    }
+
+    /// Reads a quoted string, honouring `\\` and `\"`, and returns it with the
+    /// index just past the closing quote.
+    private static func readText(_ characters: [Character], from start: Int,
+                                 line: Int) throws -> (text: String, end: Int) {
+        var index = start
+        var text = ""
+        while index < characters.count {
+            let character = characters[index]
+            if character == "\\", index + 1 < characters.count {
+                let next = characters[index + 1]
+                if next == "n" {
+                    text.append("\n")
+                } else {
+                    text.append(next)
+                }
+                index += 2
+                continue
+            }
+            if character == "\"" {
+                return (text, index + 1)
+            }
+            text.append(character)
+            index += 1
+        }
+        throw ScriptError(line: line, message: "Unterminated text")
+    }
+
+    /// Reports whether a number can start at `index`: a digit, a dot before one,
+    /// or a sign before either.
+    private static func isNumberStart(_ characters: [Character], at index: Int) -> Bool {
+        let character = characters[index]
+        if character.isNumber {
+            return true
+        }
+        if character == "." {
+            return index + 1 < characters.count && characters[index + 1].isNumber
+        }
+        if character == "-" || character == "+" {
+            guard index + 1 < characters.count else {
+                return false
+            }
+            let next = characters[index + 1]
+            if next.isNumber {
+                return true
+            }
+            if next == "." {
+                return index + 2 < characters.count && characters[index + 2].isNumber
+            }
+        }
+        return false
+    }
+
+    /// Reports whether a character may continue an identifier.
+    private static func isNameBody(_ character: Character) -> Bool {
+        character.isLetter || character.isNumber || character == "_"
+    }
+
+    /// Reports whether a character may continue a number literal. A sign is
+    /// accepted so exponents such as `1e-3` read as one value.
+    private static func isNumberBody(_ character: Character) -> Bool {
+        character.isNumber || character == "." || character == "e" || character == "E"
+            || character == "+" || character == "-"
+    }
+
+    /// A recursive-descent parser for one line of script.
+    private struct LineParser {
+        let tokens: [Token]
+        let line: Int
+        var index = 0
+
+        /// Creates a parser over one line's tokens and its source line number.
+        init(tokens: [Token], line: Int) {
+            self.tokens = tokens
+            self.line = line
+        }
+
+        /// Reads `name = expression` or a bare expression, then rejects any
+        /// tokens left over.
+        mutating func parseStatement() throws -> Statement {
+            var name: String?
+            if case .identifier(let candidate)? = peek(), peekSymbol(offset: 1) == "=" {
+                name = candidate
+                index += 2
+            }
+            let expression = try parseExpression()
+            guard index == tokens.count else {
+                throw SketchScript.ScriptError(
+                    line: line,
+                    message: "Unexpected \(SketchScript.describe(tokens[index]))"
+                )
+            }
+            return Statement(name: name, expression: expression, line: line)
+        }
+
+        /// Reads one expression: a coordinate pair, a command call, a name, a
+        /// number or quoted text.
+        mutating func parseExpression() throws -> SketchScript.Expression {
+            guard let token = peek() else {
+                throw SketchScript.ScriptError(line: line, message: "Missing expression")
+            }
+            switch token {
+            case .number(let value):
+                index += 1
+                return .number(value)
+            case .text(let text):
+                index += 1
+                return .text(text)
+            case .identifier(let name):
+                index += 1
+                guard peekSymbol() == "(" else {
+                    return .reference(name)
+                }
+                return .call(name: name, arguments: try parseArguments())
+            case .symbol(let symbol):
+                guard symbol == "(" else {
+                    throw SketchScript.ScriptError(
+                        line: line,
+                        message: "Unexpected \(SketchScript.describe(token))"
+                    )
+                }
+                index += 1
+                let x = try parseNumber(what: "x coordinate")
+                try expectSymbol(",")
+                let y = try parseNumber(what: "y coordinate")
+                try expectSymbol(")")
+                return .coordinates(x: x, y: y)
+            }
+        }
+
+        /// Reads a bracketed argument list, which may be empty.
+        mutating func parseArguments() throws -> [SketchScript.Expression] {
+            try expectSymbol("(")
+            var arguments: [SketchScript.Expression] = []
+            if peekSymbol() == ")" {
+                index += 1
+                return arguments
+            }
+            while true {
+                arguments.append(try parseExpression())
+                guard peekSymbol() == "," else {
+                    break
+                }
+                index += 1
+            }
+            try expectSymbol(")")
+            return arguments
+        }
+
+        /// Reads one numeric token or fails with a message naming the value it
+        /// was standing in for.
+        mutating func parseNumber(what description: String) throws -> Double {
+            guard case .number(let value)? = peek() else {
+                throw SketchScript.ScriptError(line: line, message: "Missing \(description)")
+            }
+            index += 1
+            return value
+        }
+
+        /// Consumes the expected symbol or fails.
+        mutating func expectSymbol(_ symbol: Character) throws {
+            guard peekSymbol() == symbol else {
+                throw SketchScript.ScriptError(line: line, message: "Missing “\(symbol)”")
+            }
+            index += 1
+        }
+
+        /// Returns the token `offset` places ahead without consuming it.
+        func peek(offset: Int = 0) -> Token? {
+            let position = index + offset
+            guard position < tokens.count else {
+                return nil
+            }
+            return tokens[position]
+        }
+
+        /// Returns the symbol `offset` places ahead, or nil when it is absent or
+        /// not a symbol.
+        func peekSymbol(offset: Int = 0) -> Character? {
+            guard case .symbol(let symbol)? = peek(offset: offset) else {
+                return nil
+            }
+            return symbol
+        }
+    }
+}
+
+// MARK: - Writing
+
+extension SketchModel {
+
+    /// Writes the sketch as a script in draw order. Named objects become
+    /// `name = …` lines, unnamed objects nothing else uses become bare
+    /// commands, and unnamed parents are written inline into the command that
+    /// needs them. Kinds without a script form leave a comment instead.
+    func scriptText() -> String {
+        let ordered = objects.sorted { $0.order < $1.order }
+        // Two objects can share a label; only the first keeps the script name.
+        var names: [UUID: String] = [:]
+        var used: Set<String> = []
+        for object in ordered where SketchScript.isIdentifier(object.label) {
+            guard !used.contains(object.label) else {
+                continue
+            }
+            used.insert(object.label)
+            names[object.id] = object.label
+        }
+        var referenced: Set<UUID> = []
+        for object in ordered {
+            for parent in parents(of: object) {
+                referenced.insert(parent)
+            }
+        }
+        var lines: [String] = [
+            "# Geometry Studio script",
+            "# One command per line · coordinates in \(settings.lengthUnit.name.lowercased())",
+            ""
+        ]
+        for object in ordered {
+            guard let expression = scriptExpression(for: object, names: names, depth: 0) else {
+                lines.append("# \(displayName(for: object)) has no script form")
+                continue
+            }
+            if let name = names[object.id] {
+                lines.append("\(name) = \(expression)")
+            } else if !referenced.contains(object.id) {
+                lines.append(expression)
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Builds the command text for one object, naming its parents through
+    /// `names` or inlining them up to six levels deep.
+    private func scriptExpression(for object: SketchObject,
+                                  names: [UUID: String],
+                                  depth: Int) -> String? {
+        /// Resolves a parent to its name, or to its inlined command.
+        func reference(_ id: UUID) -> String? {
+            if let name = names[id] {
+                return name
+            }
+            guard depth < 6, let parent = objectByID(id) else {
+                return nil
+            }
+            return scriptExpression(for: parent, names: names, depth: depth + 1)
+        }
+        /// Builds `Command(a, b)` from a command and its parent ids.
+        func call(_ command: String, _ ids: [UUID]) -> String? {
+            var parts: [String] = []
+            for id in ids {
+                guard let text = reference(id) else {
+                    return nil
+                }
+                parts.append(text)
+            }
+            return "\(command)(\(parts.joined(separator: ", ")))"
+        }
+        /// Formats a world length in the canvas unit.
+        func lengthText(_ worldLength: Double) -> String {
+            let unit = max(settings.lengthUnit.perUnit, 1e-6)
+            return SketchScript.numberText(worldLength / unit)
+        }
+
+        switch object.kind {
+        case .freePoint:
+            guard let position = object.position else {
+                return nil
+            }
+            let unit = max(settings.lengthUnit.perUnit, 1e-6)
+            return "(\(SketchScript.numberText(position.x / unit)), "
+                + "\(SketchScript.numberText(position.y / unit)))"
+
+        case .midpoint(let a, let b):
+            return call("Midpoint", [a, b])
+
+        case .intersection(let a, let b, let index):
+            guard index > 0, let first = reference(a), let second = reference(b) else {
+                return call("Intersect", [a, b])
+            }
+            return "Intersect(\(first), \(second), \(index + 1))"
+
+        case .segment(let a, let b):
+            return call("Segment", [a, b])
+
+        case .ray(let a, let b):
+            return call("Ray", [a, b])
+
+        case .line(let a, let b):
+            return call("Line", [a, b])
+
+        case .perpendicular(let line, let point):
+            return call("PerpendicularLine", [point, line])
+
+        case .parallel(let line, let point):
+            return call("ParallelLine", [point, line])
+
+        case .angleBisector(let a, let vertex, let c):
+            return call("AngleBisector", [a, vertex, c])
+
+        case .circle(let center, let through):
+            return call("Circle", [center, through])
+
+        case .circleRadius(let center, let radius):
+            guard let centerName = reference(center) else {
+                return nil
+            }
+            return "Circle(\(centerName), \(lengthText(radius)))"
+
+        case .arcOnCircle(let circle, let start, let end):
+            return call("Arc", [circle, start, end])
+
+        case .arcThroughPoints(let a, let b, let c):
+            return call("ArcThrough", [a, b, c])
+
+        case .polygon(let vertices):
+            return call("Polygon", vertices)
+
+        case .angle(let a, let vertex, let c):
+            return call("Angle", [a, vertex, c])
+
+        case .measurement(let kind, let refs):
+            guard let command = SketchScript.command(for: kind) else {
+                return nil
+            }
+            return call(command, refs)
+
+        case .functionPlot(let expression):
+            return "Function(\(SketchScript.quoted(expression)))"
+
+        case .construction(let kind):
+            switch kind {
+            case .perpendicularBisector(let a, let b):
+                return call("PerpendicularBisector", [a, b])
+            case .radicalAxis(let a, let b):
+                return call("RadicalAxis", [a, b])
+            case .tangentPointToCircle, .tangentCircleToCircle:
+                return nil
+            }
+
+        case .vector(let kind):
+            switch kind {
+            case .fromPoints(let from, let to):
+                return call("Vector", [from, to])
+            case .sum:
+                return nil
+            }
+
+        case .pointOnPath, .calculation, .caption, .transformed, .locus, .parameter,
+             .coordinateSystem, .graph, .table:
+            return nil
+        }
+    }
+}
+
+// MARK: - Running
+
+extension SketchModel {
+
+    /// Runs a script, creating the objects its lines describe. Lines whose name
+    /// already exists are skipped, so an unchanged script run twice adds
+    /// nothing; the new objects are selected and share one undo step.
+    @discardableResult
+    func runScript(_ source: String) -> SketchScript.Result {
+        let statements: [SketchScript.Statement]
+        do {
+            statements = try SketchScript.statements(in: source)
+        } catch let error as SketchScript.ScriptError {
+            statusMessage = error.localizedDescription
+            return SketchScript.Result(created: [], skipped: 0, error: error)
+        } catch {
+            // The parser throws only ScriptError; this keeps the call total.
+            let message = "The script could not be read"
+            statusMessage = message
+            return SketchScript.Result(created: [], skipped: 0,
+                                       error: SketchScript.ScriptError(line: 0, message: message))
+        }
+        var runner = ScriptRunner(model: self)
+        let result = runner.run(statements)
+        // Report the outcome in the status bar and hand the copies the selection.
+        if let error = result.error {
+            statusMessage = error.localizedDescription
+        } else if result.created.isEmpty {
+            statusMessage = result.skipped > 0 ? "Script already built" : "Script has no statements"
+        } else {
+            selection = result.created
+            let count = result.created.count
+            statusMessage = "Script added \(count) object\(count == 1 ? "" : "s")"
+        }
+        return result
+    }
+}
+
+/// Applies parsed statements to one sketch, resolving names as it goes.
+private struct ScriptRunner {
+    let model: SketchModel
+    /// Names bound by this run, keyed exactly as the script wrote them.
+    var bindings: [String: UUID] = [:]
+    var created: [UUID] = []
+    var skipped = 0
+    var checkpointed = false
+
+    /// Creates a runner for one sketch.
+    init(model: SketchModel) {
+        self.model = model
+    }
+
+    /// Applies every statement in order and stops at the first failure, keeping
+    /// what earlier lines built.
+    mutating func run(_ statements: [SketchScript.Statement]) -> SketchScript.Result {
+        for statement in statements {
+            do {
+                try apply(statement)
+            } catch let error as SketchScript.ScriptError {
+                return SketchScript.Result(created: created, skipped: skipped, error: error)
+            } catch {
+                // Every throw site uses ScriptError; this keeps the loop total.
+                return SketchScript.Result(
+                    created: created,
+                    skipped: skipped,
+                    error: SketchScript.ScriptError(line: statement.line,
+                                                    message: "The statement failed")
+                )
+            }
+        }
+        return SketchScript.Result(created: created, skipped: skipped, error: nil)
+    }
+
+    /// Applies one statement: a name already in the sketch is skipped, a new
+    /// name is bound to what the line creates.
+    private mutating func apply(_ statement: SketchScript.Statement) throws {
+        if let name = statement.name {
+            if bindings[name] != nil {
+                throw SketchScript.ScriptError(line: statement.line,
+                                               message: "\(name) is defined twice")
+            }
+            // A name the sketch already answers to needs no second object.
+            if let existing = objectMatching(label: name) {
+                bindings[name] = existing
+                skipped += 1
+                return
+            }
+        }
+        let value = try evaluate(statement.expression, line: statement.line,
+                                 label: statement.name)
+        if let name = statement.name {
+            guard case .object(let id) = value else {
+                throw SketchScript.ScriptError(line: statement.line,
+                                               message: "\(name) must name an object")
+            }
+            bindings[name] = id
+        }
+    }
+
+    /// Evaluates one expression, creating objects for coordinates and commands.
+    /// Only a statement's own `label` reaches a created object; nested arguments
+    /// stay unnamed.
+    private mutating func evaluate(_ expression: SketchScript.Expression, line: Int,
+                                   label: String? = nil) throws -> SketchScript.Value {
+        switch expression {
+        case .number(let value):
+            return .number(value)
+        case .text(let text):
+            return .text(text)
+        case .coordinates(let x, let y):
+            return .object(try newPoint(x: x, y: y, label: label))
+        case .reference(let name):
+            guard let id = resolve(name) else {
+                throw SketchScript.ScriptError(line: line, message: "Unknown object \(name)")
+            }
+            return .object(id)
+        case .call(let name, let arguments):
+            return .object(try newObject(command: name, arguments: arguments,
+                                         line: line, label: label))
+        }
+    }
+
+    /// Creates a free point from display-unit coordinates.
+    private mutating func newPoint(x: Double, y: Double, label: String?) throws -> UUID {
+        let unit = max(model.settings.lengthUnit.perUnit, 1e-6)
+        return append(kind: .freePoint,
+                      label: label ?? model.nextPointLabel(),
+                      position: Vec2(x * unit, y * unit),
+                      dedupe: label == nil)
+    }
+
+    /// Dispatches one command to the object kind it builds.
+    private mutating func newObject(command name: String,
+                                    arguments list: [SketchScript.Expression],
+                                    line: Int,
+                                    label: String?) throws -> UUID {
+        let command = name.lowercased()
+        let signature = name
+        switch command {
+        case "point":
+            let pair = try argumentCount(list, 2, signature, line)
+            let x = try numberArgument(pair, 0, signature, line: line)
+            let y = try numberArgument(pair, 1, signature, line: line)
+            return try newPoint(x: x, y: y, label: label)
+
+        case "segment", "ray", "line":
+            let pair = try argumentCount(list, 2, signature, line)
+            let a = try pointArgument(pair, 0, signature, line: line)
+            let b = try pointArgument(pair, 1, signature, line: line)
+            let kind: ObjectKind = command == "segment" ? .segment(a: a, b: b)
+                : command == "ray" ? .ray(a: a, b: b) : .line(a: a, b: b)
+            return append(kind: kind, label: label ?? "")
+
+        case "midpoint":
+            let pair = try argumentCount(list, 2, signature, line)
+            let a = try pointArgument(pair, 0, signature, line: line)
+            let b = try pointArgument(pair, 1, signature, line: line)
+            return append(kind: .midpoint(a: a, b: b), label: label ?? "")
+
+        case "intersect", "intersection":
+            guard list.count == 2 || list.count == 3 else {
+                throw SketchScript.ScriptError(
+                    line: line,
+                    message: "\(signature) takes two objects and an optional solution number"
+                )
+            }
+            let first = try pathArgument(list, 0, signature, line: line)
+            let second = try pathArgument(list, 1, signature, line: line)
+            var index = 0
+            if list.count == 3 {
+                let raw = try numberArgument(list, 2, signature, line: line)
+                guard raw.isFinite, raw >= 1, raw <= 100 else {
+                    throw SketchScript.ScriptError(
+                        line: line,
+                        message: "\(signature) needs a solution number from 1 to 100"
+                    )
+                }
+                index = Int(raw) - 1
+            }
+            return append(kind: .intersection(a: first, b: second, index: index),
+                          label: label ?? "")
+
+        case "perpendicularline", "perpendicular":
+            let pair = try argumentCount(list, 2, signature, line)
+            let first = try objectArgument(pair, 0, signature, line: line)
+            let second = try objectArgument(pair, 1, signature, line: line)
+            if isPoint(first), let straight = straightObject(second) {
+                return append(kind: .perpendicular(line: straight, point: first),
+                              label: label ?? "")
+            }
+            if isPoint(second), let straight = straightObject(first) {
+                return append(kind: .perpendicular(line: straight, point: second),
+                              label: label ?? "")
+            }
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature) needs a point and a straight object"
+            )
+
+        case "parallelline", "parallel":
+            let pair = try argumentCount(list, 2, signature, line)
+            let first = try objectArgument(pair, 0, signature, line: line)
+            let second = try objectArgument(pair, 1, signature, line: line)
+            if isPoint(first), let straight = straightObject(second) {
+                return append(kind: .parallel(line: straight, point: first),
+                              label: label ?? "")
+            }
+            if isPoint(second), let straight = straightObject(first) {
+                return append(kind: .parallel(line: straight, point: second),
+                              label: label ?? "")
+            }
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature) needs a point and a straight object"
+            )
+
+        case "anglebisector":
+            let triple = try argumentCount(list, 3, signature, line)
+            let a = try pointArgument(triple, 0, signature, line: line)
+            let vertex = try pointArgument(triple, 1, signature, line: line)
+            let c = try pointArgument(triple, 2, signature, line: line)
+            return append(kind: .angleBisector(a: a, vertex: vertex, c: c),
+                          label: label ?? "")
+
+        case "perpendicularbisector":
+            let pair = try argumentCount(list, 2, signature, line)
+            let a = try pointArgument(pair, 0, signature, line: line)
+            let b = try pointArgument(pair, 1, signature, line: line)
+            return append(kind: .construction(.perpendicularBisector(a: a, b: b)),
+                          label: label ?? "")
+
+        case "circle":
+            let pair = try argumentCount(list, 2, signature, line)
+            let center = try pointArgument(pair, 0, signature, line: line)
+            // A numeric second argument is a radius; a point sets the rim.
+            if case .number = pair[1] {
+                let radius = try numberArgument(pair, 1, signature, line: line)
+                guard radius.isFinite, radius > 0 else {
+                    throw SketchScript.ScriptError(
+                        line: line,
+                        message: "\(signature) needs a radius above zero"
+                    )
+                }
+                let unit = max(model.settings.lengthUnit.perUnit, 1e-6)
+                return append(kind: .circleRadius(center: center, radius: radius * unit),
+                              label: label ?? "")
+            }
+            let through = try pointArgument(pair, 1, signature, line: line)
+            return append(kind: .circle(center: center, through: through),
+                          label: label ?? "")
+
+        case "arc":
+            let triple = try argumentCount(list, 3, signature, line)
+            let circle = try circleArgument(triple, 0, signature, line: line)
+            let start = try pointArgument(triple, 1, signature, line: line)
+            let end = try pointArgument(triple, 2, signature, line: line)
+            return append(kind: .arcOnCircle(circle: circle, start: start, end: end),
+                          label: label ?? "")
+
+        case "arcthrough", "arcthroughpoints":
+            let triple = try argumentCount(list, 3, signature, line)
+            let a = try pointArgument(triple, 0, signature, line: line)
+            let b = try pointArgument(triple, 1, signature, line: line)
+            let c = try pointArgument(triple, 2, signature, line: line)
+            return append(kind: .arcThroughPoints(a: a, b: b, c: c),
+                          label: label ?? "")
+
+        case "polygon":
+            guard list.count >= 3 else {
+                throw SketchScript.ScriptError(
+                    line: line,
+                    message: "\(signature) needs at least three points"
+                )
+            }
+            var vertices: [UUID] = []
+            for index in list.indices {
+                vertices.append(try pointArgument(list, index, signature, line: line))
+            }
+            return append(kind: .polygon(vertices: vertices), label: label ?? "")
+
+        case "angle":
+            let triple = try argumentCount(list, 3, signature, line)
+            let a = try pointArgument(triple, 0, signature, line: line)
+            let vertex = try pointArgument(triple, 1, signature, line: line)
+            let c = try pointArgument(triple, 2, signature, line: line)
+            // An unnamed angle takes its three point labels, as the tool does.
+            let derived = "\(model.objectByID(a)?.label ?? "")"
+                + "\(model.objectByID(vertex)?.label ?? "")"
+                + "\(model.objectByID(c)?.label ?? "")"
+            return append(kind: .angle(a: a, vertex: vertex, c: c),
+                          label: label ?? derived,
+                          dedupe: label == nil)
+
+        case "vector":
+            let pair = try argumentCount(list, 2, signature, line)
+            let from = try pointArgument(pair, 0, signature, line: line)
+            let to = try pointArgument(pair, 1, signature, line: line)
+            return append(kind: .vector(.fromPoints(from: from, to: to)),
+                          label: label ?? "")
+
+        case "tangent", "tangents":
+            guard list.count == 2 || list.count == 3 else {
+                throw SketchScript.ScriptError(
+                    line: line,
+                    message: "\(signature) takes two objects and an optional tangent number"
+                )
+            }
+            let first = try objectArgument(list, 0, signature, line: line)
+            let second = try objectArgument(list, 1, signature, line: line)
+            var index = 0
+            if list.count == 3 {
+                let raw = try numberArgument(list, 2, signature, line: line)
+                guard raw.isFinite, raw >= 1, raw <= 100 else {
+                    throw SketchScript.ScriptError(
+                        line: line,
+                        message: "\(signature) needs a tangent number from 1 to 100"
+                    )
+                }
+                index = Int(raw) - 1
+            }
+            if isPoint(first), isCircle(second) {
+                return append(kind: .construction(.tangentPointToCircle(point: first,
+                                                                        circle: second,
+                                                                        index: index)),
+                              label: label ?? "")
+            }
+            if isCircle(first), isCircle(second) {
+                return append(kind: .construction(.tangentCircleToCircle(a: first, b: second,
+                                                                        index: index)),
+                              label: label ?? "")
+            }
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature) needs a point and a circle, or two circles"
+            )
+
+        case "radicalaxis":
+            let pair = try argumentCount(list, 2, signature, line)
+            let first = try circleArgument(pair, 0, signature, line: line)
+            let second = try circleArgument(pair, 1, signature, line: line)
+            return append(kind: .construction(.radicalAxis(a: first, b: second)),
+                          label: label ?? "")
+
+        case "distance", "length", "perimeter", "circumference", "anglemeasure",
+             "arcangle", "arclength", "area", "radius", "ratio", "coordinates",
+             "abscissa", "ordinate", "polardistance", "polardirection",
+             "coordinatedistance", "equation", "slope":
+            return try newMeasurement(command: command, signature: signature,
+                                      arguments: list, line: line, label: label)
+
+        case "function", "plot":
+            let single = try argumentCount(list, 1, signature, line)
+            let expression = try textArgument(single, 0, signature, line: line)
+            guard Expression(expression) != nil else {
+                throw SketchScript.ScriptError(
+                    line: line,
+                    message: "\(signature) cannot read \(SketchScript.quoted(expression))"
+                )
+            }
+            return append(kind: .functionPlot(expression), label: label ?? "")
+
+        case "text", "caption":
+            let triple = try argumentCount(list, 3, signature, line)
+            let x = try numberArgument(triple, 0, signature, line: line)
+            let y = try numberArgument(triple, 1, signature, line: line)
+            let content = try textArgument(triple, 2, signature, line: line)
+            let unit = max(model.settings.lengthUnit.perUnit, 1e-6)
+            return append(kind: .caption(content), label: label ?? "",
+                          position: Vec2(x * unit, y * unit))
+
+        default:
+            throw SketchScript.ScriptError(line: line, message: "Unknown command \(name)")
+        }
+    }
+
+    /// Builds one measurement from its command name and the objects it refers to.
+    private mutating func newMeasurement(command: String, signature: String,
+                                         arguments list: [SketchScript.Expression],
+                                         line: Int, label: String?) throws -> UUID {
+        var kind: MeasureKind
+        var refs: [UUID] = []
+        switch command {
+        case "distance":
+            let pair = try argumentCount(list, 2, signature, line)
+            refs = [try pointArgument(pair, 0, signature, line: line),
+                    try pointArgument(pair, 1, signature, line: line)]
+            kind = .distance
+        case "length":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try pathArgument(single, 0, signature, line: line)]
+            kind = .length
+        case "perimeter":
+            let single = try argumentCount(list, 1, signature, line)
+            let id = try pathArgument(single, 0, signature, line: line)
+            guard isPolygon(id) else {
+                throw SketchScript.ScriptError(line: line,
+                                               message: "\(signature) needs a polygon")
+            }
+            refs = [id]
+            kind = .perimeter
+        case "circumference":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try circleArgument(single, 0, signature, line: line)]
+            kind = .circumference
+        case "anglemeasure":
+            let triple = try argumentCount(list, 3, signature, line)
+            refs = [try pointArgument(triple, 0, signature, line: line),
+                    try pointArgument(triple, 1, signature, line: line),
+                    try pointArgument(triple, 2, signature, line: line)]
+            kind = .angle
+        case "arcangle":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try arcArgument(single, 0, signature, line: line)]
+            kind = .arcAngle
+        case "arclength":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try arcArgument(single, 0, signature, line: line)]
+            kind = .arcLength
+        case "area":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try pathArgument(single, 0, signature, line: line)]
+            kind = .area
+        case "radius":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try circleArgument(single, 0, signature, line: line)]
+            kind = .radius
+        case "ratio":
+            let pair = try argumentCount(list, 2, signature, line)
+            refs = [try pathArgument(pair, 0, signature, line: line),
+                    try pathArgument(pair, 1, signature, line: line)]
+            kind = .ratio
+        case "coordinates":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try pointArgument(single, 0, signature, line: line)]
+            kind = .coordinates
+        case "abscissa":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try pointArgument(single, 0, signature, line: line)]
+            kind = .abscissa
+        case "ordinate":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try pointArgument(single, 0, signature, line: line)]
+            kind = .ordinate
+        case "polardistance":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try pointArgument(single, 0, signature, line: line)]
+            kind = .polarDistance
+        case "polardirection":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try pointArgument(single, 0, signature, line: line)]
+            kind = .polarDirection
+        case "coordinatedistance":
+            let pair = try argumentCount(list, 2, signature, line)
+            refs = [try pointArgument(pair, 0, signature, line: line),
+                    try pointArgument(pair, 1, signature, line: line)]
+            kind = .coordinateDistance
+        case "equation":
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try pathArgument(single, 0, signature, line: line)]
+            kind = .equation
+        default:
+            let single = try argumentCount(list, 1, signature, line)
+            refs = [try straightArgument(single, 0, signature, line: line)]
+            kind = .slope
+        }
+        return append(kind: .measurement(kind, refs: refs), label: label ?? "")
+    }
+
+    // MARK: arguments
+
+    /// Checks an argument count and returns the list unchanged.
+    private func argumentCount(_ list: [SketchScript.Expression], _ count: Int,
+                               _ signature: String, _ line: Int) throws
+        -> [SketchScript.Expression] {
+        guard list.count == count else {
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature) takes \(count) argument\(count == 1 ? "" : "s")"
+            )
+        }
+        return list
+    }
+
+    /// Evaluates one argument and requires it to resolve to an object.
+    private mutating func objectArgument(_ list: [SketchScript.Expression], _ index: Int,
+                                         _ signature: String, line: Int) throws -> UUID {
+        guard index < list.count else {
+            throw SketchScript.ScriptError(line: line,
+                                           message: "\(signature) needs more arguments")
+        }
+        let value = try evaluate(list[index], line: line)
+        guard case .object(let id) = value else {
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature): \(describe(list[index])) is not an object"
+            )
+        }
+        return id
+    }
+
+    /// Evaluates one argument and requires a point.
+    private mutating func pointArgument(_ list: [SketchScript.Expression], _ index: Int,
+                                        _ signature: String, line: Int) throws -> UUID {
+        let id = try objectArgument(list, index, signature, line: line)
+        guard isPoint(id) else {
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature): \(describe(list[index])) is not a point"
+            )
+        }
+        return id
+    }
+
+    /// Evaluates one argument and requires any object that draws a path.
+    private mutating func pathArgument(_ list: [SketchScript.Expression], _ index: Int,
+                                       _ signature: String, line: Int) throws -> UUID {
+        let id = try objectArgument(list, index, signature, line: line)
+        guard model.evaluated(id).path != nil else {
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature): \(describe(list[index])) is not a path"
+            )
+        }
+        return id
+    }
+
+    /// Evaluates one argument and requires a straight path.
+    private mutating func straightArgument(_ list: [SketchScript.Expression], _ index: Int,
+                                           _ signature: String, line: Int) throws -> UUID {
+        let id = try objectArgument(list, index, signature, line: line)
+        guard straightObject(id) != nil else {
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature): \(describe(list[index])) is not a straight object"
+            )
+        }
+        return id
+    }
+
+    /// Evaluates one argument and requires a circle.
+    private mutating func circleArgument(_ list: [SketchScript.Expression], _ index: Int,
+                                         _ signature: String, line: Int) throws -> UUID {
+        let id = try objectArgument(list, index, signature, line: line)
+        guard isCircle(id) else {
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature): \(describe(list[index])) is not a circle"
+            )
+        }
+        return id
+    }
+
+    /// Evaluates one argument and requires an arc.
+    private mutating func arcArgument(_ list: [SketchScript.Expression], _ index: Int,
+                                      _ signature: String, line: Int) throws -> UUID {
+        let id = try objectArgument(list, index, signature, line: line)
+        guard let path = model.evaluated(id).path, case .arc = path else {
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature): \(describe(list[index])) is not an arc"
+            )
+        }
+        return id
+    }
+
+    /// Evaluates one argument and requires a number.
+    private mutating func numberArgument(_ list: [SketchScript.Expression], _ index: Int,
+                                         _ signature: String, line: Int) throws -> Double {
+        guard index < list.count else {
+            throw SketchScript.ScriptError(line: line,
+                                           message: "\(signature) needs more arguments")
+        }
+        let value = try evaluate(list[index], line: line)
+        guard case .number(let number) = value else {
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature): \(describe(list[index])) is not a number"
+            )
+        }
+        return number
+    }
+
+    /// Evaluates one argument and requires quoted text.
+    private mutating func textArgument(_ list: [SketchScript.Expression], _ index: Int,
+                                       _ signature: String, line: Int) throws -> String {
+        guard index < list.count else {
+            throw SketchScript.ScriptError(line: line,
+                                           message: "\(signature) needs more arguments")
+        }
+        let value = try evaluate(list[index], line: line)
+        guard case .text(let text) = value else {
+            throw SketchScript.ScriptError(
+                line: line,
+                message: "\(signature): \(describe(list[index])) is not text"
+            )
+        }
+        return text
+    }
+
+    // MARK: resolution and checks
+
+    /// Describes an argument for an error message.
+    private func describe(_ expression: SketchScript.Expression) -> String {
+        switch expression {
+        case .reference(let name):
+            return name
+        case .number(let value):
+            return SketchScript.numberText(value)
+        case .text(let text):
+            return SketchScript.quoted(text)
+        case .coordinates:
+            return "a coordinate pair"
+        case .call(let name, _):
+            return "\(name)(…)"
+        }
+    }
+
+    /// Resolves a name through this run's bindings, then exact labels, then
+    /// case-insensitive labels.
+    private func resolve(_ name: String) -> UUID? {
+        if let id = bindings[name] {
+            return id
+        }
+        if let object = model.objects.first(where: { $0.label == name }) {
+            return object.id
+        }
+        return model.objects.first {
+            $0.label.caseInsensitiveCompare(name) == .orderedSame
+        }?.id
+    }
+
+    /// Finds an object the name already refers to in the sketch, so a repeated
+    /// run can skip it.
+    private func objectMatching(label: String) -> UUID? {
+        if let object = model.objects.first(where: { $0.label == label }) {
+            return object.id
+        }
+        return model.objects.first {
+            $0.label.caseInsensitiveCompare(label) == .orderedSame
+        }?.id
+    }
+
+    /// Returns whether an object resolves to a point.
+    private func isPoint(_ id: UUID) -> Bool {
+        model.evaluated(id).point != nil
+    }
+
+    /// Returns whether an object resolves to a circle.
+    private func isCircle(_ id: UUID) -> Bool {
+        guard let path = model.evaluated(id).path, case .circle = path else {
+            return false
+        }
+        return true
+    }
+
+    /// Returns whether an object resolves to a polygon.
+    private func isPolygon(_ id: UUID) -> Bool {
+        guard let path = model.evaluated(id).path, case .polygon = path else {
+            return false
+        }
+        return true
+    }
+
+    /// Returns the object when it draws a straight path, so a perpendicular or
+    /// parallel command can name its direction.
+    private func straightObject(_ id: UUID) -> UUID? {
+        model.evaluated(id).path?.straight == nil ? nil : id
+    }
+
+    /// Appends a new object to the sketch, opening the run's single undo step
+    /// before the first one lands. An unnamed line reuses an identical object
+    /// instead of adding a copy, so pressing Run twice cannot pile up
+    /// duplicates; a named line always creates, because the name is the reason
+    /// it exists.
+    private mutating func append(kind: ObjectKind, label: String,
+                                 position: Vec2? = nil,
+                                 dedupe: Bool? = nil) -> UUID {
+        let shouldDedupe = dedupe ?? label.isEmpty
+        if shouldDedupe, let existing = model.objects.first(where: {
+            $0.kind == kind && $0.position == position
+        }) {
+            skipped += 1
+            return existing.id
+        }
+        if !checkpointed {
+            checkpointed = true
+            model.checkpoint("Run Script")
+        }
+        var object = model.makeObject(kind: kind)
+        object.label = label
+        object.position = position
+        object.order = (model.objects.map(\.order).max() ?? 0) + 1
+        object.showLabel = model.isLabelWorthy(kind)
+        model.objects.append(object)
+        created.append(object.id)
+        return object.id
+    }
+}

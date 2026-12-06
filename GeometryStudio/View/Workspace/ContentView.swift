@@ -22,6 +22,11 @@ struct ContentView: View {
     @State var showPalette = false
     @State var showHistory = false
     @State var showCustomTools = false
+    @State var showScript = false
+    @State var showScriptInput = false
+    @State var scriptInput = ""
+    /// The floating script bar's window, created the first time it opens.
+    @State var scriptPanel: ScriptPanelController?
     @State var recentPalette: [String] = []
     @State var exportNotice: ExportNotice?
     @State var enteredFullScreen = false
@@ -140,7 +145,17 @@ struct ContentView: View {
             .onAppear(perform: installKeyMonitor)
             // Suspend the tool keys while the palette is open.
             .onChange(of: showPalette) { _, open in
-                applyPaletteChange(open)
+                if open {
+                    showScriptInput = false
+                }
+                applyPaletteChange()
+            }
+            // The script bar is its own window, so it does not take the tool keys.
+            .onChange(of: showScriptInput) { _, open in
+                if open {
+                    showPalette = false
+                }
+                syncScriptPanel(open)
             }
             .onAppear {
                 ActiveSketch.model = model
@@ -148,6 +163,10 @@ struct ContentView: View {
             // Remove the monitors and release the menu focus on the way out.
             .onDisappear {
                 removeEventMonitors()
+                MainActor.assumeIsolated {
+                    scriptPanel?.close()
+                    scriptPanel = nil
+                }
                 if ActiveSketch.model === model {
                     ActiveSketch.model = nil
                 }
@@ -218,6 +237,13 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .openCustomTools)) { _ in
                 showCustomTools = true
             }
+            .onReceive(NotificationCenter.default.publisher(for: .openScript)) { _ in
+                showScript = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openScriptInput)) { _ in
+                showPalette = false
+                showScriptInput = true
+            }
             .onReceive(NotificationCenter.default.publisher(for: .openTips)) { _ in
                 welcomeFirstRun = false
                 showWelcome = true
@@ -270,6 +296,9 @@ struct ContentView: View {
             .sheet(isPresented: $showCustomTools) {
                 CustomToolsSheet(model: model)
             }
+            .sheet(isPresented: $showScript) {
+                ScriptSheet(model: model)
+            }
             .sheet(isPresented: $model.showAbout) { AboutView() }
     }
 
@@ -306,12 +335,12 @@ struct ContentView: View {
         }
     }
 
-    /// Suspends the tool-key monitor while the palette is open, since the search
-    /// field needs the letters, and clears Space-panning either way.
-    func applyPaletteChange(_ open: Bool) {
-        // Tool letters belong to the palette search while it is open.
+    /// Suspends the tool-key monitor while the command palette owns the keyboard,
+    /// since its search field needs the letters; clears Space-panning either way
+    /// and restores the monitor after.
+    func applyPaletteChange() {
         model.spacePanning = false
-        if open {
+        if showPalette {
             if let monitor = keyMonitor {
                 NSEvent.removeMonitor(monitor)
                 keyMonitor = nil

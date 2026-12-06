@@ -400,7 +400,7 @@ struct GeometryEvalTests {
         a.label = "A"
         b.label = "B"
         let midpoint = SketchObject(kind: .midpoint(a: a.id, b: b.id))
-        var eval = GeometryEval(objects: [a, b, midpoint], settings: CanvasSettings())
+        let eval = GeometryEval(objects: [a, b, midpoint], settings: CanvasSettings())
         let definition = eval.definition(of: midpoint.id)
         #expect(definition.contains("Midpoint"))
         #expect(definition.contains("A"))

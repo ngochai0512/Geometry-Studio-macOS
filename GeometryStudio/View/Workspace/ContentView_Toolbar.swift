@@ -83,6 +83,12 @@ extension ContentView {
             constructMenu
             measureMenu
 
+            Toggle(isOn: $showScriptInput) {
+                Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
+            }
+            .toggleStyle(.button)
+            .help("Type construction commands (⌥⌘S)")
+
             gridMenu
             shareMenu
 
@@ -118,6 +124,33 @@ extension ContentView {
                                 recents: $recentPalette,
                                 onClose: { showPalette = false })
                 .padding(.top, 64)
+        }
+    }
+
+    /// Opens or closes the floating script bar. It is a real child window, so
+    /// dragging it never re-lays out the SwiftUI content. Window work runs on
+    /// the main actor, where the button and menu actions call it.
+    func syncScriptPanel(_ open: Bool) {
+        MainActor.assumeIsolated {
+            if open {
+                if scriptPanel == nil {
+                    scriptPanel = ScriptPanelController(
+                        model: model,
+                        text: $scriptInput,
+                        onOpenScript: {
+                            showScriptInput = false
+                            showScript = true
+                        },
+                        onClose: {
+                            showScriptInput = false
+                        }
+                    )
+                }
+                scriptPanel?.show(relativeTo: NSApp.keyWindow ?? NSApp.mainWindow)
+                return
+            }
+            scriptPanel?.close()
+            scriptPanel = nil
         }
     }
 
