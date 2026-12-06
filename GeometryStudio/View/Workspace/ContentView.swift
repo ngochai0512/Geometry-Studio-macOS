@@ -85,7 +85,7 @@ struct ContentView: View {
                     SketchStatusBar(model: model)
                 }
             }
-            .toolbar {
+            .toolbar(id: "sketch") {
                 toolbarContent
             }
             .toolbarVisibility(model.presentationMode ? .hidden : .visible,
