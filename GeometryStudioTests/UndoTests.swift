@@ -41,7 +41,7 @@ struct UndoTests {
         let model = SketchModel()
         let manager = UndoManager()
         model.undoManager = manager
-        model.add(kind: .freePoint, silent: true)
+        model.add(kind: .freePoint, label: "A", silent: true)
         // Make two label edits under the same coalescing key.
         model.checkpoint("Edit Label", coalescing: "label")
         model.objects[0].label = "A"

@@ -14,6 +14,7 @@ struct CanvasInteractionTests {
         let model = SketchModel()
         model.settings.scale = 28.35
         model.settings.center = .zero
+        model.settings.autoNamePoints = true
         model.canvasSize = CGSize(width: 320, height: 240)
         model.tool = .angle
 
