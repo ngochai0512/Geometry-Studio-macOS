@@ -13,22 +13,22 @@ extension GeometryEval {
         switch object.kind {
         case .freePoint:
             guard let position = object.position else {
-                return "Free point \(name(of: id))"
+                return "Free point\(ownNameSuffix(id))"
             }
-            return "Free point \(name(of: id)) at \(displayPoint(position))"
+            return "Free point\(ownNameSuffix(id)) at \(displayPoint(position))"
         case .pointOnPath(let path, _):
-            return "Point \(name(of: id)) on \(reference(path))"
+            return "Point\(ownNameSuffix(id)) on \(reference(path))"
         case .midpoint(let a, let b):
-            return "Midpoint \(name(of: id)) of \(reference(a)) and \(reference(b))"
+            return "Midpoint\(ownNameSuffix(id)) of \(reference(a)) and \(reference(b))"
         case .intersection(let a, let b, let index):
-            return "Intersection \(name(of: id)) of \(reference(a)) and \(reference(b))"
+            return "Intersection\(ownNameSuffix(id)) of \(reference(a)) and \(reference(b))"
                 + " (solution \(index + 1))"
         case .segment(let a, let b):
-            return "Segment \(segmentName(object, a: a, b: b))"
+            return pathDefinition("Segment", object, a: a, b: b)
         case .ray(let a, let b):
-            return "Ray \(segmentName(object, a: a, b: b))"
+            return pathDefinition("Ray", object, a: a, b: b)
         case .line(let a, let b):
-            return "Line \(segmentName(object, a: a, b: b))"
+            return pathDefinition("Line", object, a: a, b: b)
         case .perpendicular(let line, let point):
             return "Line through \(reference(point)) perpendicular to \(reference(line))"
         case .parallel(let line, let point):
@@ -110,10 +110,75 @@ extension GeometryEval {
         }
     }
 
-    /// Returns the label of an object, or "?" when it has none or is unknown.
+    /// Returns the label of an object, or its position or kind word when it has
+    /// none, so unnamed geometry still reads in a definition.
     private func reference(_ id: UUID) -> String {
         let name = name(of: id)
-        return name.isEmpty ? "?" : name
+        if !name.isEmpty {
+            return name
+        }
+        guard let object = objects[id] else {
+            return "?"
+        }
+        if let position = object.position {
+            return displayPoint(position)
+        }
+        return kindWord(object.kind)
+    }
+
+    /// Returns " name" for a named object, or nothing when it has no name.
+    private func ownNameSuffix(_ id: UUID) -> String {
+        let name = name(of: id)
+        return name.isEmpty ? "" : " \(name)"
+    }
+
+    /// The bare kind word used when an object has no name.
+    private func kindWord(_ kind: ObjectKind) -> String {
+        switch kind {
+        case .freePoint, .pointOnPath, .midpoint, .intersection:
+            return "point"
+        case .segment:
+            return "segment"
+        case .ray:
+            return "ray"
+        case .line, .perpendicular, .parallel, .angleBisector:
+            return "line"
+        case .circle, .circleRadius:
+            return "circle"
+        case .arcOnCircle, .arcThroughPoints:
+            return "arc"
+        case .polygon:
+            return "polygon"
+        case .angle:
+            return "angle"
+        case .measurement, .calculation:
+            return "measurement"
+        case .parameter:
+            return "parameter"
+        case .caption:
+            return "caption"
+        case .functionPlot, .graph:
+            return "graph"
+        case .transformed:
+            return "image"
+        case .locus:
+            return "locus"
+        case .table:
+            return "table"
+        case .construction:
+            return "construction"
+        case .vector:
+            return "vector"
+        case .coordinateSystem:
+            return "coordinate system"
+        }
+    }
+
+    /// Builds "Segment AB", or just "Segment" when neither endpoint is named.
+    private func pathDefinition(_ kind: String, _ object: SketchObject,
+                                a: UUID, b: UUID) -> String {
+        let name = segmentName(object, a: a, b: b)
+        return name.isEmpty ? kind : "\(kind) \(name)"
     }
 
     /// Adds the object's own label after a generic kind name, or returns the
@@ -123,13 +188,14 @@ extension GeometryEval {
     }
 
     /// Returns the name a segment, ray or line shows: its own label, else the
-    /// joined endpoint references, else the lowercase word.
+    /// joined endpoint labels when both are named, else nothing.
     private func segmentName(_ object: SketchObject, a: UUID, b: UUID) -> String {
         if !object.label.isEmpty {
             return object.label
         }
-        let endpoints = "\(reference(a))\(reference(b))"
-        return endpoints.isEmpty ? "segment" : endpoints
+        let first = label(of: a)
+        let second = label(of: b)
+        return first.isEmpty || second.isEmpty ? "" : "\(first)\(second)"
     }
 
     /// Joins several object references with commas, for a phrase such as "of A, B, C".

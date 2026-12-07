@@ -234,13 +234,27 @@ private struct CanvasAccessibilityChildren: View {
     var body: some View {
         ForEach(model.objects.filter(\.visible)) { object in
             Text(MathLabel.plainText(model.displayName(for: object)))
-                .accessibilityLabel(MathLabel.plainText(model.displayName(for: object)))
+                .accessibilityLabel(MathLabel.plainText(spokenName(for: object)))
                 .accessibilityValue(MathLabel.plainText(value(for: object)))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction {
                     model.select(object.id)
                 }
         }
+    }
+
+    /// The spoken name: the display name, plus the position for an unnamed free
+    /// point so several unnamed points stay distinguishable.
+    private func spokenName(for object: SketchObject) -> String {
+        let name = model.displayName(for: object)
+        guard case .freePoint = object.kind, object.label.isEmpty,
+              let position = object.position else {
+            return name
+        }
+        let unit = model.settings.lengthUnit
+        let x = GridMetrics.cleanNumber(position.x / unit.perUnit)
+        let y = GridMetrics.cleanNumber(position.y / unit.perUnit)
+        return "\(name) at (\(x), \(y)) \(unit.short)"
     }
 
     /// The spoken value: measurement text when the object has one, otherwise

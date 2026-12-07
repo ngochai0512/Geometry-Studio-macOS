@@ -32,7 +32,7 @@ extension GeometryEval {
             if refs.count >= 2, let a = point(refs[0]), let b = point(refs[1]) {
                 let value = a.distance(to: b)
                 result.value = value
-                result.text = "m \(labels(Array(refs.prefix(2)))) = \(formatLength(value))"
+                result.text = "m\(namesSuffix(Array(refs.prefix(2)))) = \(formatLength(value))"
                 result.anchor = a.lerp(to: b, 0.5) + Vec2(0, 0.28)
             }
         case .length:
@@ -40,7 +40,7 @@ extension GeometryEval {
                let evaluated = path(first),
                let value = evaluated.length(settings: settings) {
                 result.value = value
-                result.text = "m \(name(of: first)) = \(formatLength(value))"
+                result.text = "m\(nameSuffix(first)) = \(formatLength(value))"
                 result.anchor = (evaluated.boundingBox?.center ?? .zero) + Vec2(0, 0.28)
             }
         case .perimeter:
@@ -49,7 +49,7 @@ extension GeometryEval {
                case .polygon(let points) = evaluated {
                 let value = polygonLength(points)
                 result.value = value
-                result.text = "Perimeter \(name(of: first)) = \(formatLength(value))"
+                result.text = "Perimeter\(nameSuffix(first)) = \(formatLength(value))"
                 result.anchor = (evaluated.boundingBox?.center ?? .zero) + Vec2(0, 0.3)
             }
         case .circumference:
@@ -58,7 +58,7 @@ extension GeometryEval {
                case .circle(let center, let radius) = evaluated {
                 let value = 2 * Double.pi * radius
                 result.value = value
-                result.text = "Circumference \(name(of: first)) = \(formatLength(value))"
+                result.text = "Circumference\(nameSuffix(first)) = \(formatLength(value))"
                 result.anchor = center + Vec2(0, radius + 0.3)
             }
         case .angle:
@@ -66,7 +66,10 @@ extension GeometryEval {
                 result.value = angle.value
                 result.anglePoints = (angle.start, angle.vertex, angle.end)
                 result.angleValue = angle.value
-                result.text = "\(labels(Array(refs.prefix(3)))) = \(formatAngle(angle.value))"
+                let names = labels(Array(refs.prefix(3)))
+                result.text = names.isEmpty
+                    ? "angle = \(formatAngle(angle.value))"
+                    : "\(names) = \(formatAngle(angle.value))"
                 result.anchor = angle.vertex + angle.bisector * Metrics.measuredAngleLabelRadius
             }
         case .arcAngle:
@@ -75,7 +78,7 @@ extension GeometryEval {
                case .arc(_, _, _, let sweep) = evaluated {
                 let angle = settings.angleUnit == .degrees ? abs(sweep) : sweep
                 result.value = angle
-                result.text = "m \(name(of: first)) = \(formatAngle(angle))"
+                result.text = "m\(nameSuffix(first)) = \(formatAngle(angle))"
                 result.anchor = arcLabelAnchor(evaluated)
             }
         case .arcLength:
@@ -84,7 +87,10 @@ extension GeometryEval {
                case .arc(_, let radius, _, let sweep) = evaluated {
                 let length = radius * abs(sweep)
                 result.value = length
-                result.text = "\(name(of: first)) length = \(formatLength(length))"
+                let arcName = name(of: first)
+                result.text = arcName.isEmpty
+                    ? "length = \(formatLength(length))"
+                    : "\(arcName) length = \(formatLength(length))"
                 result.anchor = arcLabelAnchor(evaluated)
             }
         case .area:
@@ -97,7 +103,7 @@ extension GeometryEval {
                 }
                 if let area {
                     result.value = area
-                    result.text = "Area \(name(of: first)) = \(formatArea(area))"
+                    result.text = "Area\(nameSuffix(first)) = \(formatArea(area))"
                     result.anchor = (evaluated.boundingBox?.center ?? .zero) + Vec2(0, -0.3)
                 }
             }
@@ -106,7 +112,7 @@ extension GeometryEval {
                let evaluated = path(first),
                case .circle(let center, let radius) = evaluated {
                 result.value = radius
-                result.text = "r \(name(of: first)) = \(formatLength(radius))"
+                result.text = "r\(nameSuffix(first)) = \(formatLength(radius))"
                 result.anchor = center + Vec2(radius * 0.55, 0.3)
             }
         case .ratio:
@@ -117,7 +123,8 @@ extension GeometryEval {
                let secondLength = secondPath.length(settings: settings),
                secondLength > Metrics.degenerate {
                 let value = firstLength / secondLength
-                let label = "\(name(of: refs[0]))/\(name(of: refs[1]))"
+                let names = [refs[0], refs[1]].map { name(of: $0) }.filter { !$0.isEmpty }
+                let label = names.isEmpty ? "ratio" : names.joined(separator: "/")
                 result.value = value
                 result.text = "\(label) = \(formatNumber(value, precision: precision))"
                 result.anchor = (firstPath.boundingBox?.center ?? .zero) + Vec2(0, 0.3)
@@ -129,28 +136,28 @@ extension GeometryEval {
                 let x = formatNumber(local.x / framePerUnit, precision: precision)
                 let y = formatNumber(local.y / framePerUnit, precision: precision)
                 result.value = local.x
-                result.text = "\(name) = (\(x),\(y))"
+                result.text = name.isEmpty ? "(\(x),\(y))" : "\(name) = (\(x),\(y))"
                 result.anchor = p + Vec2(0.55, 0.5)
             }
         case .abscissa:
             if let first = refs.first, let p = point(first) {
                 let local = p.x - frameOrigin.x
                 result.value = local
-                result.text = "x \(name(of: first)) = \(formatNumber(local / framePerUnit, precision: precision)) \(frameUnit.short)"
+                result.text = "x\(nameSuffix(first)) = \(formatNumber(local / framePerUnit, precision: precision)) \(frameUnit.short)"
                 result.anchor = p + Vec2(0.55, 0.35)
             }
         case .ordinate:
             if let first = refs.first, let p = point(first) {
                 let local = p.y - frameOrigin.y
                 result.value = local
-                result.text = "y \(name(of: first)) = \(formatNumber(local / framePerUnit, precision: precision)) \(frameUnit.short)"
+                result.text = "y\(nameSuffix(first)) = \(formatNumber(local / framePerUnit, precision: precision)) \(frameUnit.short)"
                 result.anchor = p + Vec2(0.55, 0.1)
             }
         case .polarDistance:
             if let first = refs.first, let p = point(first) {
                 let distance = (p - frameOrigin).length
                 result.value = distance
-                result.text = "r \(name(of: first)) = \(formatNumber(distance / framePerUnit, precision: precision)) \(frameUnit.short)"
+                result.text = "r\(nameSuffix(first)) = \(formatNumber(distance / framePerUnit, precision: precision)) \(frameUnit.short)"
                 result.anchor = p + Vec2(0.55, -0.15)
             }
         case .polarDirection:
@@ -160,7 +167,7 @@ extension GeometryEval {
                     direction += 2 * .pi
                 }
                 result.value = direction
-                result.text = "θ \(name(of: first)) = \(formatAngle(direction))"
+                result.text = "θ\(nameSuffix(first)) = \(formatAngle(direction))"
                 result.anchor = p + Vec2(0.55, -0.4)
             }
         case .coordinateDistance:
@@ -180,7 +187,9 @@ extension GeometryEval {
                 let dy = second.y - first.y
                 let perUnit = max(unit.perUnit, 1e-6)
                 result.value = hypot(b.x - a.x, b.y - a.y)
-                result.text = "Δx \(name(of: refs[0]))\(name(of: refs[1])) = "
+                let pair = [refs[0], refs[1]].map { name(of: $0) }
+                    .filter { !$0.isEmpty }.joined(separator: " ")
+                result.text = (pair.isEmpty ? "Δx" : "Δx \(pair)") + " = "
                     + "\(formatNumber(dx / perUnit, precision: settings.precision)) \(unit.short), "
                     + "Δy = \(formatNumber(dy / perUnit, precision: settings.precision)) \(unit.short)"
                 result.anchor = a.lerp(to: b, 0.5) + Vec2(0, 0.28)
@@ -194,12 +203,12 @@ extension GeometryEval {
             if let first = refs.first, let evaluated = path(first), let straight = evaluated.straight {
                 let delta = straight.b - straight.a
                 if abs(delta.x) < Metrics.epsilon {
-                    result.text = "Slope \(name(of: first)) = undefined"
+                    result.text = "Slope\(nameSuffix(first)) = undefined"
                 } else {
                     let slope = delta.y / delta.x
                     result.value = slope
                     let text = formatNumber(slope, precision: precision)
-                    result.text = "Slope \(name(of: first)) = \(text)"
+                    result.text = "Slope\(nameSuffix(first)) = \(text)"
                 }
                 result.anchor = (evaluated.boundingBox?.center ?? .zero) + Vec2(0, 0.28)
             }
@@ -290,7 +299,8 @@ extension GeometryEval {
         case .calculation:
             return "Value"
         default:
-            return name(of: id)
+            let name = name(of: id)
+            return name.isEmpty ? "Value" : name
         }
     }
 
@@ -366,19 +376,23 @@ extension GeometryEval {
     }
 
     /// Returns the short name an object is referred to by in labels and definitions.
-    /// Points default to "P", segments and lines join their endpoint labels, circles
-    /// and arcs get a kind word, and others use their own label.
+    /// Points use their own label and may be empty; segments and lines join their
+    /// endpoint labels, circles and arcs get a kind word, and others use their label.
     func name(of id: UUID) -> String {
         guard let object = objects[id] else {
             return "?"
         }
         switch object.kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
-            return object.label.isEmpty ? "P" : object.label
+            return object.label
         case .segment(let a, let b), .ray(let a, let b), .line(let a, let b):
             return label(of: a) + label(of: b)
         case .circle(let center, _), .circleRadius(let center, _):
-            return object.label.isEmpty ? "circle \(label(of: center))" : object.label
+            if !object.label.isEmpty {
+                return object.label
+            }
+            let centerName = label(of: center)
+            return centerName.isEmpty ? "circle" : "circle \(centerName)"
         case .arcOnCircle(_, let start, let end):
             return arcName(object, labels: joinedLabels([start, end]))
         case .arcThroughPoints(let a, let b, let c):
@@ -394,6 +408,20 @@ extension GeometryEval {
     /// unlabelled.
     func label(of id: UUID) -> String {
         objects[id]?.label ?? ""
+    }
+
+    /// Returns the name preceded by a space, or nothing when the object has no
+    /// name, so a card reads "m = 3.2 cm" rather than "m  = 3.2 cm".
+    func nameSuffix(_ id: UUID) -> String {
+        let text = name(of: id)
+        return text.isEmpty ? "" : " \(text)"
+    }
+
+    /// Joins several parent names and prefixes the non-empty result with a
+    /// space, for labels such as "m AB".
+    func namesSuffix(_ ids: [UUID]) -> String {
+        let text = ids.map { name(of: $0) }.joined()
+        return text.isEmpty ? "" : " \(text)"
     }
 
     /// Joins the non-empty labels of several objects with no separators, as a
@@ -567,16 +595,17 @@ extension GeometryEval {
     ) -> String {
         let precision = settings.precision
         let delta = straight.b - straight.a
+        let prefix = name.isEmpty ? "" : "\(name): "
         if abs(delta.x) < Metrics.epsilon {
             let x = formatNumber(straight.a.x / settings.lengthUnit.perUnit, precision: precision)
-            return "\(name): x = \(x)"
+            return "\(prefix)x = \(x)"
         }
         let slope = delta.y / delta.x
         let intercept = straight.a.y - slope * straight.a.x
         let sign = intercept >= 0 ? "+" : "−"
         let slopeText = formatNumber(slope, precision: precision)
         let interceptText = formatNumber(abs(intercept), precision: precision)
-        return "\(name): y = \(slopeText)x \(sign) \(interceptText)"
+        return "\(prefix)y = \(slopeText)x \(sign) \(interceptText)"
     }
 
     /// Writes a circle as "name: (x − h)² + (y − k)² = r²" in the canvas unit and
@@ -592,6 +621,7 @@ extension GeometryEval {
         let xText = formatNumber(abs(x), precision: precision)
         let yText = formatNumber(abs(y), precision: precision)
         let radiusSquared = formatNumber(r * r, precision: precision)
-        return "\(name): (x \(xSign) \(xText))² + (y \(ySign) \(yText))² = \(radiusSquared)"
+        let prefix = name.isEmpty ? "" : "\(name): "
+        return "\(prefix)(x \(xSign) \(xText))² + (y \(ySign) \(yText))² = \(radiusSquared)"
     }
 }

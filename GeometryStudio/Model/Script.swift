@@ -731,7 +731,7 @@ private struct ScriptRunner {
     private mutating func newPoint(x: Double, y: Double, label: String?) throws -> UUID {
         let unit = max(model.settings.lengthUnit.perUnit, 1e-6)
         return append(kind: .freePoint,
-                      label: label ?? model.nextPointLabel(),
+                      label: label ?? model.labelForNewPoint(),
                       position: Vec2(x * unit, y * unit),
                       dedupe: label == nil)
     }

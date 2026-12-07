@@ -53,10 +53,11 @@ struct EditingTests {
     }
 
     /// Verifies duplicating a point produces one copy with a fresh, non-empty label.
-    @Test("duplicating a point gives it a fresh label")
+    @Test("duplicating a named point gives it a fresh label")
     func duplicatePointLabel() {
         let model = SketchModel()
-        let a = point(model, 0, 0)
+        let a = model.add(kind: .freePoint, label: "A",
+                          position: Vec2(0, 0), silent: true)
         model.selection = [a]
 
         let copies = model.duplicateSelection()
@@ -101,7 +102,8 @@ struct EditingTests {
     @Test("a locked object keeps its label")
     func lockedLabelCannotChange() {
         let model = SketchModel()
-        let a = point(model, 0, 0)
+        let a = model.add(kind: .freePoint, label: "A",
+                          position: Vec2(0, 0), silent: true)
         model.selection = [a]
         model.toggleLockSelection()
 
@@ -109,6 +111,43 @@ struct EditingTests {
 
         #expect(model.objectByID(a)?.label == "A")
         #expect(model.objectByID(a)?.isLocked == true)
+    }
+
+    /// Verifies new points are unnamed by default and that naming one later turns
+    /// its label on.
+    @Test("a new point stays unnamed until it is named")
+    func unnamedPointGetsNamedLater() {
+        let model = SketchModel()
+        let a = point(model, 1, 2)
+
+        #expect(model.objectByID(a)?.label.isEmpty == true)
+        #expect(model.objectByID(a)?.showLabel == true)
+
+        model.setLabelText(a, "C")
+
+        #expect(model.objectByID(a)?.label == "C")
+        #expect(model.objectByID(a)?.showLabel == true)
+    }
+
+    /// Verifies the automatic lettering preference names new points again.
+    @Test("automatic naming gives a new point the next letter")
+    func automaticNaming() {
+        let model = SketchModel()
+        model.settings.autoNamePoints = true
+        let a = point(model, 0, 0)
+
+        #expect(model.objectByID(a)?.label == "A")
+    }
+
+    /// Verifies derived points follow the same naming policy as free points.
+    @Test("a constructed midpoint is unnamed when naming is off")
+    func unnamedMidpoint() {
+        let model = SketchModel()
+        let a = point(model, 0, 0)
+        let b = point(model, 4, 2)
+        let midpoint = model.add(kind: .midpoint(a: a, b: b), silent: true)
+
+        #expect(model.objectByID(midpoint)?.label.isEmpty == true)
     }
 
     /// Verifies a selected triangle exposes three handles, and a 2× scale doubles each handle's

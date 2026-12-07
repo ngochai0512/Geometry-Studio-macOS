@@ -177,7 +177,7 @@ extension SketchModel {
         let pts = selectedPoints()
         if pts.count >= 2 {
             checkpoint("Construct Midpoint")
-            let id = commit(kind: .midpoint(a: pts[0], b: pts[1]), label: nextPointLabel())
+            let id = commit(kind: .midpoint(a: pts[0], b: pts[1]), label: labelForNewPoint())
             selection = [id]
             statusMessage = "Midpoint created"
             return
@@ -188,7 +188,7 @@ extension SketchModel {
             checkpoint("Construct Midpoint")
             let a = ensureSilentPoint(at: s.a)
             let b = ensureSilentPoint(at: s.b)
-            let id = commit(kind: .midpoint(a: a, b: b), label: nextPointLabel())
+            let id = commit(kind: .midpoint(a: a, b: b), label: labelForNewPoint())
             selection = [id]
             statusMessage = "Midpoint created"
             return
@@ -276,7 +276,7 @@ extension SketchModel {
         var created: [UUID] = []
         for (index, hit) in chosen {
             let id = commit(kind: .intersection(a: paths[0], b: paths[1], index: index),
-                            label: nextPointLabel())
+                            label: labelForNewPoint())
             if let i = self.index(of: id) {
                 objects[i].position = hit
             }
@@ -468,7 +468,7 @@ extension SketchModel {
         checkpoint("Construct Point on Path")
         // Record the point at the resolved parameter.
         let newID = commit(kind: .pointOnPath(path: id, param: param),
-                            label: nextPointLabel())
+                            label: labelForNewPoint())
         selection = [newID]
         statusMessage = "Point attached to the path"
     }
@@ -481,7 +481,7 @@ extension SketchModel {
         }
         var object = makeObject(kind: .freePoint)
         object.position = p
-        object.label = nextPointLabel()
+        object.label = labelForNewPoint()
         object.order = (objects.map(\.order).max() ?? 0) + 1
         objects.append(object)
         return object.id
@@ -804,7 +804,7 @@ extension SketchModel {
     }
 
     /// Finds the roots of the current function and marks them as points on its path.
-    /// Searches -20 to 20 with `numericalRoots` and labels each point with `nextPointLabel()`.
+    /// Searches -20 to 20 with `numericalRoots` and labels each point with `labelForNewPoint()`.
     func findFunctionRoots() {
         // Locate the function plot to inspect.
         guard let plot = currentFunctionObject(),
@@ -820,7 +820,7 @@ extension SketchModel {
         checkpoint("Find Roots")
         // Attach a point to the plot at each surviving root.
         let created = roots.map {
-            commit(kind: .pointOnPath(path: plot.id, param: $0), label: nextPointLabel())
+            commit(kind: .pointOnPath(path: plot.id, param: $0), label: labelForNewPoint())
         }
         selection = created
         statusMessage = "\(created.count) root\(created.count == 1 ? "" : "s") found"
@@ -856,7 +856,7 @@ extension SketchModel {
         // Attach a point to the first plot at each crossing.
         let created = roots.map { x in
             commit(kind: .pointOnPath(path: plots[0].id, param: x),
-                   label: nextPointLabel())
+                   label: labelForNewPoint())
         }
         selection = created
         statusMessage = "\(created.count) intersection\(created.count == 1 ? "" : "s") found"
