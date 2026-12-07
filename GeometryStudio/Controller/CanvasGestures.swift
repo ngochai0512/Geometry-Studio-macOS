@@ -629,6 +629,7 @@ extension SketchCanvas {
             switch object.kind {
             case .freePoint:
                 add("Edit Coordinates…") { beginCoordinateEditing(id) }
+                add("Rename…") { beginLabelEditing(id) }
             case .caption:
                 add("Edit Text…") { beginLabelEditing(id) }
             case .measurement, .calculation, .functionPlot, .graph, .table:

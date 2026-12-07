@@ -379,7 +379,8 @@ extension SketchModel {
     }
 
     /// Sets the label text of an object, or a caption's text. Locked objects are
-    /// ignored and repeated edits on the same id coalesce into one undo step.
+    /// ignored and repeated edits on the same id coalesce into one undo step. A
+    /// non-empty name turns the label on, so naming an unnamed object shows it.
     func setLabelText(_ id: UUID, _ text: String) {
         guard let i = index(of: id), !objects[i].isLocked else {
             return
@@ -389,6 +390,9 @@ extension SketchModel {
             objects[i].kind = .caption(text)
         } else {
             objects[i].label = text
+            if !text.isEmpty {
+                objects[i].showLabel = true
+            }
         }
     }
 

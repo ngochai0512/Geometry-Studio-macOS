@@ -6,13 +6,15 @@ import Testing
 
 @Suite("Document and units")
 struct DocumentTests {
-    /// Verifies a fresh `CanvasSettings` starts in centimetres, hundredths and degrees.
+    /// Verifies a fresh `CanvasSettings` starts in centimetres, hundredths and degrees,
+    /// with new points unnamed.
     @Test("new sketches default to centimetres, hundredths and degrees")
     func observedDefaults() {
         let settings = CanvasSettings()
         #expect(settings.lengthUnit == .cm)
         #expect(settings.precision == 2)
         #expect(settings.angleUnit == .degrees)
+        #expect(!settings.autoNamePoints)
     }
 
     /// Verifies unit factors follow the 72-point inch: an inch is 2.54 cm and a pixel 2.54/72.
@@ -306,6 +308,8 @@ struct DocumentTests {
         #expect(decoded.settings.scale == SketchMetrics.pixelsPerCentimetre)
         #expect(decoded.settings.smartGuides)
         #expect(decoded.settings.angleSnap == 0)
+        // Older sketches predate unnamed points, so they keep automatic lettering.
+        #expect(decoded.settings.autoNamePoints)
     }
 
     /// Verifies the triangle template wires six point-like objects and one three-vertex polygon.

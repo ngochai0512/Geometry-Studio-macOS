@@ -93,6 +93,14 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Name new points automatically", isOn: $settings.autoNamePoints)
+            } header: {
+                Text("Labels")
+            } footer: {
+                Text("Turn this off to draw unnamed points, then fill in names later from the inspector or a point's action menu.")
+            }
+
+            Section {
                 Toggle("GPU rendering", isOn: $settings.useMetalRenderer)
                     .disabled(!MetalCanvas.isSupported)
                     .help(MetalCanvas.isSupported

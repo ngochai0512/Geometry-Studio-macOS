@@ -692,6 +692,7 @@ extension SketchModel {
         current.snapToPoints = new.snapToPoints
         current.snapToIntersections = new.snapToIntersections
         current.showLabels = new.showLabels
+        current.autoNamePoints = new.autoNamePoints
         current.showLengths = new.showLengths
         current.smartGuides = new.smartGuides
         current.angleSnap = new.angleSnap

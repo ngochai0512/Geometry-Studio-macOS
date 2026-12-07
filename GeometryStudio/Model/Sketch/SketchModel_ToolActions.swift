@@ -46,7 +46,7 @@ extension SketchModel {
                                                        b: crossing.second,
                                                        index: crossing.index))
             object.position = crossing.point
-            object.label = nextPointLabel()
+            object.label = labelForNewPoint()
             object.order = (objects.map(\.order).max() ?? 0) + 1
             objects.append(object)
             smartGuides = smart.guides
@@ -70,7 +70,7 @@ extension SketchModel {
             checkpoint("Add Point")
             let param = path.nearestParam(to: target)
             var object = makeObject(kind: .pointOnPath(path: id, param: param))
-            object.label = nextPointLabel()
+            object.label = labelForNewPoint()
             object.order = (objects.map(\.order).max() ?? 0) + 1
             objects.append(object)
             smartGuides = smart.guides
@@ -85,7 +85,7 @@ extension SketchModel {
         checkpoint("Add Point")
         var object = makeObject(kind: .freePoint)
         object.position = target
-        object.label = nextPointLabel()
+        object.label = labelForNewPoint()
         object.order = (objects.map(\.order).max() ?? 0) + 1
         objects.append(object)
         smartGuides = smart.guides

@@ -138,12 +138,18 @@ extension SketchModel {
         }
     }
 
-    /// The default label for a new kind: points take the next free letter, other kinds
-    /// start empty.
+    /// The name a new point-like object receives: the next free letter when
+    /// automatic naming is on, otherwise an empty name to fill in later.
+    func labelForNewPoint() -> String {
+        settings.autoNamePoints ? nextPointLabel() : ""
+    }
+
+    /// The default label for a new kind: points follow `labelForNewPoint`, other
+    /// kinds start empty.
     func autoLabel(for kind: ObjectKind) -> String {
         switch kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
-            return nextPointLabel()
+            return labelForNewPoint()
         default:
             return ""
         }
@@ -177,7 +183,7 @@ extension SketchModel {
     }
 
     /// The object's own name without its kind: its label, or the name the evaluator derives
-    /// from its endpoints. Legacy angle labels lose their "m∠" prefix.
+    /// from its endpoints, falling back to the full display name when it has none.
     func shortName(for object: SketchObject) -> String {
         if !object.label.isEmpty {
             if case .angle = object.kind {
@@ -185,8 +191,15 @@ extension SketchModel {
             }
             return object.label
         }
-        let e = evaluator()
-        return e.name(of: object.id)
+        let name = evaluator().name(of: object.id)
+        return name.isEmpty ? displayName(for: object) : name
+    }
+
+    /// Joins a path's kind with its endpoints' labels, dropping the suffix when
+    /// neither endpoint is named.
+    private func pathDisplayName(_ kind: String, _ a: UUID, _ b: UUID) -> String {
+        let names = (objectByID(a)?.label ?? "") + (objectByID(b)?.label ?? "")
+        return names.isEmpty ? kind : "\(kind) \(names)"
     }
 
     /// The object's full name with its kind, for menus and the inspector: "Point A",
@@ -196,11 +209,11 @@ extension SketchModel {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
             return object.label.isEmpty ? "Point" : "Point \(object.label)"
         case .segment(let a, let b):
-            return "Segment \(objectByID(a)?.label ?? "")\(objectByID(b)?.label ?? "")"
+            return pathDisplayName("Segment", a, b)
         case .ray(let a, let b):
-            return "Ray \(objectByID(a)?.label ?? "")\(objectByID(b)?.label ?? "")"
+            return pathDisplayName("Ray", a, b)
         case .line(let a, let b):
-            return "Line \(objectByID(a)?.label ?? "")\(objectByID(b)?.label ?? "")"
+            return pathDisplayName("Line", a, b)
         case .perpendicular:
             return "Perpendicular"
         case .parallel:
@@ -217,7 +230,7 @@ extension SketchModel {
             let label = angleLabelText(object.label)
             return label.isEmpty ? "Angle" : "Angle \(label)"
         case .measurement(let kind, _):
-            return "\(kind.title) \(object.label)"
+            return object.label.isEmpty ? kind.title : "\(kind.title) \(object.label)"
         case .calculation:
             return "Calculation"
         case .caption:

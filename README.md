@@ -61,6 +61,8 @@ A few thoughtful touches: smart guides and snapping with haptics, ⌘K command p
 2. Pick a tool (`V` select, `P` point, `S` segment, `C` circle, `G` polygon…), draw, then drag.
 3. Select objects to construct, measure, or transform from the menu or ⌘K. Style everything in the Inspector.
 
+Points start unnamed. Name one from the inspector or a point's action menu (double-click it); Settings > General > Labels restores automatic A, B, C… lettering.
+
 Sketches save as `.gsp` — this app's own readable JSON format, with automatic recovery if a file is damaged.
 
 Shortcuts you'll use daily: `⌘Z` undo, `⌘D` duplicate, `⌘G` group, `⇧⌘G` ungroup, `⌘K` commands, `Space-drag` to pan, pinch to zoom, `⌘0` actual size, double-click a point to type its coordinates. The scope button returns the world origin to the centre without changing zoom.

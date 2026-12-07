@@ -68,6 +68,9 @@ struct CanvasSettings: Codable, Hashable {
     /// Whether smart snapping may target intersections of paths.
     var snapToIntersections: Bool = true
     var showLabels: Bool = true
+    /// Whether new points are named A, B, C… as they are created. Off by
+    /// default, so a drawing stays unnamed until the user fills in a name.
+    var autoNamePoints: Bool = false
     /// Whether the inspector shows a segment's editable length.
     var showLengths: Bool = true
     /// Guides that align a new point with existing points, midpoints,
@@ -111,6 +114,8 @@ struct CanvasSettings: Codable, Hashable {
         snapToPoints = try c.decodeIfPresent(Bool.self, forKey: .snapToPoints) ?? true
         snapToIntersections = try c.decodeIfPresent(Bool.self, forKey: .snapToIntersections) ?? true
         showLabels = try c.decodeIfPresent(Bool.self, forKey: .showLabels) ?? true
+        // Older sketches predate unnamed points, so they keep automatic lettering.
+        autoNamePoints = try c.decodeIfPresent(Bool.self, forKey: .autoNamePoints) ?? true
         showLengths = try c.decodeIfPresent(Bool.self, forKey: .showLengths) ?? true
         smartGuides = try c.decodeIfPresent(Bool.self, forKey: .smartGuides) ?? true
         let storedAngleSnap = try c.decodeIfPresent(Double.self, forKey: .angleSnap) ?? 0
