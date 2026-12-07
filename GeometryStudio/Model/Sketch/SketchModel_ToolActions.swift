@@ -133,7 +133,7 @@ extension SketchModel {
             }
             let id = ensurePoint(at: p, tolerance: tolerance)
             selection = [id]
-            statusMessage = "Point created"
+            statusMessage = Strings.Status.pointCreated
 
         case .segment, .ray, .line:
             // First click starts the draft, second click draws the shape.
@@ -147,7 +147,7 @@ extension SketchModel {
                 perform("Draw \(tool.title)") {
                     let id = ensurePoint(at: p, tolerance: tolerance, anchor: anchor)
                     if id == first {
-                        statusMessage = "Choose a different second point"
+                        statusMessage = Strings.Status.chooseADifferentSecondPoint
                         return
                     }
                     let kind: ObjectKind
@@ -188,7 +188,7 @@ extension SketchModel {
                     objects.append(object)
                     selection = [object.id]
                     draft = []
-                    statusMessage = "Circle created"
+                    statusMessage = Strings.Status.circleCreated
                 }
             }
 
@@ -235,7 +235,7 @@ extension SketchModel {
                     objects.append(object)
                     selection = [object.id]
                     draft = []
-                    statusMessage = "Angle marked"
+                    statusMessage = Strings.Status.angleMarked
                 }
             }
 
@@ -248,7 +248,7 @@ extension SketchModel {
     /// At least three vertices are needed; the status bar says so otherwise.
     func finishPolygon() {
         guard draft.count >= 3 else {
-            statusMessage = "A polygon needs at least three points"
+            statusMessage = Strings.Status.polygonNeedsThreePoints
             return
         }
         checkpoint("Draw Polygon")
@@ -258,14 +258,14 @@ extension SketchModel {
         selection = [object.id]
         draft = []
         smartGuides = []
-        statusMessage = "Polygon created"
+        statusMessage = Strings.Status.polygonCreated
     }
 
     /// Abandons the draft points and clears the smart guides.
     func cancelDraft() {
         draft = []
         smartGuides = []
-        statusMessage = "Cancelled"
+        statusMessage = Strings.Status.cancelled
     }
 
 }

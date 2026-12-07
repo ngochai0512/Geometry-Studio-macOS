@@ -408,7 +408,7 @@ extension SketchCanvas {
                             object.order = (model.objects.map(\.order).max() ?? 0) + 1
                             model.objects.append(object)
                             model.selection = [object.id]
-                            model.statusMessage = "Circle created"
+                            model.statusMessage = Strings.Status.circleCreated
                         }
                         return
                     }

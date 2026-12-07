@@ -87,7 +87,7 @@ extension SketchModel {
     func groupSelection() {
         let ids = expandedSelection(selection)
         guard ids.count >= 2 else {
-            statusMessage = "Select at least two objects to group"
+            statusMessage = Strings.Status.selectObjectsToGroup
             return
         }
         checkpoint("Group Selection")
@@ -104,7 +104,7 @@ extension SketchModel {
     func ungroupSelection() {
         let groups = Set(selection.compactMap { objectByID($0)?.groupID })
         guard !groups.isEmpty else {
-            statusMessage = "Select a group to ungroup"
+            statusMessage = Strings.Status.selectAGroupToUngroup
             return
         }
         checkpoint("Ungroup Selection")
@@ -138,7 +138,7 @@ extension SketchModel {
         // Drop locked objects and stop if none are editable.
         let unlocked = selection.filter { objectByID($0)?.isLocked != true }
         guard !unlocked.isEmpty else {
-            statusMessage = "Locked objects cannot be deleted"
+            statusMessage = Strings.Status.lockedObjectsCannotBeDeleted
             return
         }
         checkpoint(unlocked.count == 1 ? "Delete Object" : "Delete \(unlocked.count) Objects")
@@ -288,7 +288,7 @@ extension SketchModel {
         // Skip locked objects and refuse when none are editable.
         let editable = selection.filter { objectByID($0)?.isLocked != true }
         guard !editable.isEmpty else {
-            statusMessage = "Locked objects cannot be hidden"
+            statusMessage = Strings.Status.lockedObjectsCannotBeHidden
             return
         }
         checkpoint(editable.count == 1 ? "Hide Object" : "Hide \(editable.count) Objects")
@@ -298,7 +298,7 @@ extension SketchModel {
             }
         }
         selection = []
-        statusMessage = "Objects hidden"
+        statusMessage = Strings.Status.objectsHidden
     }
 
     /// Makes every hidden object visible again, in one undo step.
@@ -307,7 +307,7 @@ extension SketchModel {
         for i in objects.indices {
             objects[i].visible = true
         }
-        statusMessage = "All hidden objects are visible again"
+        statusMessage = Strings.Status.allHiddenObjectsVisible
     }
 
     /// Flips the label visibility of the given objects, skipping locked ones.
@@ -449,12 +449,12 @@ extension SketchModel {
     /// A failed encode is reported in the status bar rather than thrown.
     func copySelection() {
         guard let payload = copyPayload() else {
-            statusMessage = "Select objects to copy"
+            statusMessage = Strings.Status.selectObjectsToCopy
             return
         }
         let encoder = JSONEncoder()
         guard let data = try? encoder.encode(payload) else {
-            statusMessage = "Could not copy the selection"
+            statusMessage = Strings.Status.copyFailed
             return
         }
         let pasteboard = NSPasteboard.general
@@ -478,7 +478,7 @@ extension SketchModel {
     func pasteObjects(inPlace: Bool = false) -> [UUID] {
         guard let data = NSPasteboard.general.data(forType: sketchObjectPasteboardType),
               let payload = try? JSONDecoder().decode(CopiedObjectPayload.self, from: data) else {
-            statusMessage = "There are no copied objects"
+            statusMessage = Strings.Status.nothingToPaste
             return []
         }
         let offset = inPlace ? Vec2.zero : Vec2(0.6, -0.6)
@@ -492,7 +492,7 @@ extension SketchModel {
     @discardableResult
     func duplicateSelection() -> [UUID] {
         guard let payload = copyPayload() else {
-            statusMessage = "Select objects to duplicate"
+            statusMessage = Strings.Status.selectObjectsToDuplicate
             return []
         }
         let duplicated = insertCopied(payload, offset: Vec2(0.6, -0.6), action: "Duplicate Objects")

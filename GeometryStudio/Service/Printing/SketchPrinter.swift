@@ -13,7 +13,7 @@ enum SketchPrinter {
         // image if the panel changes paper or orientation.
         let page = imageableSize()
         guard let image = SketchRenderOutput.image(for: model.document, fitting: page) else {
-            model.statusMessage = "Could not prepare the sketch for printing"
+            model.statusMessage = Strings.Status.printingPreparationFailed
             return
         }
 

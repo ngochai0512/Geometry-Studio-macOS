@@ -11,7 +11,7 @@ extension SketchModel {
     func markMirror() {
         guard let mirror = selectedStraights().last,
               let object = objectByID(mirror) else {
-            statusMessage = "Select a straight object to mark as the mirror"
+            statusMessage = Strings.Status.selectAStraightObjectToMarkAsTheMirror
             return
         }
         checkpoint("Mark Mirror")
@@ -24,7 +24,7 @@ extension SketchModel {
     func markCenter() {
         guard let center = selectedPoints().first,
               let object = objectByID(center) else {
-            statusMessage = "Select a point to mark as the center"
+            statusMessage = Strings.Status.selectAPointToMarkAsTheCenter
             return
         }
         checkpoint("Mark Center")
@@ -37,7 +37,7 @@ extension SketchModel {
     func markAngle() {
         let points = selectedPoints()
         guard points.count >= 3 else {
-            statusMessage = "Select three points: first side, vertex, second side"
+            statusMessage = Strings.Status.selectAnglePoints
             return
         }
         checkpoint("Mark Angle")
@@ -50,7 +50,7 @@ extension SketchModel {
     func markRatio() {
         let paths = selectedPaths()
         guard paths.count >= 2 else {
-            statusMessage = "Select the two objects whose lengths define the ratio"
+            statusMessage = Strings.Status.selectRatioLengths
             return
         }
         var e = evaluator()
@@ -58,7 +58,7 @@ extension SketchModel {
               let secondPath = e.path(paths[1]),
               firstPath.length(settings: settings) != nil,
               secondPath.length(settings: settings) != nil else {
-            statusMessage = "Both marked objects need a measurable length"
+            statusMessage = Strings.Status.markedObjectsNeedLength
             return
         }
         checkpoint("Mark Ratio")
@@ -71,7 +71,7 @@ extension SketchModel {
     func markVector() {
         let points = selectedPoints()
         guard points.count >= 2 else {
-            statusMessage = "Select two points to mark the vector"
+            statusMessage = Strings.Status.selectVectorPoints
             return
         }
         checkpoint("Mark Vector")
@@ -83,12 +83,12 @@ extension SketchModel {
     /// Reports that there is nothing to do when no mark is set.
     func clearMarks() {
         guard !marks.isEmpty else {
-            statusMessage = "No marks to clear"
+            statusMessage = Strings.Status.noMarksToClear
             return
         }
         checkpoint("Clear Marks")
         marks = TransformMarks()
-        statusMessage = "Marks cleared"
+        statusMessage = Strings.Status.marksCleared
     }
 
     /// Drops any mark that points at an object in `doomed`.
@@ -188,13 +188,13 @@ extension SketchModel {
         // Resolve the mirror line.
         let mirror = marks.mirror ?? selectedStraights().last
         guard let mirror, objectByID(mirror) != nil else {
-            statusMessage = "Mark a mirror line, or select one with the other objects"
+            statusMessage = Strings.Status.markMirrorOrSelectOne
             return
         }
         // Keep everything except the mirror itself.
         let sources = transformSources(excluding: [mirror])
         guard !sources.isEmpty else {
-            statusMessage = "Select objects to reflect as well as the mirror"
+            statusMessage = Strings.Status.selectObjectsToReflect
             return
         }
         // Apply the reflection.
@@ -208,11 +208,11 @@ extension SketchModel {
     func rotateSelection() {
         // Resolve the centre and the angle to turn through.
         guard let center = marks.center, objectByID(center) != nil else {
-            statusMessage = "Mark a center point first"
+            statusMessage = Strings.Status.markACenterPointFirst
             return
         }
         guard let radians = markedAngleRadians() else {
-            statusMessage = "Mark an angle first"
+            statusMessage = Strings.Status.markAnAngleFirst
             return
         }
         // Drop the reference objects from the sources.
@@ -222,7 +222,7 @@ extension SketchModel {
         }
         let sources = transformSources(excluding: excluded)
         guard !sources.isEmpty else {
-            statusMessage = "Select objects to rotate after marking the center and angle"
+            statusMessage = Strings.Status.selectObjectsToRotate
             return
         }
         // Apply the rotation.
@@ -238,11 +238,11 @@ extension SketchModel {
     func dilateSelection() {
         // Resolve the centre and the scale factor.
         guard let center = marks.center, objectByID(center) != nil else {
-            statusMessage = "Mark a center point first"
+            statusMessage = Strings.Status.markACenterPointFirst
             return
         }
         guard let factor = markedRatio() else {
-            statusMessage = "Mark a ratio first"
+            statusMessage = Strings.Status.markARatioFirst
             return
         }
         // Drop the reference objects from the sources.
@@ -252,7 +252,7 @@ extension SketchModel {
         }
         let sources = transformSources(excluding: excluded)
         guard !sources.isEmpty else {
-            statusMessage = "Select objects to dilate after marking the center and ratio"
+            statusMessage = Strings.Status.selectObjectsToDilate
             return
         }
         // Apply the dilation.
@@ -269,13 +269,13 @@ extension SketchModel {
         guard let vector = marks.vector,
               objectByID(vector.from) != nil,
               objectByID(vector.to) != nil else {
-            statusMessage = "Mark a vector first"
+            statusMessage = Strings.Status.markAVectorFirst
             return
         }
         // Keep everything except the vector's endpoints.
         let sources = transformSources(excluding: [vector.from, vector.to])
         guard !sources.isEmpty else {
-            statusMessage = "Select objects to translate after marking the vector"
+            statusMessage = Strings.Status.selectObjectsToTranslate
             return
         }
         // Apply the translation.
