@@ -586,7 +586,13 @@ func measureCommandMenu(for model: SketchModel?) -> some View {
         .disabled(model.map { !$0.canAddMeasurementTable } ?? true)
 }
 
-#Preview("Toolbar") {
-    ContentView(model: SketchModel.sample(), presentsOnboarding: false)
-        .frame(width: 1100, height: 760)
+#Preview("Toolbar menus") {
+    let view = ContentView(model: SketchModel.sample(), presentsOnboarding: false)
+    VStack(alignment: .leading, spacing: 16) {
+        view.constructMenu
+        view.measureMenu
+        view.gridMenu
+        view.shareMenu
+    }
+    .padding(24)
 }

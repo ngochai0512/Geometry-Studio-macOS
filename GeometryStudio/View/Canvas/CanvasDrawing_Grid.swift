@@ -735,7 +735,83 @@ extension SketchCanvas {
     }
 }
 
+/// A blank sketch with the grid and axes on, so the grid previews have nothing
+/// else in them.
+private func gridPreviewModel(_ type: GridType = .orthogonal) -> SketchModel {
+    let model = SketchModel()
+    model.settings.grid = true
+    model.settings.axes = true
+    model.settings.gridType = type
+    return model
+}
+
+/// A blank sketch carrying one coordinate system of the given kind, with the
+/// document grid and axes off so only that system draws.
+private func coordinateSystemPreviewModel(_ kind: CoordinateKind) -> SketchModel {
+    let model = SketchModel()
+    model.settings.grid = false
+    model.settings.axes = false
+    let origin = model.add(kind: .freePoint, label: "O",
+                           position: .zero, silent: true)
+    model.add(kind: .coordinateSystem(kind: kind, origin: origin, step: 0.5,
+                                      unit: model.settings.lengthUnit),
+              label: "", silent: true)
+    return model
+}
+
+/// Draws only the grid for a model, used by the grid-style previews.
+private struct GridPreviewCanvas: View {
+    let model: SketchModel
+
+    var body: some View {
+        let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+        Canvas { context, size in
+            canvas.drawGrid(context: &context, size: size,
+                            rect: model.visibleRect(size: size))
+        }
+        .background(model.settings.displayBackground(systemDark: false).color)
+        .frame(width: 560, height: 380)
+    }
+}
+
+/// Draws only the coordinate systems for a model, used by their previews.
+private struct CoordinateSystemPreviewCanvas: View {
+    let model: SketchModel
+
+    var body: some View {
+        let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+        Canvas { context, size in
+            canvas.drawCoordinateSystems(context: &context, size: size)
+        }
+        .background(model.settings.displayBackground(systemDark: false).color)
+        .frame(width: 560, height: 380)
+    }
+}
+
 #Preview("Grid") {
-    SketchCanvas(model: SketchModel.sample(), onTextAt: { _ in })
-        .frame(width: 860, height: 620)
+    GridPreviewCanvas(model: gridPreviewModel())
+}
+
+#Preview("Grid: dense") {
+    GridPreviewCanvas(model: gridPreviewModel(.orthogonalDense))
+}
+
+#Preview("Grid: triangular") {
+    GridPreviewCanvas(model: gridPreviewModel(.triangular))
+}
+
+#Preview("Grid: isometric") {
+    GridPreviewCanvas(model: gridPreviewModel(.isometric))
+}
+
+#Preview("Grid: polar") {
+    GridPreviewCanvas(model: gridPreviewModel(.polar))
+}
+
+#Preview("Coordinate system: Cartesian") {
+    CoordinateSystemPreviewCanvas(model: coordinateSystemPreviewModel(.cartesian))
+}
+
+#Preview("Coordinate system: Polar") {
+    CoordinateSystemPreviewCanvas(model: coordinateSystemPreviewModel(.polar))
 }

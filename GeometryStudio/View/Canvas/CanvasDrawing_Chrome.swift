@@ -5,14 +5,21 @@ import AppKit
 
 extension SketchCanvas {
 
-    /// Draws the marquee between its start and current corners as a 2-point
-    /// rounded rectangle, filled with the accent at 0.08 and stroked at 0.7.
+    /// Draws the marquee between its live drag corners.
     func drawMarquee(context: inout GraphicsContext, size: CGSize) {
-        guard let ms = marqueeStart, let mc = marqueeCurrent else {
+        drawMarquee(from: marqueeStart, to: marqueeCurrent, context: &context)
+    }
+
+    /// Draws a marquee between two screen corners as a 2-point rounded
+    /// rectangle, filled with the accent at 0.08 and stroked at 0.7.
+    func drawMarquee(from start: CGPoint?, to current: CGPoint?,
+                     context: inout GraphicsContext) {
+        guard let start, let current else {
             return
         }
-        let rect = CGRect(x: min(ms.x, mc.x), y: min(ms.y, mc.y),
-                          width: abs(mc.x - ms.x), height: abs(mc.y - ms.y))
+        let rect = CGRect(x: min(start.x, current.x), y: min(start.y, current.y),
+                          width: abs(current.x - start.x),
+                          height: abs(current.y - start.y))
         context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(accent.opacity(0.08)))
         context.stroke(Path(roundedRect: rect, cornerRadius: 2), with: .color(accent.opacity(0.7)), lineWidth: 1)
     }
@@ -58,45 +65,13 @@ extension SketchCanvas {
            let object = model.objectByID(id),
            let anchor = model.labelAnchor(for: object) {
             let point = model.screenPoint(anchor, size: size)
-            HStack(spacing: 5) {
-                TextField("Label", text: $labelDraft)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($labelFieldFocused)
-                    .frame(width: 170)
-                    .onSubmit { commitLabelEdit() }
-                Button {
-                    commitLabelEdit()
-                } label: {
-                    Image(systemName: "checkmark.circle.fill")
-                }
-                .buttonStyle(.borderless)
-                .help("Apply label")
-                .accessibilityLabel("Apply label")
-            }
-            .padding(6)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(accent.opacity(0.35), lineWidth: 0.8)
-            }
-            .position(
-                x: min(max(point.x + 90, 110), max(size.width - 110, 110)),
-                y: min(max(point.y - 26, 26), max(size.height - 26, 26))
-            )
-            .onAppear {
-                DispatchQueue.main.async {
-                    labelFieldFocused = true
-                }
-            }
-            .onChange(of: labelFieldFocused) { _, focused in
-                if !focused {
-                    commitLabelEdit()
-                }
-            }
-            .onExitCommand {
-                editingLabelID = nil
-                labelFieldFocused = false
-            }
+            LabelEditorCard(text: $labelDraft,
+                            onCommit: { commitLabelEdit() },
+                            onCancel: { editingLabelID = nil })
+                .position(
+                    x: min(max(point.x + 90, 110), max(size.width - 110, 110)),
+                    y: min(max(point.y - 26, 26), max(size.height - 26, 26))
+                )
         }
 
         // Coordinate fields anchored to the edited point.
@@ -242,7 +217,6 @@ extension SketchCanvas {
             model.setLabelText(id, isCaption ? trimmed : labelDraft)
         }
         editingLabelID = nil
-        labelFieldFocused = false
     }
 
     /// Draws the model's current smart guides, unless this canvas is printing:
@@ -511,7 +485,148 @@ extension SketchCanvas {
     }
 }
 
-#Preview("Chrome") {
-    SketchCanvas(model: SketchModel.sample(), onTextAt: { _ in })
-        .frame(width: 860, height: 620)
+/// The floating label editor shown over the canvas: a text field, an apply
+/// button and the focus handling that commits on blur and cancels on Escape.
+private struct LabelEditorCard: View {
+    @Binding var text: String
+    var onCommit: () -> Void
+    var onCancel: () -> Void
+
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 5) {
+            TextField("Label", text: $text)
+                .textFieldStyle(.roundedBorder)
+                .focused($focused)
+                .frame(width: 170)
+                .onSubmit(onCommit)
+            Button {
+                onCommit()
+            } label: {
+                Image(systemName: "checkmark.circle.fill")
+            }
+            .buttonStyle(.borderless)
+            .help("Apply label")
+            .accessibilityLabel("Apply label")
+        }
+        .padding(6)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(Color.accentColor.opacity(0.35), lineWidth: 0.8)
+        }
+        .onAppear {
+            DispatchQueue.main.async {
+                focused = true
+            }
+        }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused {
+                onCommit()
+            }
+        }
+        .onExitCommand {
+            onCancel()
+            focused = false
+        }
+    }
+}
+
+/// A blank sketch with a segment draft between two placed points and a hover
+/// target, so the draft preview shows its rubber band and live readout.
+private func draftPreviewModel() -> SketchModel {
+    let model = SketchModel()
+    let a = model.add(kind: .freePoint, label: "A",
+                      position: Vec2(-2.4, -0.9), silent: true)
+    let b = model.add(kind: .freePoint, label: "B",
+                      position: Vec2(0.9, 1.1), silent: true)
+    model.tool = .segment
+    model.draft = [a, b]
+    model.hoverWorld = Vec2(2.9, -1.3)
+    return model
+}
+
+/// A blank sketch carrying one guide of each drawn style, so the guides preview
+/// shows both the point ring and the dashed alignment lines.
+private func guidesPreviewModel() -> SketchModel {
+    let model = SketchModel()
+    model.smartGuides = [
+        SmartGuide(from: Vec2(-2.6, -1.4), to: Vec2(-2.6, -1.4), kind: .point),
+        SmartGuide(from: Vec2(-3.4, 1.8), to: Vec2(3.4, 1.8), kind: .alignment),
+        SmartGuide(from: Vec2(-1.2, -2.2), to: Vec2(2.4, 2.4), kind: .perpendicular)
+    ]
+    return model
+}
+
+/// A small selection near the origin, so the handles preview shows the bounds,
+/// scale corners and rotate handle without a whole sketch behind them.
+private func handlesPreviewModel() -> SketchModel {
+    let model = SketchModel()
+    let a = model.add(kind: .freePoint, label: "A",
+                      position: Vec2(-2.4, -1.2), silent: true)
+    let b = model.add(kind: .freePoint, label: "B",
+                      position: Vec2(2.6, 1.4), silent: true)
+    model.select(a)
+    model.select(b, additive: true)
+    return model
+}
+
+#Preview("Draft") {
+    let model = draftPreviewModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        canvas.drawDraft(context: &context, size: size)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
+}
+
+#Preview("Guides") {
+    let model = guidesPreviewModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        canvas.drawSmartGuides(context: &context, size: size)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
+}
+
+#Preview("Selection handles") {
+    let model = handlesPreviewModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        canvas.drawSelectionHandles(context: &context, size: size)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 860, height: 620)
+}
+
+#Preview("Marquee") {
+    let model = SketchModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        canvas.drawMarquee(from: CGPoint(x: 130, y: 96),
+                           to: CGPoint(x: 430, y: 286),
+                           context: &context)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
+}
+
+#Preview("Scale bar") {
+    let model = SketchModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        canvas.drawScaleBar(context: &context, size: size)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
+}
+
+#Preview("Label editor") {
+    @Previewable @State var text = "A"
+    LabelEditorCard(text: $text, onCommit: {}, onCancel: {})
+        .padding(40)
+        .background(Color(nsColor: .windowBackgroundColor))
 }

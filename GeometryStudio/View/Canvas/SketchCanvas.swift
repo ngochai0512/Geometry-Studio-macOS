@@ -39,7 +39,6 @@ struct SketchCanvas: View {
     @Environment(\.displayScale) var displayScale
     @State var editingLabelID: UUID?
     @State var labelDraft = ""
-    @FocusState var labelFieldFocused: Bool
     @State var editingCoordinateID: UUID?
     @State var coordinateDraftX = ""
     @State var coordinateDraftY = ""

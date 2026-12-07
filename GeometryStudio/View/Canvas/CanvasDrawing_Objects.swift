@@ -617,7 +617,163 @@ extension SketchCanvas {
     }
 }
 
+/// An empty sketch holding one point of each marker shape, laid out in two rows.
+private func pointsPreviewModel() -> SketchModel {
+    let model = SketchModel()
+    for (index, shape) in PointShape.allCases.enumerated() {
+        let column = index % 5
+        let row = index / 5
+        let id = model.add(kind: .freePoint, label: "",
+                           position: Vec2(Double(column) * 1.55 - 3.1,
+                                          Double(row) * -1.8 + 0.9),
+                           silent: true)
+        if let position = model.index(of: id) {
+            model.objects[position].style.pointShape = shape
+        }
+    }
+    return model
+}
+
+/// A small sketch holding a caption, a length card and two labels.
+private func labelsPreviewModel() -> SketchModel {
+    let model = SketchModel()
+    let a = model.add(kind: .freePoint, label: "A",
+                      position: Vec2(-2.6, -1.2), silent: true)
+    let b = model.add(kind: .freePoint, label: "B",
+                      position: Vec2(2.2, -0.6), silent: true)
+    let segment = model.add(kind: .segment(a: a, b: b), silent: true)
+    model.add(kind: .measurement(.length, refs: [segment]), silent: true)
+    model.add(kind: .caption("Labels, values and math: x^{2} + \\alpha"),
+              position: Vec2(0, 1.4), silent: true)
+    return model
+}
+
+/// Two vectors built from four points, so their shafts and arrowheads show.
+private func vectorsPreviewModel() -> SketchModel {
+    let model = SketchModel()
+    let a = model.add(kind: .freePoint, label: "A",
+                      position: Vec2(-3.2, -1.6), silent: true)
+    let b = model.add(kind: .freePoint, label: "B",
+                      position: Vec2(-0.4, 1.4), silent: true)
+    let c = model.add(kind: .freePoint, label: "C",
+                      position: Vec2(0.4, -1.4), silent: true)
+    let d = model.add(kind: .freePoint, label: "D",
+                      position: Vec2(3.2, 1.0), silent: true)
+    model.add(kind: .vector(.fromPoints(from: a, to: b)), silent: true)
+    model.add(kind: .vector(.fromPoints(from: c, to: d)), silent: true)
+    return model
+}
+
+/// Three points defining one angle, so its legs and marker show on their own.
+private func anglePreviewModel() -> SketchModel {
+    let model = SketchModel()
+    let a = model.add(kind: .freePoint, label: "A",
+                      position: Vec2(-2.2, -1.0), silent: true)
+    let vertex = model.add(kind: .freePoint, label: "B",
+                           position: Vec2(0.2, -1.4), silent: true)
+    let c = model.add(kind: .freePoint, label: "C",
+                      position: Vec2(1.4, 1.0), silent: true)
+    model.add(kind: .angle(a: a, vertex: vertex, c: c), silent: true)
+    return model
+}
+
+/// A blank sketch holding one parameter card.
+private func parameterPreviewModel() -> SketchModel {
+    let model = SketchModel()
+    model.add(kind: .parameter(value: 2.5, minimum: -5, maximum: 5),
+              label: "t", position: .zero, silent: true)
+    return model
+}
+
+/// A point with a traced orbit, so the trace path draws as its own layer.
+private func tracePreviewModel() -> SketchModel {
+    let model = SketchModel()
+    let id = model.add(kind: .freePoint, label: "P", position: .zero, silent: true)
+    model.tracePaths[id] = (0...90).map { step in
+        let t = Double(step) / 90 * 4 * Double.pi
+        return Vec2(cos(t) * 2.6, sin(t) * 1.6)
+    }
+    return model
+}
+
 #Preview("Objects") {
-    SketchCanvas(model: SketchModel.sample(), onTextAt: { _ in })
-        .frame(width: 860, height: 620)
+    let model = SketchModel.sample()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        var evaluator = model.evaluator()
+        canvas.drawPaths(context: &context, size: size,
+                         rect: model.visibleRect(size: size),
+                         evaluator: &evaluator)
+        canvas.drawAnnotations(context: &context, size: size,
+                               evaluator: &evaluator)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 860, height: 620)
+}
+
+#Preview("Points") {
+    let model = pointsPreviewModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        var evaluator = model.evaluator()
+        canvas.drawPoints(context: &context, size: size, evaluator: &evaluator)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
+}
+
+#Preview("Labels") {
+    let model = labelsPreviewModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        var evaluator = model.evaluator()
+        canvas.drawTexts(context: &context, size: size, evaluator: &evaluator)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
+}
+
+#Preview("Vectors") {
+    let model = vectorsPreviewModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        var evaluator = model.evaluator()
+        canvas.drawPaths(context: &context, size: size,
+                         rect: model.visibleRect(size: size),
+                         evaluator: &evaluator)
+        canvas.drawVectors(context: &context, size: size, evaluator: &evaluator)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
+}
+
+#Preview("Angle marker") {
+    let model = anglePreviewModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        var evaluator = model.evaluator()
+        canvas.drawAngles(context: &context, size: size, evaluator: &evaluator)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
+}
+
+#Preview("Parameter card") {
+    let model = parameterPreviewModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        canvas.drawParameters(context: &context, size: size)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
+}
+
+#Preview("Trace") {
+    let model = tracePreviewModel()
+    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+    Canvas { context, size in
+        canvas.drawTraces(context: &context, size: size)
+    }
+    .background(model.settings.displayBackground(systemDark: false).color)
+    .frame(width: 560, height: 380)
 }

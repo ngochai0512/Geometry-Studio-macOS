@@ -14,14 +14,29 @@ extension SketchCanvas {
         let rect = model.visibleRect(size: size)
         drawGrid(context: &context, size: size, rect: rect)
         drawCoordinateSystems(context: &context, size: size)
-        drawTraces(context: &context, size: size)
 
-        var e = model.evaluator()
+        var evaluator = model.evaluator()
+        drawPaths(context: &context, size: size, rect: rect, evaluator: &evaluator)
+
+        // Interactive chrome sits around the geometry it edits.
+        drawDraft(context: &context, size: size)
+        drawSmartGuides(context: &context, size: size)
+        drawAnnotations(context: &context, size: size, evaluator: &evaluator)
+        drawSelectionHandles(context: &context, size: size)
+        drawScaleBar(context: &context, size: size)
+        drawMarquee(context: &context, size: size)
+    }
+
+    /// Draws only the sketch's paths: traces, fills under the strokes, then
+    /// strokes with a ghost glow behind a selected path.
+    func drawPaths(context: inout GraphicsContext, size: CGSize, rect: WorldRect,
+                   evaluator: inout GeometryEval) {
+        drawTraces(context: &context, size: size)
         let ordered = model.objects.sorted { $0.order < $1.order }
 
         // Fills first: polygons, circles and filled arcs sit under the lines.
         for object in ordered where object.visible {
-            let result = e.evaluate(object.id)
+            let result = evaluator.evaluate(object.id)
             if let fill = result.fill {
                 drawFill(fill, style: object.style, context: &context, size: size)
                 continue
@@ -34,7 +49,7 @@ extension SketchCanvas {
 
         // Strokes, with a ghost glow under each selected path.
         for object in ordered where object.visible {
-            guard let path = e.evaluate(object.id).path else {
+            guard let path = evaluator.evaluate(object.id).path else {
                 continue
             }
             let selected = model.isSelected(object.id)
@@ -45,18 +60,17 @@ extension SketchCanvas {
             stroke(path: path, style: object.style, selected: selected, glow: false,
                    context: &context, size: size, rect: rect)
         }
+    }
 
-        // Interactive chrome above the geometry.
-        drawDraft(context: &context, size: size)
-        drawSmartGuides(context: &context, size: size)
-        drawVectors(context: &context, size: size, evaluator: &e)
-        drawAngles(context: &context, size: size, evaluator: &e)
-        drawPoints(context: &context, size: size, evaluator: &e)
-        drawTexts(context: &context, size: size, evaluator: &e)
+    /// Draws the objects that do not contribute a stroked path: vectors, angle
+    /// marks, points, labels and parameter cards.
+    func drawAnnotations(context: inout GraphicsContext, size: CGSize,
+                         evaluator: inout GeometryEval) {
+        drawVectors(context: &context, size: size, evaluator: &evaluator)
+        drawAngles(context: &context, size: size, evaluator: &evaluator)
+        drawPoints(context: &context, size: size, evaluator: &evaluator)
+        drawTexts(context: &context, size: size, evaluator: &evaluator)
         drawParameters(context: &context, size: size)
-        drawSelectionHandles(context: &context, size: size)
-        drawScaleBar(context: &context, size: size)
-        drawMarquee(context: &context, size: size)
     }
 
     /// Draws the CPU background beneath the Metal geometry: grid, axes, labels
