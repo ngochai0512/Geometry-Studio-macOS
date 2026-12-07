@@ -179,7 +179,7 @@ extension SketchModel {
             checkpoint("Construct Midpoint")
             let id = commit(kind: .midpoint(a: pts[0], b: pts[1]), label: labelForNewPoint())
             selection = [id]
-            statusMessage = "Midpoint created"
+            statusMessage = Strings.Status.midpointCreated
             return
         }
         // A single straight uses points inserted silently at its two ends.
@@ -190,10 +190,10 @@ extension SketchModel {
             let b = ensureSilentPoint(at: s.b)
             let id = commit(kind: .midpoint(a: a, b: b), label: labelForNewPoint())
             selection = [id]
-            statusMessage = "Midpoint created"
+            statusMessage = Strings.Status.midpointCreated
             return
         }
-        statusMessage = "Select two points or a segment first"
+        statusMessage = Strings.Status.selectTwoPointsOrASegmentFirst
     }
 
     /// Creates the perpendicular to the first selected straight through the first selected point.
@@ -202,13 +202,13 @@ extension SketchModel {
         let points = selectedPoints()
         let straights = selectedStraights()
         guard let point = points.first, let line = straights.first else {
-            statusMessage = "Select a point and a straight object"
+            statusMessage = Strings.Status.selectAPointAndAStraightObject
             return
         }
         checkpoint("Construct Perpendicular")
         let id = commit(kind: .perpendicular(line: line, point: point), label: "")
         selection = [id]
-        statusMessage = "Perpendicular created"
+        statusMessage = Strings.Status.perpendicularCreated
     }
 
     /// Creates the parallel to the first selected straight through the first selected point.
@@ -217,13 +217,13 @@ extension SketchModel {
         let points = selectedPoints()
         let straights = selectedStraights()
         guard let point = points.first, let line = straights.first else {
-            statusMessage = "Select a point and a straight object"
+            statusMessage = Strings.Status.selectAPointAndAStraightObject
             return
         }
         checkpoint("Construct Parallel")
         let id = commit(kind: .parallel(line: line, point: point), label: "")
         selection = [id]
-        statusMessage = "Parallel created"
+        statusMessage = Strings.Status.parallelCreated
     }
 
     /// Creates the angle bisector of three selected points.
@@ -231,13 +231,13 @@ extension SketchModel {
     func constructBisector() {
         let pts = selectedPoints()
         guard pts.count >= 3 else {
-            statusMessage = "Select three points, with the vertex in the middle"
+            statusMessage = Strings.Status.selectBisectorPoints
             return
         }
         checkpoint("Construct Angle Bisector")
         let id = commit(kind: .angleBisector(a: pts[0], vertex: pts[1], c: pts[2]), label: "")
         selection = [id]
-        statusMessage = "Angle bisector created"
+        statusMessage = Strings.Status.angleBisectorCreated
     }
 
     /// Creates a point at each crossing of the first two selected paths.
@@ -247,7 +247,7 @@ extension SketchModel {
         // Resolve the two paths to evaluate.
         let paths = selectedPaths()
         guard paths.count >= 2 else {
-            statusMessage = "Select two paths first"
+            statusMessage = Strings.Status.selectTwoPathsFirst
             return
         }
         var e = evaluator()
@@ -256,7 +256,7 @@ extension SketchModel {
         }
         let hits = e.intersections(between: paths[0], and: paths[1])
         guard !hits.isEmpty else {
-            statusMessage = "Those objects do not meet"
+            statusMessage = Strings.Status.thoseObjectsDoNotMeet
             return
         }
         // Two plots can meet many times across the plane; construct the ones in
@@ -268,7 +268,7 @@ extension SketchModel {
                 .prefix(SketchMetrics.constructedIntersectionLimit))
         }
         guard !chosen.isEmpty else {
-            statusMessage = "No intersection in view"
+            statusMessage = Strings.Status.noIntersectionInView
             return
         }
         checkpoint("Construct Intersection")
@@ -300,7 +300,7 @@ extension SketchModel {
     func constructSegment() {
         let pts = selectedPoints()
         guard pts.count >= 2 else {
-            statusMessage = "Select at least two points"
+            statusMessage = Strings.Status.selectAtLeastTwoPoints
             return
         }
         checkpoint("Construct Segment")
@@ -309,7 +309,7 @@ extension SketchModel {
             created.append(commit(kind: .segment(a: pts[i], b: pts[i + 1]), label: ""))
         }
         selection = created
-        statusMessage = "Segment created"
+        statusMessage = Strings.Status.segmentCreated
     }
 
     /// Creates a circle centred on the first selected point through the second.
@@ -317,13 +317,13 @@ extension SketchModel {
     func constructCircle() {
         let pts = selectedPoints()
         guard pts.count >= 2 else {
-            statusMessage = "Select a center point and a point on the circle"
+            statusMessage = Strings.Status.selectCenterAndCirclePoint
             return
         }
         checkpoint("Construct Circle")
         let id = commit(kind: .circle(center: pts[0], through: pts[1]), label: "")
         selection = [id]
-        statusMessage = "Circle created"
+        statusMessage = Strings.Status.circleCreated
     }
 
     /// Creates a circle at the first selected point with a typed radius.
@@ -331,18 +331,18 @@ extension SketchModel {
     /// radius that is not finite or not greater than zero.
     func constructCircleRadius(_ displayRadius: Double) {
         guard let center = selectedPoints().first else {
-            statusMessage = "Select a center point first"
+            statusMessage = Strings.Status.selectACenterPointFirst
             return
         }
         let radius = displayRadius * settings.lengthUnit.perUnit
         guard radius.isFinite, radius > 0 else {
-            statusMessage = "Enter a radius greater than zero"
+            statusMessage = Strings.Status.enterPositiveRadius
             return
         }
         checkpoint("Construct Circle by Radius")
         let id = commit(kind: .circleRadius(center: center, radius: radius), label: "")
         selection = [id]
-        statusMessage = "Circle created"
+        statusMessage = Strings.Status.circleCreated
     }
 
     /// Creates an arc on the selected circle between two selected points.
@@ -357,12 +357,12 @@ extension SketchModel {
                 return false
             }
         }) else {
-            statusMessage = "Select a circle and two points on it"
+            statusMessage = Strings.Status.selectCircleAndTwoPoints
             return
         }
         let pts = selectedPoints()
         guard pts.count >= 2 else {
-            statusMessage = "Select a circle and two points on it"
+            statusMessage = Strings.Status.selectCircleAndTwoPoints
             return
         }
         var e = evaluator()
@@ -370,7 +370,7 @@ extension SketchModel {
               case .circle(let center, _) = circlePath,
               let ps = e.point(pts[0]),
               let pe = e.point(pts[1]) else {
-            statusMessage = "Select a circle and two points on it"
+            statusMessage = Strings.Status.selectCircleAndTwoPoints
             return
         }
         let start = (ps - center).angle
@@ -379,14 +379,14 @@ extension SketchModel {
             sweep += 2 * .pi
         }
         guard sweep < 2 * .pi - 1e-9 else {
-            statusMessage = "Choose two different points on the circle"
+            statusMessage = Strings.Status.chooseDifferentPointsOnCircle
             return
         }
         checkpoint("Construct Arc")
         let id = commit(kind: .arcOnCircle(circle: circle.id, start: pts[0], end: pts[1]),
                         label: "")
         selection = [id]
-        statusMessage = "Arc created"
+        statusMessage = Strings.Status.arcCreated
     }
 
     /// Creates the arc through three selected points: start, through and end.
@@ -394,35 +394,35 @@ extension SketchModel {
     func constructArcThroughPoints() {
         let pts = selectedPoints()
         guard pts.count >= 3 else {
-            statusMessage = "Select three points: start, through, end"
+            statusMessage = Strings.Status.selectArcPointsInOrder
             return
         }
         var e = evaluator()
         guard let a = e.point(pts[0]), let b = e.point(pts[1]), let c = e.point(pts[2]) else {
-            statusMessage = "Select three points: start, through, end"
+            statusMessage = Strings.Status.selectArcPointsInOrder
             return
         }
         guard abs((b - a).cross(c - a)) > 1e-9 else {
-            statusMessage = "Those points are collinear"
+            statusMessage = Strings.Status.thosePointsAreCollinear
             return
         }
         checkpoint("Construct Arc")
         let id = commit(kind: .arcThroughPoints(a: pts[0], b: pts[1], c: pts[2]), label: "")
         selection = [id]
-        statusMessage = "Arc created"
+        statusMessage = Strings.Status.arcCreated
     }
 
     /// Creates a closed polygon whose vertices are the selected points, in selection order.
     func constructPolygon() {
         let pts = selectedPoints()
         guard pts.count >= 3 else {
-            statusMessage = "Select at least three points"
+            statusMessage = Strings.Status.selectAtLeastThreePoints
             return
         }
         checkpoint("Construct Polygon")
         let id = commit(kind: .polygon(vertices: pts), label: "")
         selection = [id]
-        statusMessage = "Polygon created"
+        statusMessage = Strings.Status.polygonCreated
     }
 
     /// Attaches a point to the first selected path at the pointer.
@@ -432,7 +432,7 @@ extension SketchModel {
     func constructPointOnPath() {
         // Resolve the path and the point of attachment.
         guard let id = selectedPaths().first, let object = objectByID(id) else {
-            statusMessage = "Select a path first"
+            statusMessage = Strings.Status.selectAPathFirst
             return
         }
         _ = object
@@ -470,7 +470,7 @@ extension SketchModel {
         let newID = commit(kind: .pointOnPath(path: id, param: param),
                             label: labelForNewPoint())
         selection = [newID]
-        statusMessage = "Point attached to the path"
+        statusMessage = Strings.Status.pointAttachedToThePath
     }
 
     /// Returns an existing point near `p`, or appends a new free point there.
@@ -544,14 +544,14 @@ extension SketchModel {
     func constructPerpendicularBisector() {
         let points = selectedPoints()
         guard points.count >= 2 else {
-            statusMessage = "Select two points"
+            statusMessage = Strings.Status.selectTwoPoints
             return
         }
         checkpoint("Construct Perpendicular Bisector")
         let id = commit(kind: .construction(.perpendicularBisector(a: points[0], b: points[1])),
                         label: "")
         selection = [id]
-        statusMessage = "Perpendicular bisector created"
+        statusMessage = Strings.Status.perpendicularBisectorCreated
     }
 
     /// Creates the tangents between two selected circles, or from a point to a circle.
@@ -605,7 +605,7 @@ extension SketchModel {
             statusMessage = "\(valid.count) tangent\(valid.count == 1 ? "" : "s") created"
             return
         }
-        statusMessage = "Select a point and a circle, or two circles"
+        statusMessage = Strings.Status.selectTangentInputs
     }
 
     /// Creates the radical axis of the first two selected circles.
@@ -619,13 +619,13 @@ extension SketchModel {
             }
         }
         guard circles.count >= 2 else {
-            statusMessage = "Select two circles"
+            statusMessage = Strings.Status.selectTwoCircles
             return
         }
         checkpoint("Construct Radical Axis")
         let id = commit(kind: .construction(.radicalAxis(a: circles[0], b: circles[1])), label: "")
         selection = [id]
-        statusMessage = "Radical axis created"
+        statusMessage = Strings.Status.radicalAxisCreated
     }
 
     /// Creates a vector from the first two selected points, tail then head.
@@ -633,13 +633,13 @@ extension SketchModel {
     func constructVector() {
         let points = selectedPoints()
         guard points.count >= 2 else {
-            statusMessage = "Select a tail and a head point"
+            statusMessage = Strings.Status.selectATailAndAHeadPoint
             return
         }
         checkpoint("Construct Vector")
         let id = commit(kind: .vector(.fromPoints(from: points[0], to: points[1])), label: "")
         selection = [id]
-        statusMessage = "Vector created"
+        statusMessage = Strings.Status.vectorCreated
     }
 
     /// Creates the sum or difference of the first two selected vectors.
@@ -652,7 +652,7 @@ extension SketchModel {
             return false
         }
         guard vectors.count >= 2 else {
-            statusMessage = "Select two vectors"
+            statusMessage = Strings.Status.selectTwoVectors
             return
         }
         checkpoint(subtract ? "Construct Vector Difference" : "Construct Vector Sum")
@@ -694,13 +694,13 @@ extension SketchModel {
     func addFunctionPlot(expression: String) {
         let trimmed = expression.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, Expression(trimmed) != nil else {
-            statusMessage = "That expression could not be read"
+            statusMessage = Strings.Status.expressionUnreadable
             return
         }
         checkpoint("Plot Function")
         let id = commit(kind: .functionPlot(trimmed), label: "")
         selection = [id]
-        statusMessage = "Function plotted"
+        statusMessage = Strings.Status.functionPlotted
     }
 
     /// Returns the expression of the function plot the graph commands extend.
@@ -741,66 +741,66 @@ extension SketchModel {
     /// Plots the derivative of the current function as an unlabelled graph and selects it.
     func addDerivativePlot() {
         guard let source = currentFunctionExpression() else {
-            statusMessage = "Select or plot a function first"
+            statusMessage = Strings.Status.selectOrPlotAFunctionFirst
             return
         }
         checkpoint("Plot Derivative")
         let id = commit(kind: .graph(.derivative(source)), label: "")
         selection = [id]
-        statusMessage = "Derivative plotted"
+        statusMessage = Strings.Status.derivativePlotted
     }
 
     /// Shades the definite integral of the current function, defaulting to -5 to 5.
     /// Rejects non-finite bounds or a span of 1e-6 or less.
     func addIntegralPlot(from: Double = -5, to: Double = 5) {
         guard let source = currentFunctionExpression() else {
-            statusMessage = "Select or plot a function first"
+            statusMessage = Strings.Status.selectOrPlotAFunctionFirst
             return
         }
         guard from.isFinite, to.isFinite, abs(to - from) > 1e-6 else {
-            statusMessage = "Choose a valid interval"
+            statusMessage = Strings.Status.chooseAValidInterval
             return
         }
         checkpoint("Shade Integral")
         let id = commit(kind: .graph(.integral(source, from: from, to: to)), label: "")
         selection = [id]
-        statusMessage = "Integral shaded"
+        statusMessage = Strings.Status.integralShaded
     }
 
     /// Plots the tangent to the current function at one x value.
     /// Uses the given x, else the x of a selected point, else 0, and rejects a non-finite value.
     func addTangentAt(_ x: Double? = nil) {
         guard let source = currentFunctionExpression() else {
-            statusMessage = "Select or plot a function first"
+            statusMessage = Strings.Status.selectOrPlotAFunctionFirst
             return
         }
         let selectedX = selectedPoints().first.flatMap { objectByID($0)?.position?.x }
         let at = x ?? selectedX ?? 0
         guard at.isFinite else {
-            statusMessage = "Choose a valid x"
+            statusMessage = Strings.Status.chooseAValidX
             return
         }
         checkpoint("Plot Tangent")
         let id = commit(kind: .graph(.tangent(source, x: at)), label: "")
         selection = [id]
-        statusMessage = "Tangent plotted"
+        statusMessage = Strings.Status.tangentPlotted
     }
 
     /// Adds a value table for the current function, defaulting to -5 to 5 in steps of 1.
     /// Rejects a non-finite or near-zero step (1e-6 or less).
     func addValueTable(from: Double = -5, to: Double = 5, step: Double = 1) {
         guard let source = currentFunctionExpression() else {
-            statusMessage = "Select or plot a function first"
+            statusMessage = Strings.Status.selectOrPlotAFunctionFirst
             return
         }
         guard step.isFinite, abs(step) > 1e-6 else {
-            statusMessage = "Choose a valid step"
+            statusMessage = Strings.Status.chooseAValidStep
             return
         }
         checkpoint("Add Value Table")
         let id = commit(kind: .graph(.table(source, from: from, to: to, step: step)), label: "")
         selection = [id]
-        statusMessage = "Value table created"
+        statusMessage = Strings.Status.valueTableCreated
     }
 
     /// Finds the roots of the current function and marks them as points on its path.
@@ -809,12 +809,12 @@ extension SketchModel {
         // Locate the function plot to inspect.
         guard let plot = currentFunctionObject(),
               case .functionPlot(let source) = plot.kind else {
-            statusMessage = "Select or plot a function first"
+            statusMessage = Strings.Status.selectOrPlotAFunctionFirst
             return
         }
         let roots = numericalRoots(source, from: -20, to: 20)
         guard !roots.isEmpty else {
-            statusMessage = "No roots found in the visible range"
+            statusMessage = Strings.Status.noRootsFoundInTheVisibleRange
             return
         }
         checkpoint("Find Roots")
@@ -838,7 +838,7 @@ extension SketchModel {
             return false
         }
         guard plots.count >= 2 else {
-            statusMessage = "Select two function plots"
+            statusMessage = Strings.Status.selectTwoFunctionPlots
             return
         }
         guard case .functionPlot(let firstExpression) = plots[0].kind,
@@ -849,7 +849,7 @@ extension SketchModel {
         let difference = "((\(firstExpression)) - (\(secondExpression)))"
         let roots = numericalRoots(difference, from: -20, to: 20)
         guard !roots.isEmpty else {
-            statusMessage = "No intersections found in the visible range"
+            statusMessage = Strings.Status.noIntersectionsFoundInTheVisibleRange
             return
         }
         checkpoint("Find Intersections")
@@ -954,22 +954,22 @@ extension SketchModel {
     func createCustomTool(named rawName: String) -> Bool {
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
-            statusMessage = "Name the tool first"
+            statusMessage = Strings.Status.nameTheToolFirst
             return false
         }
         let included = customToolAncestors()
         guard !included.isEmpty else {
-            statusMessage = "Select a construction first"
+            statusMessage = Strings.Status.selectAConstructionFirst
             return false
         }
         let inputObjects = included.filter(isFreePoint)
         guard !inputObjects.isEmpty else {
-            statusMessage = "The tool needs a free point input"
+            statusMessage = Strings.Status.toolNeedsPointInput
             return false
         }
         let steps = included.filter { !isFreePoint($0) }
         guard !steps.isEmpty else {
-            statusMessage = "The tool needs a construction step"
+            statusMessage = Strings.Status.toolNeedsConstructionStep
             return false
         }
         // Give every input a placeholder id; the template refers to placeholders.
@@ -1018,7 +1018,7 @@ extension SketchModel {
         }
         checkpoint("Delete Tool")
         customTools.removeAll { $0.id == id }
-        statusMessage = "Tool deleted"
+        statusMessage = Strings.Status.toolDeleted
     }
 
     /// Whether the selection has the right number and kind of points for the tool.

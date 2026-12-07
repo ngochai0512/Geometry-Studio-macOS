@@ -78,7 +78,7 @@ extension SketchModel {
         // Checkpoint before the write so one undo takes the whole restyle back.
         checkpoint("Change Graph Style", coalescing: "graph-style")
         objects = updated
-        statusMessage = "Graph style updated"
+        statusMessage = Strings.Status.graphStyleUpdated
     }
 
     /// Makes an object of the given kind with its family's default style applied.

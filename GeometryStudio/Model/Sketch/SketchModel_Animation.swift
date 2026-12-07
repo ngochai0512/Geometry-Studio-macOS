@@ -50,15 +50,15 @@ extension SketchModel {
         if animationPointID != nil {
             stopAnimationClock()
             animationPointID = nil
-            statusMessage = "Animation paused"
+            statusMessage = Strings.Status.animationPaused
             return
         }
         guard let id = animatablePoint else {
-            statusMessage = "Select a point on an object to animate"
+            statusMessage = Strings.Status.selectAPointOnAnObjectToAnimate
             return
         }
         if objectByID(id)?.isLocked == true {
-            statusMessage = "Unlock the point before animating it"
+            statusMessage = Strings.Status.unlockThePointBeforeAnimatingIt
             return
         }
         animationPointID = id
@@ -124,11 +124,11 @@ extension SketchModel {
             return
         }
         guard let id = animatablePoint else {
-            statusMessage = "Select a point on an object to step"
+            statusMessage = Strings.Status.selectAPointOnAnObjectToStep
             return
         }
         if objectByID(id)?.isLocked == true {
-            statusMessage = "Unlock the point before stepping it"
+            statusMessage = Strings.Status.unlockThePointBeforeSteppingIt
             return
         }
         advance(pointID: id)
@@ -146,14 +146,14 @@ extension SketchModel {
     /// so the command toggles as a group.
     func toggleTrace() {
         guard !selection.isEmpty else {
-            statusMessage = "Select an object to trace"
+            statusMessage = Strings.Status.selectAnObjectToTrace
             return
         }
         if selection.allSatisfy({ tracedIDs.contains($0) }) {
             for id in selection {
                 tracedIDs.remove(id)
             }
-            statusMessage = "Tracing off"
+            statusMessage = Strings.Status.tracingOff
         } else {
             for id in selection {
                 tracedIDs.insert(id)
@@ -165,7 +165,7 @@ extension SketchModel {
     /// Erases every recorded trace path.
     func eraseTraces() {
         tracePaths.removeAll()
-        statusMessage = "Traces erased"
+        statusMessage = Strings.Status.tracesErased
     }
 
     /// Appends each traced object's current position to its trace path.
@@ -202,7 +202,7 @@ extension SketchModel {
             }
             return false
         }) else {
-            statusMessage = "A locus needs a point on a path plus the point it drives"
+            statusMessage = Strings.Status.locusNeedsDriverAndTarget
             return
         }
         // Walk the selection in reverse to find the point the driver moves.
@@ -215,7 +215,7 @@ extension SketchModel {
             }
         }
         guard let target = targetObject else {
-            statusMessage = "Select the driven point after its driver"
+            statusMessage = Strings.Status.selectTargetAfterDriver
             return
         }
         // Record the undo step, then add the locus object on top of the stack.
@@ -226,7 +226,7 @@ extension SketchModel {
         object.style.lineWidth = 1.6
         objects.append(object)
         selection = [object.id]
-        statusMessage = "Locus constructed"
+        statusMessage = Strings.Status.locusConstructed
     }
 
 }

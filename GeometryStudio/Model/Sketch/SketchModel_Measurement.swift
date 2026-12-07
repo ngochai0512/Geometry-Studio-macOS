@@ -284,7 +284,7 @@ extension SketchModel {
         checkpoint("Add Calculation")
         let id = commit(kind: .calculation(trimmed), label: "")
         selection = [id]
-        statusMessage = "Calculation added"
+        statusMessage = Strings.Status.calculationAdded
     }
 
     /// Measures every selected object with one sensible measurement each.
@@ -292,7 +292,7 @@ extension SketchModel {
     /// arcs arc length and polygons area; all new cards share one undo step.
     func measureAll() {
         guard !selection.isEmpty else {
-            statusMessage = "Select objects to measure"
+            statusMessage = Strings.Status.selectObjectsToMeasure
             return
         }
         // Choose one measurement for each selected kind.
@@ -329,7 +329,7 @@ extension SketchModel {
             }
         }
         guard !plans.isEmpty else {
-            statusMessage = "No measurable objects are selected"
+            statusMessage = Strings.Status.noMeasurableObjectsAreSelected
             return
         }
         // Attach a selected coordinate system to the point readings.
@@ -357,7 +357,7 @@ extension SketchModel {
             }
         }
         guard !validPlans.isEmpty else {
-            statusMessage = "No measurable objects are selected"
+            statusMessage = Strings.Status.noMeasurableObjectsAreSelected
             return
         }
         // Record one undo step, then create every card and select them all.
@@ -427,7 +427,7 @@ extension SketchModel {
     /// point moves along its path, in one undo step.
     func addMeasurementTable() {
         guard let plan = measurementTableSelection() else {
-            statusMessage = "Select a point on a path and a measurement"
+            statusMessage = Strings.Status.selectPathPointAndMeasurement
             return
         }
         checkpoint("Add Table")
@@ -437,7 +437,7 @@ extension SketchModel {
         object.showLabel = true
         objects.append(object)
         selection = [object.id]
-        statusMessage = "Table added"
+        statusMessage = Strings.Status.tableAdded
     }
 
     struct SelectionMetrics {
