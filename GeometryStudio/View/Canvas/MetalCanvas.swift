@@ -248,7 +248,7 @@ struct MetalSceneBuilder {
     /// translucent glow behind a selected path.
     mutating func build() -> [MetalVertex] {
         var evaluator = model.evaluator()
-        let ordered = model.objects.sorted { $0.order < $1.order }
+        let ordered = model.objectsInDrawOrder
 
         // Traces first, underneath everything else.
         for (id, points) in model.tracePaths where points.count > 1 {

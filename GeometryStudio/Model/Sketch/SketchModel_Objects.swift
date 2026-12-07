@@ -14,6 +14,12 @@ extension SketchModel {
         objects.first(where: { $0.id == id })
     }
 
+    /// Returns the objects back to front in draw order. A caller that draws many
+    /// layers sorts once and passes the result on instead of sorting per layer.
+    var objectsInDrawOrder: [SketchObject] {
+        objects.sorted { $0.order < $1.order }
+    }
+
     /// Builds the default style for a new object, taking its colour from the appearance
     /// family for that kind and leaving the rest at `ObjectStyle` defaults. Graphs take
     /// their own thickness and dash so plotted curves can read as a separate family.

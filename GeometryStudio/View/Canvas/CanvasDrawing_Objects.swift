@@ -241,9 +241,10 @@ extension SketchCanvas {
     /// Draws a 128 by 38 point value card for each visible parameter, centred on
     /// its position, showing the label (or "x") and the value at the sketch
     /// precision, capped at six decimals. A selected card takes an accent border.
-    func drawParameters(context: inout GraphicsContext, size: CGSize) {
+    func drawParameters(context: inout GraphicsContext, size: CGSize,
+                        ordered: [SketchObject]) {
         let precision = max(0, min(model.settings.precision, 6))
-        for object in model.objects.sorted(by: { $0.order < $1.order })
+        for object in ordered
         where object.visible && object.showLabel {
             guard case .parameter(let value, _, _) = object.kind else {
                 continue
@@ -296,8 +297,8 @@ extension SketchCanvas {
     /// Draws the marker each visible angle asks for, sweeping from the first arm to
     /// the second by the signed turn wrapped to ±π. A right angle is a square of
     /// side 0.22 world units; arcs sit at radius 0.62, plus 0.74 for `.doubleArc`.
-    func drawAngles(context: inout GraphicsContext, size: CGSize, evaluator: inout GeometryEval) {
-        let ordered = model.objects.sorted { $0.order < $1.order }
+    func drawAngles(context: inout GraphicsContext, size: CGSize,
+                    evaluator: inout GeometryEval, ordered: [SketchObject]) {
         for object in ordered where object.visible {
             let result = evaluator.evaluate(object.id)
             guard let (a, v, c) = result.anglePoints else {
@@ -367,8 +368,8 @@ extension SketchCanvas {
     /// Draws every visible point with its style shape, a small halo and its label.
     /// Selection rings it at 4.5 points and hover at 3; the label sits at the
     /// object's offset, in the accent colour while selected.
-    func drawPoints(context: inout GraphicsContext, size: CGSize, evaluator: inout GeometryEval) {
-        let ordered = model.objects.sorted { $0.order < $1.order }
+    func drawPoints(context: inout GraphicsContext, size: CGSize,
+                    evaluator: inout GeometryEval, ordered: [SketchObject]) {
         for object in ordered where object.visible {
             guard let p = evaluator.evaluate(object.id).point else {
                 continue
@@ -491,8 +492,8 @@ extension SketchCanvas {
     /// 4, at most 12 times, to step around the drawn point labels. Cards get a
     /// 6-point corner and an accent border when selected or hovered; captions draw
     /// italic on a borderless plate.
-    func drawTexts(context: inout GraphicsContext, size: CGSize, evaluator: inout GeometryEval) {
-        let ordered = model.objects.sorted { $0.order < $1.order }
+    func drawTexts(context: inout GraphicsContext, size: CGSize,
+                   evaluator: inout GeometryEval, ordered: [SketchObject]) {
         var occupied = pointLabelRects(context: &context, size: size)
         for object in ordered where object.visible && object.showLabel {
             if case .parameter = object.kind {
@@ -703,9 +704,11 @@ private func tracePreviewModel() -> SketchModel {
         var evaluator = model.evaluator()
         canvas.drawPaths(context: &context, size: size,
                          rect: model.visibleRect(size: size),
-                         evaluator: &evaluator)
+                         evaluator: &evaluator,
+                         ordered: model.objectsInDrawOrder)
         canvas.drawAnnotations(context: &context, size: size,
-                               evaluator: &evaluator)
+                               evaluator: &evaluator,
+                               ordered: model.objectsInDrawOrder)
     }
     .background(model.settings.displayBackground(systemDark: false).color)
     .frame(width: 860, height: 620)
@@ -716,7 +719,8 @@ private func tracePreviewModel() -> SketchModel {
     let canvas = SketchCanvas(model: model, onTextAt: { _ in })
     Canvas { context, size in
         var evaluator = model.evaluator()
-        canvas.drawPoints(context: &context, size: size, evaluator: &evaluator)
+        canvas.drawPoints(context: &context, size: size, evaluator: &evaluator,
+                          ordered: model.objectsInDrawOrder)
     }
     .background(model.settings.displayBackground(systemDark: false).color)
     .frame(width: 560, height: 380)
@@ -727,7 +731,8 @@ private func tracePreviewModel() -> SketchModel {
     let canvas = SketchCanvas(model: model, onTextAt: { _ in })
     Canvas { context, size in
         var evaluator = model.evaluator()
-        canvas.drawTexts(context: &context, size: size, evaluator: &evaluator)
+        canvas.drawTexts(context: &context, size: size, evaluator: &evaluator,
+                         ordered: model.objectsInDrawOrder)
     }
     .background(model.settings.displayBackground(systemDark: false).color)
     .frame(width: 560, height: 380)
@@ -740,7 +745,8 @@ private func tracePreviewModel() -> SketchModel {
         var evaluator = model.evaluator()
         canvas.drawPaths(context: &context, size: size,
                          rect: model.visibleRect(size: size),
-                         evaluator: &evaluator)
+                         evaluator: &evaluator,
+                         ordered: model.objectsInDrawOrder)
         canvas.drawVectors(context: &context, size: size, evaluator: &evaluator)
     }
     .background(model.settings.displayBackground(systemDark: false).color)
@@ -752,7 +758,8 @@ private func tracePreviewModel() -> SketchModel {
     let canvas = SketchCanvas(model: model, onTextAt: { _ in })
     Canvas { context, size in
         var evaluator = model.evaluator()
-        canvas.drawAngles(context: &context, size: size, evaluator: &evaluator)
+        canvas.drawAngles(context: &context, size: size, evaluator: &evaluator,
+                          ordered: model.objectsInDrawOrder)
     }
     .background(model.settings.displayBackground(systemDark: false).color)
     .frame(width: 560, height: 380)
@@ -762,7 +769,8 @@ private func tracePreviewModel() -> SketchModel {
     let model = parameterPreviewModel()
     let canvas = SketchCanvas(model: model, onTextAt: { _ in })
     Canvas { context, size in
-        canvas.drawParameters(context: &context, size: size)
+        canvas.drawParameters(context: &context, size: size,
+                              ordered: model.objectsInDrawOrder)
     }
     .background(model.settings.displayBackground(systemDark: false).color)
     .frame(width: 560, height: 380)

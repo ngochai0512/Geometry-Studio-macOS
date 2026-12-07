@@ -219,26 +219,38 @@ struct SketchCanvas: View {
             }
             .accessibilityLabel("Geometry canvas")
             .accessibilityChildren {
-                ForEach(model.objects.filter(\.visible)) { object in
-                    Text(MathLabel.plainText(model.displayName(for: object)))
-                        .accessibilityLabel(MathLabel.plainText(model.displayName(for: object)))
-                        .accessibilityValue(MathLabel.plainText(accessibilityValue(for: object)))
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityAction {
-                            model.select(object.id)
-                        }
-                }
+                CanvasAccessibilityChildren(model: model)
             }
+        }
+    }
+}
+
+/// The canvas's VoiceOver children: one element per visible object. A separate
+/// view, so pointer hover, which redraws the canvas, does not rebuild every
+/// accessibility value.
+private struct CanvasAccessibilityChildren: View {
+    let model: SketchModel
+
+    var body: some View {
+        ForEach(model.objects.filter(\.visible)) { object in
+            Text(MathLabel.plainText(model.displayName(for: object)))
+                .accessibilityLabel(MathLabel.plainText(model.displayName(for: object)))
+                .accessibilityValue(MathLabel.plainText(value(for: object)))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    model.select(object.id)
+                }
         }
     }
 
     /// The spoken value: measurement text when the object has one, otherwise
     /// its construction definition.
-    private func accessibilityValue(for object: SketchObject) -> String {
+    private func value(for object: SketchObject) -> String {
         if case .caption(let text) = object.kind {
             return text
         }
-        if let measurement = model.evaluated(object.id).text, !measurement.isEmpty {
+        let measurement = model.evaluated(object.id).text
+        if let measurement, !measurement.isEmpty {
             return measurement
         }
         return model.definition(for: object)

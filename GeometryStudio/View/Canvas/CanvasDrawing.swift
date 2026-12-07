@@ -15,13 +15,16 @@ extension SketchCanvas {
         drawGrid(context: &context, size: size, rect: rect)
         drawCoordinateSystems(context: &context, size: size)
 
+        let ordered = model.objectsInDrawOrder
         var evaluator = model.evaluator()
-        drawPaths(context: &context, size: size, rect: rect, evaluator: &evaluator)
+        drawPaths(context: &context, size: size, rect: rect,
+                  evaluator: &evaluator, ordered: ordered)
 
         // Interactive chrome sits around the geometry it edits.
         drawDraft(context: &context, size: size)
         drawSmartGuides(context: &context, size: size)
-        drawAnnotations(context: &context, size: size, evaluator: &evaluator)
+        drawAnnotations(context: &context, size: size,
+                        evaluator: &evaluator, ordered: ordered)
         drawSelectionHandles(context: &context, size: size)
         drawScaleBar(context: &context, size: size)
         drawMarquee(context: &context, size: size)
@@ -30,9 +33,8 @@ extension SketchCanvas {
     /// Draws only the sketch's paths: traces, fills under the strokes, then
     /// strokes with a ghost glow behind a selected path.
     func drawPaths(context: inout GraphicsContext, size: CGSize, rect: WorldRect,
-                   evaluator: inout GeometryEval) {
+                   evaluator: inout GeometryEval, ordered: [SketchObject]) {
         drawTraces(context: &context, size: size)
-        let ordered = model.objects.sorted { $0.order < $1.order }
 
         // Fills first: polygons, circles and filled arcs sit under the lines.
         for object in ordered where object.visible {
@@ -65,12 +67,15 @@ extension SketchCanvas {
     /// Draws the objects that do not contribute a stroked path: vectors, angle
     /// marks, points, labels and parameter cards.
     func drawAnnotations(context: inout GraphicsContext, size: CGSize,
-                         evaluator: inout GeometryEval) {
+                         evaluator: inout GeometryEval, ordered: [SketchObject]) {
         drawVectors(context: &context, size: size, evaluator: &evaluator)
-        drawAngles(context: &context, size: size, evaluator: &evaluator)
-        drawPoints(context: &context, size: size, evaluator: &evaluator)
-        drawTexts(context: &context, size: size, evaluator: &evaluator)
-        drawParameters(context: &context, size: size)
+        drawAngles(context: &context, size: size, evaluator: &evaluator,
+                   ordered: ordered)
+        drawPoints(context: &context, size: size, evaluator: &evaluator,
+                   ordered: ordered)
+        drawTexts(context: &context, size: size, evaluator: &evaluator,
+                  ordered: ordered)
+        drawParameters(context: &context, size: size, ordered: ordered)
     }
 
     /// Draws the CPU background beneath the Metal geometry: grid, axes, labels
@@ -85,9 +90,8 @@ extension SketchCanvas {
     /// sketch stays readable if the GPU layer never presents. Fills blend at half
     /// alpha until the first Metal frame; strokes are opaque and safe to overdraw.
     func drawMetalFallback(context: inout GraphicsContext, size: CGSize,
-                                   rect: WorldRect) {
+                           rect: WorldRect, ordered: [SketchObject]) {
         var evaluator = model.evaluator()
-        let ordered = model.objects.sorted { $0.order < $1.order }
         // Fills only while the GPU layer has never presented.
         if !metalReady {
             drawTraces(context: &context, size: size)
@@ -126,54 +130,21 @@ extension SketchCanvas {
     /// fills and strokes the GPU never presented.
     func drawForeground(context: inout GraphicsContext, size: CGSize) {
         var e = model.evaluator()
+        let ordered = model.objectsInDrawOrder
         // Repeated strokes are the safety net for a GPU layer that never draws.
         if usesMetal {
             drawMetalFallback(context: &context, size: size,
-                              rect: model.visibleRect(size: size))
+                              rect: model.visibleRect(size: size), ordered: ordered)
         }
         drawDraft(context: &context, size: size)
         drawSmartGuides(context: &context, size: size)
         drawVectors(context: &context, size: size, evaluator: &e)
-        drawAngles(context: &context, size: size, evaluator: &e)
-        drawPoints(context: &context, size: size, evaluator: &e)
-        drawTexts(context: &context, size: size, evaluator: &e)
-        drawParameters(context: &context, size: size)
+        drawAngles(context: &context, size: size, evaluator: &e, ordered: ordered)
+        drawPoints(context: &context, size: size, evaluator: &e, ordered: ordered)
+        drawTexts(context: &context, size: size, evaluator: &e, ordered: ordered)
+        drawParameters(context: &context, size: size, ordered: ordered)
         drawSelectionHandles(context: &context, size: size)
         drawScaleBar(context: &context, size: size)
         drawMarquee(context: &context, size: size)
     }
-
-
-    // MARK: live overlays
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
