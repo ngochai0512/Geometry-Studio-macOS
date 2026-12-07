@@ -90,152 +90,47 @@ extension SVGExporter {
         return parts
     }
 
-    /// Builds the path for a triangular grid.
-    /// Rows sit `plan.y`'s minor step apart; two sloped families at ±√3
-    /// complete the triangles, offset by twice the row height.
+    /// Builds the triangular grid path from the shared world-space rules.
     private func triangularGridPath(plan: GridMetrics.Plan) -> String {
-        let rect = visibleRect
-        let side = plan.x.spacing.minor
-        let height = max(plan.y.spacing.minor, side * sqrt(3) / 2 * 0.5)
-        guard height > 0, height.isFinite else {
-            return ""
-        }
-        var d = ""
-        // Horizontal rows across the visible rectangle.
-        let firstRow = Int(floor(rect.minY / height)) - 1
-        let lastRow = Int(ceil(rect.maxY / height)) + 1
-        guard firstRow <= lastRow else {
-            return ""
-        }
-        for row in firstRow...lastRow {
-            let y = Double(row) * height
-            let a = screen(Vec2(rect.minX, y))
-            let b = screen(Vec2(rect.maxX, y))
-            d += "M \(num(a.x)) \(num(a.y)) L \(num(b.x)) \(num(b.y)) "
-        }
-
-        // The two sloped families complete the triangles.
-        let slope = sqrt(3.0)
-        let corners = [
-            Vec2(rect.minX, rect.minY),
-            Vec2(rect.minX, rect.maxY),
-            Vec2(rect.maxX, rect.minY),
-            Vec2(rect.maxX, rect.maxY)
-        ]
-        for family in [slope, -slope] {
-            let offsets = corners.map { $0.y - family * $0.x }
-            guard let minOffset = offsets.min(), let maxOffset = offsets.max() else {
-                continue
-            }
-            let rootStep = 2 * height
-            let first = Int(floor(minOffset / rootStep)) - 1
-            let last = Int(ceil(maxOffset / rootStep)) + 1
-            guard first <= last else {
-                continue
-            }
-            for index in first...last {
-                let offset = Double(index) * rootStep
-                let a = screen(Vec2(rect.minX, family * rect.minX + offset))
-                let b = screen(Vec2(rect.maxX, family * rect.maxX + offset))
-                d += "M \(num(a.x)) \(num(a.y)) L \(num(b.x)) \(num(b.y)) "
-            }
-        }
-        return d
+        gridPath(GridMetrics.triangularLines(rect: visibleRect, plan: plan))
     }
 
-    /// Builds the path for an isometric grid.
-    /// Columns sit `plan.x`'s minor step × √3/2 apart on x; two sloped families
-    /// at ±1/√3 cross them, so the result reads as 30° isometric paper.
+    /// Builds the isometric grid path from the shared world-space rules.
     private func isometricGridPath(plan: GridMetrics.Plan) -> String {
-        let rect = visibleRect
-        let columnSpacing = plan.x.spacing.minor * sqrt(3) / 2
-        let offsetStep = plan.y.spacing.minor
-        guard columnSpacing > 0, offsetStep > 0,
-              columnSpacing.isFinite, offsetStep.isFinite else {
-            return ""
-        }
-        var d = ""
-        // Vertical columns across the visible rectangle.
-        let firstColumn = Int(floor(rect.minX / columnSpacing)) - 1
-        let lastColumn = Int(ceil(rect.maxX / columnSpacing)) + 1
-        guard firstColumn <= lastColumn else {
-            return ""
-        }
-        for column in firstColumn...lastColumn {
-            let x = Double(column) * columnSpacing
-            let a = screen(Vec2(x, rect.minY))
-            let b = screen(Vec2(x, rect.maxY))
-            d += "M \(num(a.x)) \(num(a.y)) L \(num(b.x)) \(num(b.y)) "
-        }
+        gridPath(GridMetrics.isometricLines(rect: visibleRect, plan: plan))
+    }
 
-        // The two gentle families cross the columns at 30°.
-        let slope = 1 / sqrt(3.0)
-        let corners = [
-            Vec2(rect.minX, rect.minY),
-            Vec2(rect.minX, rect.maxY),
-            Vec2(rect.maxX, rect.minY),
-            Vec2(rect.maxX, rect.maxY)
-        ]
-        for family in [slope, -slope] {
-            let offsets = corners.map { $0.y - family * $0.x }
-            guard let minOffset = offsets.min(), let maxOffset = offsets.max() else {
-                continue
-            }
-            let first = Int(floor(minOffset / offsetStep)) - 1
-            let last = Int(ceil(maxOffset / offsetStep)) + 1
-            guard first <= last else {
-                continue
-            }
-            for index in first...last {
-                let offset = Double(index) * offsetStep
-                let a = screen(Vec2(rect.minX, family * rect.minX + offset))
-                let b = screen(Vec2(rect.maxX, family * rect.maxX + offset))
-                d += "M \(num(a.x)) \(num(a.y)) L \(num(b.x)) \(num(b.y)) "
-            }
+    /// Joins world-space grid rules into one SVG path, projecting each endpoint.
+    private func gridPath(_ rules: [GridMetrics.Line]) -> String {
+        var d = ""
+        for rule in rules {
+            let a = screen(rule.from)
+            let b = screen(rule.to)
+            d += "M \(num(a.x)) \(num(a.y)) L \(num(b.x)) \(num(b.y)) "
         }
         return d
     }
 
-    /// Builds the path for a polar grid of rings and spokes around the origin.
-    /// Rings step out by the minor spacing and are built only from the nearest
-    /// and farthest visible radius; 24 spokes at π/12 intervals run past the
-    /// farthest visible corner.
+    /// Builds the polar grid path from the shared rings and spokes.
+    /// Each ring is drawn as two half-circle arcs; spokes run past the farthest
+    /// visible corner so they leave the page.
     private func polarGridPath(plan: GridMetrics.Plan) -> String {
-        let rect = visibleRect
+        guard let grid = GridMetrics.polarGrid(rect: visibleRect, plan: plan) else {
+            return ""
+        }
         let center = screen(.zero)
-        let step = plan.x.spacing.minor
-        guard step > 0, step.isFinite else {
-            return ""
-        }
-        let corners = [
-            Vec2(rect.minX, rect.minY),
-            Vec2(rect.minX, rect.maxY),
-            Vec2(rect.maxX, rect.minY),
-            Vec2(rect.maxX, rect.maxY)
-        ]
-        let maxRadius = corners.map(\.length).max() ?? 0
-        let minRadius = corners.map(\.length).min() ?? 0
-        guard maxRadius > 0, maxRadius.isFinite else {
-            return ""
-        }
-        let firstRing = max(0, Int(floor(minRadius / step)))
-        let lastRing = max(firstRing, Int(ceil(maxRadius / step)))
         var d = ""
-        // Concentric rings, each drawn as two half-circle arcs.
-        for ring in firstRing...lastRing {
-            let radius = Double(ring) * step
-            let rx = radius * settings.scale
-            let ry = radius * settings.scale
+        for ring in grid.rings {
+            let rx = ring.radius * settings.scale
+            let ry = ring.radius * settings.scale
             d += "M \(num(center.x - rx)) \(num(center.y)) "
             d += "A \(num(rx)) \(num(ry)) 0 1 0 \(num(center.x + rx)) \(num(center.y)) "
             d += "A \(num(rx)) \(num(ry)) 0 1 0 \(num(center.x - rx)) \(num(center.y)) "
         }
-        // Spokes out past the farthest corner.
-        let spokeLength = maxRadius * settings.scale + 24
-        for index in 0..<24 {
-            let angle = Double(index) * .pi / 12
+        let spokeLength = grid.maxRadius * settings.scale + 24
+        for spoke in grid.spokes {
             d += "M \(num(center.x)) \(num(center.y)) L "
-            d += "\(num(center.x + cos(angle) * spokeLength)) \(num(center.y - sin(angle) * spokeLength)) "
+            d += "\(num(center.x + cos(spoke.angle) * spokeLength)) \(num(center.y - sin(spoke.angle) * spokeLength)) "
         }
         return d
     }

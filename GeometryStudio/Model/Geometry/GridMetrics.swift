@@ -206,6 +206,158 @@ enum GridMetrics {
         return first..<(last + 1)
     }
 
+    // MARK: - grid geometry
+
+    /// One grid rule in world space; `major` marks the heavier tier.
+    struct Line: Equatable {
+        var from: Vec2
+        var to: Vec2
+        var major: Bool
+    }
+
+    /// One concentric ring of the polar grid, in world units.
+    struct Ring: Equatable {
+        var radius: Double
+        var major: Bool
+    }
+
+    /// One radial spoke of the polar grid, as an angle from the positive x axis.
+    struct Spoke: Equatable {
+        var angle: Double
+        var major: Bool
+    }
+
+    /// The polar grid around the origin. `maxRadius` is the farthest visible
+    /// corner in world units, used to extend the spokes.
+    struct PolarGrid: Equatable {
+        var rings: [Ring]
+        var spokes: [Spoke]
+        var maxRadius: Double
+    }
+
+    /// Returns the four corners of a world rectangle, in the order the sloped
+    /// grid families use.
+    private static func corners(_ rect: WorldRect) -> [Vec2] {
+        [
+            Vec2(rect.minX, rect.minY),
+            Vec2(rect.minX, rect.maxY),
+            Vec2(rect.maxX, rect.minY),
+            Vec2(rect.maxX, rect.maxY)
+        ]
+    }
+
+    /// Builds the triangular grid's horizontal and ±√3 rules, split into the
+    /// minor and major tiers. Horizontal rows step by the y minor spacing; the
+    /// sloped families step by twice the row height.
+    static func triangularLines(rect: WorldRect, plan: Plan) -> [Line] {
+        let side = plan.x.spacing.minor
+        let rowHeight = max(plan.y.spacing.minor, side * sqrt(3) / 2 * 0.5)
+        guard side > 0, rowHeight > 0, side.isFinite, rowHeight.isFinite else {
+            return []
+        }
+        let subdivisions = max(1, plan.x.spacing.subdivisions)
+        var lines: [Line] = []
+        let firstRow = Int(floor(rect.minY / rowHeight)) - 1
+        let lastRow = Int(ceil(rect.maxY / rowHeight)) + 1
+        guard firstRow <= lastRow else {
+            return []
+        }
+        for row in firstRow...lastRow {
+            let y = Double(row) * rowHeight
+            lines.append(Line(from: Vec2(rect.minX, y), to: Vec2(rect.maxX, y),
+                              major: row % subdivisions == 0))
+        }
+        let slope = sqrt(3.0)
+        let rectCorners = corners(rect)
+        let rootStep = 2 * rowHeight
+        for family in [slope, -slope] {
+            let offsets = rectCorners.map { $0.y - family * $0.x }
+            guard let minOffset = offsets.min(), let maxOffset = offsets.max() else {
+                continue
+            }
+            let first = Int(floor(minOffset / rootStep)) - 1
+            let last = Int(ceil(maxOffset / rootStep)) + 1
+            guard first <= last else {
+                continue
+            }
+            for index in first...last {
+                let offset = Double(index) * rootStep
+                lines.append(Line(from: Vec2(rect.minX, family * rect.minX + offset),
+                                  to: Vec2(rect.maxX, family * rect.maxX + offset),
+                                  major: index % subdivisions == 0))
+            }
+        }
+        return lines
+    }
+
+    /// Builds the isometric grid's vertical columns and ±1/√3 rules, split into
+    /// the minor and major tiers. Columns step by the x minor spacing × √3/2.
+    static func isometricLines(rect: WorldRect, plan: Plan) -> [Line] {
+        let columnSpacing = plan.x.spacing.minor * sqrt(3) / 2
+        let offsetStep = plan.y.spacing.minor
+        guard columnSpacing > 0, offsetStep > 0,
+              columnSpacing.isFinite, offsetStep.isFinite else {
+            return []
+        }
+        let subdivisions = max(1, plan.x.spacing.subdivisions)
+        var lines: [Line] = []
+        let firstColumn = Int(floor(rect.minX / columnSpacing)) - 1
+        let lastColumn = Int(ceil(rect.maxX / columnSpacing)) + 1
+        guard firstColumn <= lastColumn else {
+            return []
+        }
+        for column in firstColumn...lastColumn {
+            let x = Double(column) * columnSpacing
+            lines.append(Line(from: Vec2(x, rect.minY), to: Vec2(x, rect.maxY),
+                              major: column % subdivisions == 0))
+        }
+        let slope = 1 / sqrt(3.0)
+        let rectCorners = corners(rect)
+        for family in [slope, -slope] {
+            let offsets = rectCorners.map { $0.y - family * $0.x }
+            guard let minOffset = offsets.min(), let maxOffset = offsets.max() else {
+                continue
+            }
+            let first = Int(floor(minOffset / offsetStep)) - 1
+            let last = Int(ceil(maxOffset / offsetStep)) + 1
+            guard first <= last else {
+                continue
+            }
+            for index in first...last {
+                let offset = Double(index) * offsetStep
+                lines.append(Line(from: Vec2(rect.minX, family * rect.minX + offset),
+                                  to: Vec2(rect.maxX, family * rect.maxX + offset),
+                                  major: index % subdivisions == 0))
+            }
+        }
+        return lines
+    }
+
+    /// Builds the polar grid's rings and spokes around the world origin. Rings
+    /// cover only the radii the viewport crosses, so a viewport far from the
+    /// origin never enumerates empty space; spokes are 24 angles at π/12.
+    static func polarGrid(rect: WorldRect, plan: Plan) -> PolarGrid? {
+        let step = plan.x.spacing.minor
+        guard step > 0, step.isFinite else {
+            return nil
+        }
+        let radii = corners(rect).map(\.length)
+        guard let minRadius = radii.min(), let maxRadius = radii.max(),
+              maxRadius.isFinite, maxRadius > 0 else {
+            return nil
+        }
+        let subdivisions = max(1, plan.x.spacing.subdivisions)
+        let firstRing = max(0, Int(floor(minRadius / step)))
+        let lastRing = max(firstRing, Int(ceil(maxRadius / step)))
+        let rings = (firstRing...lastRing).map { ring in
+            Ring(radius: Double(ring) * step, major: ring % subdivisions == 0)
+        }
+        let spokes = (0..<24).map { index in
+            Spoke(angle: Double(index) * .pi / 12, major: index % 6 == 0)
+        }
+        return PolarGrid(rings: rings, spokes: spokes, maxRadius: maxRadius)
+    }
+
     // MARK: - labels
 
     /// Formats one axis value in display units. Plain decimals are used for

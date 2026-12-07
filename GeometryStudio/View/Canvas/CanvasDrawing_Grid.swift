@@ -393,208 +393,66 @@ extension SketchCanvas {
 
     // MARK: - triangular
 
-    /// Draws a triangular grid: horizontal rows plus two diagonal families at
-    /// slopes ±√3. Rows and diagonal offsets come from the visible index range,
-    /// so only the lines crossing the viewport are built.
+    /// Draws a triangular grid from the shared world-space rules: horizontal
+    /// rows plus two diagonal families at slopes ±√3.
     func drawTriangularGrid(context: inout GraphicsContext, size: CGSize,
                             rect: WorldRect, plan: GridMetrics.Plan) {
-        let side = plan.x.spacing.minor
-        let rowHeight = max(plan.y.spacing.minor, side * sqrt(3) / 2 * 0.5)
-        guard side > 0, rowHeight > 0, side.isFinite, rowHeight.isFinite else {
-            return
-        }
-        let subdivisions = max(1, plan.x.spacing.subdivisions)
-        var minor = Path()
-        var major = Path()
-        let firstRow = Int(floor(rect.minY / rowHeight)) - 1
-        let lastRow = Int(ceil(rect.maxY / rowHeight)) + 1
-        guard firstRow <= lastRow else {
-            return
-        }
-        for row in firstRow...lastRow {
-            let y = Double(row) * rowHeight
-            let a = model.screenPoint(Vec2(rect.minX, y), size: size)
-            let b = model.screenPoint(Vec2(rect.maxX, y), size: size)
-            if row % subdivisions == 0 {
-                major.move(to: a)
-                major.addLine(to: b)
-            } else {
-                minor.move(to: a)
-                minor.addLine(to: b)
-            }
-        }
-
-        let slope = sqrt(3.0)
-        let corners = [
-            Vec2(rect.minX, rect.minY),
-            Vec2(rect.minX, rect.maxY),
-            Vec2(rect.maxX, rect.minY),
-            Vec2(rect.maxX, rect.maxY)
-        ]
-        for family in [slope, -slope] {
-            let offsets = corners.map { $0.y - family * $0.x }
-            guard let minOffset = offsets.min(), let maxOffset = offsets.max() else {
-                continue
-            }
-            let rootStep = 2 * rowHeight
-            let first = Int(floor(minOffset / rootStep)) - 1
-            let last = Int(ceil(maxOffset / rootStep)) + 1
-            guard first <= last else {
-                continue
-            }
-            for index in first...last {
-                let offset = Double(index) * rootStep
-                let a = model.screenPoint(Vec2(rect.minX, family * rect.minX + offset), size: size)
-                let b = model.screenPoint(Vec2(rect.maxX, family * rect.maxX + offset), size: size)
-                if index % subdivisions == 0 {
-                    major.move(to: a)
-                    major.addLine(to: b)
-                } else {
-                    minor.move(to: a)
-                    minor.addLine(to: b)
-                }
-            }
-        }
-        let bold = model.settings.gridBold
-        let color = palette.grid
-        context.stroke(minor, with: .color(opaqueGridColor(color, alpha: bold
-                                                          ? GridMetrics.boldMinorGridOpacity
-                                                          : GridMetrics.minorGridOpacity)),
-                       lineWidth: pixelLineWidth(1))
-        context.stroke(major, with: .color(opaqueGridColor(color, alpha: bold
-                                                          ? GridMetrics.boldMajorGridOpacity
-                                                          : GridMetrics.majorGridOpacity)),
-                       lineWidth: pixelLineWidth(bold ? 2 : 1))
+        strokeGrid(GridMetrics.triangularLines(rect: rect, plan: plan),
+                   context: &context, size: size)
     }
 
     // MARK: - isometric
 
-    /// Draws an isometric grid: vertical columns plus two shallow diagonal
-    /// families at slopes ±1/√3, clipped by visible index ranges.
+    /// Draws an isometric grid from the shared world-space rules: vertical
+    /// columns plus two shallow diagonal families at slopes ±1/√3.
     func drawIsometricGrid(context: inout GraphicsContext, size: CGSize,
                            rect: WorldRect, plan: GridMetrics.Plan) {
-        let columnSpacing = plan.x.spacing.minor * sqrt(3) / 2
-        let offsetStep = plan.y.spacing.minor
-        guard columnSpacing > 0, offsetStep > 0,
-              columnSpacing.isFinite, offsetStep.isFinite else {
-            return
-        }
-        let subdivisions = max(1, plan.x.spacing.subdivisions)
-        var minor = Path()
-        var major = Path()
-        let firstColumn = Int(floor(rect.minX / columnSpacing)) - 1
-        let lastColumn = Int(ceil(rect.maxX / columnSpacing)) + 1
-        guard firstColumn <= lastColumn else {
-            return
-        }
-        for column in firstColumn...lastColumn {
-            let x = Double(column) * columnSpacing
-            let a = model.screenPoint(Vec2(x, rect.minY), size: size)
-            let b = model.screenPoint(Vec2(x, rect.maxY), size: size)
-            if column % subdivisions == 0 {
-                major.move(to: a)
-                major.addLine(to: b)
-            } else {
-                minor.move(to: a)
-                minor.addLine(to: b)
-            }
-        }
-
-        let slope = 1 / sqrt(3.0)
-        let corners = [
-            Vec2(rect.minX, rect.minY),
-            Vec2(rect.minX, rect.maxY),
-            Vec2(rect.maxX, rect.minY),
-            Vec2(rect.maxX, rect.maxY)
-        ]
-        for family in [slope, -slope] {
-            let offsets = corners.map { $0.y - family * $0.x }
-            guard let minOffset = offsets.min(), let maxOffset = offsets.max() else {
-                continue
-            }
-            let first = Int(floor(minOffset / offsetStep)) - 1
-            let last = Int(ceil(maxOffset / offsetStep)) + 1
-            guard first <= last else {
-                continue
-            }
-            for index in first...last {
-                let offset = Double(index) * offsetStep
-                let a = model.screenPoint(Vec2(rect.minX, family * rect.minX + offset), size: size)
-                let b = model.screenPoint(Vec2(rect.maxX, family * rect.maxX + offset), size: size)
-                if index % subdivisions == 0 {
-                    major.move(to: a)
-                    major.addLine(to: b)
-                } else {
-                    minor.move(to: a)
-                    minor.addLine(to: b)
-                }
-            }
-        }
-        let bold = model.settings.gridBold
-        let color = palette.grid
-        context.stroke(minor, with: .color(opaqueGridColor(color, alpha: bold
-                                                          ? GridMetrics.boldMinorGridOpacity
-                                                          : GridMetrics.minorGridOpacity)),
-                       lineWidth: pixelLineWidth(1))
-        context.stroke(major, with: .color(opaqueGridColor(color, alpha: bold
-                                                          ? GridMetrics.boldMajorGridOpacity
-                                                          : GridMetrics.majorGridOpacity)),
-                       lineWidth: pixelLineWidth(bold ? 2 : 1))
+        strokeGrid(GridMetrics.isometricLines(rect: rect, plan: plan),
+                   context: &context, size: size)
     }
 
     // MARK: - polar
 
-    /// Draws concentric rings and 24 spokes around the world origin. Rings are
-    /// built from the nearest and farthest visible radius, so a viewport far
-    /// from the origin still draws only the rings that cross it.
+    /// Draws the shared polar rings and spokes around the world origin, using
+    /// the canvas's axis scales for each ellipse and the visible corners for the
+    /// spoke length.
     func drawPolarGrid(context: inout GraphicsContext, size: CGSize,
                        rect: WorldRect, plan: GridMetrics.Plan) {
-        let step = plan.x.spacing.minor
-        guard step > 0, step.isFinite else {
+        guard let grid = GridMetrics.polarGrid(rect: rect, plan: plan) else {
             return
         }
         let center = model.screenPoint(Vec2(0, 0), size: size)
-        let corners = [
-            Vec2(rect.minX, rect.minY),
-            Vec2(rect.minX, rect.maxY),
-            Vec2(rect.maxX, rect.minY),
-            Vec2(rect.maxX, rect.maxY)
-        ]
-        let radii = corners.map(\.length)
-        guard let minRadius = radii.min(), let maxRadius = radii.max(),
-              maxRadius.isFinite, maxRadius > 0 else {
-            return
-        }
-        let subdivisions = max(1, plan.x.spacing.subdivisions)
-        let firstRing = max(0, Int(floor(minRadius / step)))
-        let lastRing = max(firstRing, Int(ceil(maxRadius / step)))
         var minor = Path()
         var major = Path()
-        for ring in firstRing...lastRing {
-            let radius = Double(ring) * step
-            let rx = CGFloat(radius * model.scaleX)
-            let ry = CGFloat(radius * model.scaleY)
+        for ring in grid.rings {
+            let rx = CGFloat(ring.radius * model.scaleX)
+            let ry = CGFloat(ring.radius * model.scaleY)
             guard rx.isFinite, ry.isFinite, rx < 1e9, ry < 1e9 else {
                 continue
             }
             let ellipse = CGRect(x: center.x - rx, y: center.y - ry,
                                  width: rx * 2, height: ry * 2)
-            if ring % subdivisions == 0 {
+            if ring.major {
                 major.addEllipse(in: ellipse)
             } else {
                 minor.addEllipse(in: ellipse)
             }
         }
+        let corners = [
+            Vec2(rect.minX, rect.minY),
+            Vec2(rect.minX, rect.maxY),
+            Vec2(rect.maxX, rect.minY),
+            Vec2(rect.maxX, rect.maxY)
+        ]
         let maxScreenRadius = corners.map { corner -> Double in
             let p = model.screenPoint(corner, size: size)
             return hypot(Double(p.x - center.x), Double(p.y - center.y))
         }.max() ?? 0
         let spokeLength = maxScreenRadius + 32
-        for index in 0..<24 {
-            let angle = Double(index) * .pi / 12
-            let end = CGPoint(x: center.x + cos(angle) * spokeLength,
-                              y: center.y - sin(angle) * spokeLength)
-            if index % 6 == 0 {
+        for spoke in grid.spokes {
+            let end = CGPoint(x: center.x + cos(spoke.angle) * spokeLength,
+                              y: center.y - sin(spoke.angle) * spokeLength)
+            if spoke.major {
                 major.move(to: center)
                 major.addLine(to: end)
             } else {
@@ -602,6 +460,32 @@ extension SketchCanvas {
                 minor.addLine(to: end)
             }
         }
+        strokeGrid(minor: minor, major: major, context: &context)
+    }
+
+    /// Projects world-space grid rules into the canvas and groups them into the
+    /// minor and major tiers.
+    private func strokeGrid(_ rules: [GridMetrics.Line],
+                            context: inout GraphicsContext, size: CGSize) {
+        var minor = Path()
+        var major = Path()
+        for rule in rules {
+            let a = model.screenPoint(rule.from, size: size)
+            let b = model.screenPoint(rule.to, size: size)
+            if rule.major {
+                major.move(to: a)
+                major.addLine(to: b)
+            } else {
+                minor.move(to: a)
+                minor.addLine(to: b)
+            }
+        }
+        strokeGrid(minor: minor, major: major, context: &context)
+    }
+
+    /// Strokes the grid's minor and major paths with the theme's opacities and
+    /// the bold-mode widths.
+    private func strokeGrid(minor: Path, major: Path, context: inout GraphicsContext) {
         let bold = model.settings.gridBold
         let color = palette.grid
         context.stroke(minor, with: .color(opaqueGridColor(color, alpha: bold
