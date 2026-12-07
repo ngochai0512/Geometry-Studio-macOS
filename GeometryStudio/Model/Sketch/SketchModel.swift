@@ -187,7 +187,6 @@ final class SketchModel {
         selection.compactMap { id in objects.first(where: { $0.id == id }) }
     }
 
-
     // MARK: document lifecycle
 
     /// Builds a model holding the built-in sample sketch, seeded without undo steps.
@@ -289,29 +288,4 @@ final class SketchModel {
             objects[i].showLabel = true
         }
     }
-
-    // MARK: undo
-
-
-
-
-
-
-
-
-
-
-
-
-    // MARK: object helpers
-
-
-
-
-
-
-
-
-
-
 }

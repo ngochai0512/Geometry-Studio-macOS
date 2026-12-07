@@ -4,18 +4,6 @@ import Foundation
 
 // MARK: - Object model
 
-
-
-
-
-
-
-
-
-
-
-
-
 enum ObjectKind: Codable, Hashable {
     case freePoint
     case pointOnPath(path: UUID, param: Double)

@@ -113,5 +113,3 @@ enum SketchTool: String, CaseIterable, Identifiable {
         }
     }
 }
-
-// MARK: - The editing model

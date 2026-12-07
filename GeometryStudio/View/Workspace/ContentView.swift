@@ -362,27 +362,12 @@ struct ContentView: View {
         keyMonitor = nil
     }
 
-    // MARK: toolbar
-
-
-
-
-
-
-
-
-
-    // MARK: scroll monitor
-
-
-
     var inspectorVisibleBinding: Binding<Bool> {
         Binding(
             get: { model.presentationMode ? false : model.inspectorVisible },
             set: { model.inspectorVisible = $0 }
         )
     }
-
 
     // MARK: palette and templates
 
@@ -400,7 +385,6 @@ struct ContentView: View {
             }
         }
     }
-
 
     // MARK: selection helpers
 

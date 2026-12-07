@@ -282,20 +282,6 @@ struct GeometryEval {
         return result
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /// Returns the point an object resolves to, or nil; cached for the draw.
     mutating func point(_ id: UUID) -> Vec2? {
         evaluate(id).point
@@ -677,28 +663,4 @@ struct GeometryEval {
         }
         return result
     }
-
-    // MARK: - Measurements
-
-
-
-
-
-
-
-
-    // MARK: - Transforms
-
-
-
-
-
-    // MARK: - Formatting
-
-
-
-
-
-
-
 }

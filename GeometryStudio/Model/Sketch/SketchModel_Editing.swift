@@ -802,23 +802,6 @@ extension SketchModel {
         }
     }
 
-    /// Moves an object by a world delta: free points and captions move position,
-    /// measurements, calculations, angles and tables move their label offset, and
-    /// other kinds ignore it.
-    func translateObject(_ id: UUID, by delta: Vec2) {
-        guard let i = index(of: id), !objects[i].isLocked else {
-            return
-        }
-        switch objects[i].kind {
-        case .freePoint, .caption:
-            objects[i].position = (objects[i].position ?? .zero) + delta
-        case .measurement, .calculation, .angle, .table:
-            objects[i].offset = objects[i].offset + delta
-        default:
-            break
-        }
-    }
-
     /// Stores where an object's label sits relative to its anchor, in world units.
     func setLabelOffset(_ id: UUID, _ offset: Vec2) {
         guard let i = index(of: id), !objects[i].isLocked else {
@@ -833,36 +816,6 @@ extension SketchModel {
             return
         }
         objects[i].position = position
-    }
-
-    /// Replaces the text of a caption, in one undo step.
-    func setCaptionText(_ id: UUID, _ text: String) {
-        guard let i = index(of: id), !objects[i].isLocked else {
-            return
-        }
-        if case .caption = objects[i].kind {
-            checkpoint("Edit Text")
-            objects[i].kind = .caption(text)
-        }
-    }
-
-    /// Nudges a label by a world delta: measurements, calculations, angles and
-    /// tables move their offset, captions their position.
-    func moveLabel(_ id: UUID, by delta: Vec2) {
-        guard let i = index(of: id), !objects[i].isLocked else {
-            return
-        }
-        if case .measurement = objects[i].kind {
-            objects[i].offset = objects[i].offset + delta
-        } else if case .calculation = objects[i].kind {
-            objects[i].offset = objects[i].offset + delta
-        } else if case .caption = objects[i].kind {
-            objects[i].position = (objects[i].position ?? .zero) + delta
-        } else if case .angle = objects[i].kind {
-            objects[i].offset = objects[i].offset + delta
-        } else if case .table = objects[i].kind {
-            objects[i].offset = objects[i].offset + delta
-        }
     }
 
 }

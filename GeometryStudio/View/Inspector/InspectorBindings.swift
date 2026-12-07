@@ -8,36 +8,6 @@ import AppKit
 
 extension InspectorView {
 
-    // MARK: - Predicates and descriptions
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    // MARK: - Object bindings
-
-
-
-
-
-
-
-
-
-
-
-
-
     // MARK: - Selection binding
 
     /// The layer list selects through a set; the model keeps click order so a
@@ -265,14 +235,4 @@ extension InspectorView {
     var displayUnit: Double {
         max(model.settings.lengthUnit.perUnit, 1e-6)
     }
-
-
-
-
-
-
-
-
-
-
 }
