@@ -6,9 +6,9 @@ Anyone adding a new **object family** (arc, mark, vector, table, picture, button
 
 ## Status snapshot
 
-Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing, locus, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned JSON `.gsp` save/open, document-based windows with autosave, Versions, Open Recent and tabs, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gsp` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, a double-click object action menu and a script view with a floating command bar, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode.
+Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing with fading tails and a configurable length, adaptive loci, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned JSON `.gsp` save/open, document-based windows with autosave, Versions, Open Recent and tabs, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gsp` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, hot text in captions, a double-click object action menu and a script view with a floating command bar, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode.
 
-Missing outright: iterations, pictures, pages, parametric plots, hot text.
+Missing outright: iterations, pictures, pages, parametric plots.
 
 ## Tier 1 — Foundations (unblocks everything else)
 
@@ -60,15 +60,15 @@ Item 12 ships as two fill modes on the arc object: Sector (centre wedge) and Seg
 | 28 | Iterations: iterate a construction to depth, iterated images, increase/decrease depth, final-orbit view | new `Model/Iteration.swift` | L | [ ] |
 | 29 | Measurement tables: sample a driver point along its path and tabulate the selected measurements | `ObjectKind`, `GeometryEval` | M | [x] |
 | 30 | Object action menu: double-click an object for edit, hide, lock, duplicate, layering, animate, trace and delete | `Controller/CanvasGestures.swift` | S/M | [x] |
-| 31 | Hot text: measurements embedded in prose, live-updating | text object model | M | [ ] |
+| 31 | Hot text: measurements embedded in prose, live-updating | `GeometryEval`, `SketchSheets` | M | [x] |
 | 32 | Pictures: embed PNG/JPEG, move, scale, rotate, transform | `ObjectKind` + asset storage (needs #1) | M | [ ] |
 | 33 | Multiple pages per document, page thumbnails | `SketchDocument`, document UI | M | [ ] |
 | 34 | Parametric plots and plotted points | `EvalPath`, `Expression` | M | [ ] |
 | 35 | Motion controller: play/pause, speed, direction, animate along a path | `SketchModel_Animation` | S/M | [x] |
-| 36 | Locus upgrades: adaptive sampling, gooseneck handling, trace fade and length | `SketchModel_Animation` | S/M | [ ] |
+| 36 | Locus upgrades: adaptive sampling, gooseneck handling, trace fade and length | `SketchModel_Animation`, `GeometryEval_Loci` | S/M | [x] |
 | 37 | Hot links and hyperlinks inside text | text object | S | [ ] |
 
-Item 29 ships as a sampled table: six rows across the driver's path, with the driver's coordinates and each selected measurement. Item 30 ships as the object action menu on double-click rather than a canvas button object. Item 36 is partial: loci and traces exist, but locus sampling is fixed at 96 points, traces stop at 800 samples, and there is no gooseneck handling or fade.
+Item 29 ships as a sampled table: six rows across the driver's path, with the driver's coordinates and each selected measurement. Item 30 ships as the object action menu on double-click rather than a canvas button object. Item 31 embeds values with `{{name}}`: the name is a measurement, calculation, parameter or angle's label, or its printed card name plus a short id suffix when it has no label, and Insert Value in the Add Text sheet writes the token. Item 36 samples a locus adaptively around curved and gooseneck intervals, and traces fade with a configurable length in both the Core Graphics and Metal renderers.
 
 ## Tier 4 — Modern macOS
 

@@ -34,7 +34,7 @@ Start blank or open the built-in triangle sample from the welcome window and sta
 Points, segments, rays, lines, circles (centre + point, or centre + radius), arcs, polygons and interiors, midpoints, intersections, perpendiculars, parallels, bisectors, tangents, vectors, parameters, and loci. Save any construction as a reusable tool from the Tools menu, then replay it on new points.
 
 **Measure**
-Distance, length, perimeter, circumference, angle, area, radius, ratio, coordinates, arc angle/length, slope, and equations — plus a calculator for combining them. Add a measurement table to sample the selected measurements as a point moves along its path. Pick cm, inches, or pixels; degrees or radians; 0–5 decimal places.
+Distance, length, perimeter, circumference, angle, area, radius, ratio, coordinates, arc angle/length, slope, and equations — plus a calculator for combining them. Add a measurement table to sample the selected measurements as a point moves along its path. Pick cm, inches, or pixels; degrees or radians; 0–5 decimal places. Captions can embed a measurement with `{{name}}` (Insert Value in the Add Text sheet), and the value follows the sketch as it changes.
 
 **Transform**
 Mark a mirror line, centre, angle, ratio, or vector — then reflect, rotate, dilate, or translate. Copies stay live: change the original and the image follows.
@@ -43,7 +43,7 @@ Mark a mirror line, centre, angle, ratio, or vector — then reflect, rotate, di
 Standard, dense, triangular, polar, and isometric grids. The grid is drawn with Core Graphics from only the visible lines, snapped to device pixels, with a 1-2-5 adaptive step and independent x/y scales, so it stays sharp at any zoom or pan; labels switch to scientific notation for extreme values. Plot `y = …` functions with implicit multiplication and `sin x`-style shorthand — plot angles are in radians, independent of the measurement unit — add derivatives, integrals, tangents, value tables, and solve for roots and intersections. Set a graph's thickness and line style in the inspector; Settings > Appearance sets them for graphs in the open sketch and for newly plotted ones.
 
 **Bring it to life**
-Animate a point along its path (0.25×–4×, forward/reverse, step-by-frame), trace moving objects, and build loci from a driver point.
+Animate a point along its path (0.25×–4×, forward/reverse, step-by-frame), trace moving objects, and build loci from a driver point. Traces fade toward the tail and keep a length you set in Settings; loci sample adaptively so curves and goosenecks stay smooth.
 
 **Share it**
 A real Mac document app: autosave, Versions, tabs, multiple windows, and window and tab restoration across launches. Print to one page, or export vector PDF, SVG, and 2× PNG for slides and papers. Present full-screen with the chrome hidden.

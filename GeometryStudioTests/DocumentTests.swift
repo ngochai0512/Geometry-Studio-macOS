@@ -15,6 +15,8 @@ struct DocumentTests {
         #expect(settings.precision == 2)
         #expect(settings.angleUnit == .degrees)
         #expect(!settings.autoNamePoints)
+        #expect(settings.traceLength == 800)
+        #expect(settings.traceFade)
     }
 
     /// Verifies unit factors follow the 72-point inch: an inch is 2.54 cm and a pixel 2.54/72.
@@ -310,6 +312,8 @@ struct DocumentTests {
         #expect(decoded.settings.angleSnap == 0)
         // Older sketches predate unnamed points, so they keep automatic lettering.
         #expect(decoded.settings.autoNamePoints)
+        #expect(decoded.settings.traceLength == 800)
+        #expect(decoded.settings.traceFade)
     }
 
     /// Verifies the triangle template wires six point-like objects and one three-vertex polygon.

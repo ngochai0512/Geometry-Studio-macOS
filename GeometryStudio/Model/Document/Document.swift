@@ -76,6 +76,10 @@ struct CanvasSettings: Codable, Hashable {
     /// Guides that align a new point with existing points, midpoints,
     /// intersections, parallels and perpendiculars.
     var smartGuides: Bool = true
+    /// How many recent samples each trace keeps.
+    var traceLength: Int = 800
+    /// Whether older trace samples fade out toward the tail.
+    var traceFade: Bool = true
     /// Degrees between snapped drawing directions; zero turns angle snapping off.
     var angleSnap: Double = 0
     // New sketches start in centimetres by product decision. The original
@@ -118,6 +122,9 @@ struct CanvasSettings: Codable, Hashable {
         autoNamePoints = try c.decodeIfPresent(Bool.self, forKey: .autoNamePoints) ?? true
         showLengths = try c.decodeIfPresent(Bool.self, forKey: .showLengths) ?? true
         smartGuides = try c.decodeIfPresent(Bool.self, forKey: .smartGuides) ?? true
+        let storedTraceLength = try c.decodeIfPresent(Int.self, forKey: .traceLength) ?? 800
+        traceLength = min(max(storedTraceLength, 100), 3000)
+        traceFade = try c.decodeIfPresent(Bool.self, forKey: .traceFade) ?? true
         let storedAngleSnap = try c.decodeIfPresent(Double.self, forKey: .angleSnap) ?? 0
         angleSnap = CanvasSettings.angleSnapChoices.contains(storedAngleSnap) ? storedAngleSnap : 0
         lengthUnit = try c.decodeIfPresent(LengthUnit.self, forKey: .lengthUnit) ?? .cm

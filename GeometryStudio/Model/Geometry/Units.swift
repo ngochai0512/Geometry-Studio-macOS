@@ -75,6 +75,17 @@ enum SketchMetrics {
     /// Rows a measurement table samples across its driver's path, including the
     /// two end rows.
     static let measurementTableRows = 6
+
+    /// Traces: the thin stroke every renderer uses, the flat opacity when fading
+    /// is off, and the tail-to-head ramp when it is on. Core Graphics splits the
+    /// trail into `traceFadeChunks` strokes; Metal ramps every segment.
+    static let traceLineWidth = 1.1
+    static let traceOpacity = 0.5
+    static let traceTailOpacity = 0.06
+    static let traceHeadOpacity = 0.6
+    static let traceFadeChunks = 24
+    /// A trace never trims below this many samples, even from a corrupted setting.
+    static let minimumTraceSamples = 10
 }
 
 enum AngleUnit: String, Codable, CaseIterable, Identifiable {

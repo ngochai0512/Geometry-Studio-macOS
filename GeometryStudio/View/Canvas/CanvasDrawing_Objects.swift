@@ -40,20 +40,49 @@ extension SketchCanvas {
         }
     }
 
-    /// Draws each animated object's sampled history as a thin line at half
-    /// opacity, skipping owners that are hidden or hold a single sample.
+    /// Draws each animated object's sampled history as a thin line, flat at
+    /// `SketchMetrics.traceOpacity` or fading toward its head, skipping owners
+    /// that are hidden or hold a single sample.
     func drawTraces(context: inout GraphicsContext, size: CGSize) {
         for (id, points) in model.tracePaths where points.count > 1 {
             guard let object = model.objectByID(id), object.visible else {
                 continue
             }
-            var p = Path()
-            p.move(to: model.screenPoint(points[0], size: size))
-            for pt in points.dropFirst() {
-                p.addLine(to: model.screenPoint(pt, size: size))
+            let color = palette.resolve(object.style.color).color
+            let style = StrokeStyle(lineWidth: SketchMetrics.traceLineWidth,
+                                    lineCap: .round,
+                                    lineJoin: .round)
+            // A short trace or fading off keeps the even, single-stroke look.
+            if !model.settings.traceFade || points.count < 4 {
+                var path = Path()
+                path.move(to: model.screenPoint(points[0], size: size))
+                for point in points.dropFirst() {
+                    path.addLine(to: model.screenPoint(point, size: size))
+                }
+                context.stroke(path,
+                               with: .color(color.opacity(SketchMetrics.traceOpacity)),
+                               style: style)
+                continue
             }
-            context.stroke(p, with: .color(palette.resolve(object.style.color).color.opacity(0.5)),
-                           style: StrokeStyle(lineWidth: 1.1, lineCap: .round, lineJoin: .round))
+            // Chunk the trail so opacity can rise toward the head without one
+            // stroke per sample; chunks share their boundary points.
+            let chunks = min(SketchMetrics.traceFadeChunks, points.count - 1)
+            for chunk in 0..<chunks {
+                let first = chunk * (points.count - 1) / chunks
+                let last = (chunk + 1) * (points.count - 1) / chunks
+                guard last > first else {
+                    continue
+                }
+                var path = Path()
+                path.move(to: model.screenPoint(points[first], size: size))
+                for index in (first + 1)...last {
+                    path.addLine(to: model.screenPoint(points[index], size: size))
+                }
+                let progress = Double(last) / Double(points.count - 1)
+                let opacity = SketchMetrics.traceTailOpacity
+                    + (SketchMetrics.traceHeadOpacity - SketchMetrics.traceTailOpacity) * progress
+                context.stroke(path, with: .color(color.opacity(opacity)), style: style)
+            }
         }
     }
 

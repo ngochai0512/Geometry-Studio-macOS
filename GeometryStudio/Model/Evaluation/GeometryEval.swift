@@ -21,7 +21,13 @@ struct GeometryEval {
     enum Metrics {
         static let epsilon = 1e-9
         static let degenerate = 1e-12
-        static let locusSamples = 96
+        /// Seed intervals for a locus sweep, the refinement budget, and how far
+        /// (in screen points) a midpoint may deviate from its chord before the
+        /// interval splits. This makes a gooseneck or cusp refine itself.
+        static let locusSeedSamples = 16
+        static let locusMaximumSamples = 256
+        static let locusTolerancePoints = 0.75
+        static let locusMaximumDepth = 7
         static let arcFillSamples = 96
         static let locusDedupTolerance = 1e-6
         static let angleLabelRadius = 0.72

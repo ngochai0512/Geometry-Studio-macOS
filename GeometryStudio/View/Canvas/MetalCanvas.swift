@@ -243,9 +243,9 @@ struct MetalSceneBuilder {
         self.rect = model.visibleRect(size: size)
     }
 
-    /// Builds the triangle list for one frame in `order`: traces at 50% alpha,
-    /// then fills from the evaluated shape or its path, then strokes with a wide
-    /// translucent glow behind a selected path.
+    /// Builds the triangle list for one frame in `order`: traces flat or fading
+    /// toward the head, then fills from the evaluated shape or its path, then
+    /// strokes with a wide translucent glow behind a selected path.
     mutating func build() -> [MetalVertex] {
         var evaluator = model.evaluator()
         let ordered = model.objectsInDrawOrder
@@ -255,8 +255,24 @@ struct MetalSceneBuilder {
             guard let object = model.objectByID(id), object.visible else {
                 continue
             }
-            appendPolyline(points.map(screen), color: object.style.color,
-                           width: 1.1, alpha: 0.5)
+            let screenPoints = points.map(screen)
+            // A short trace or fading off keeps the even, single-stroke look.
+            if !model.settings.traceFade || points.count < 4 {
+                appendPolyline(screenPoints, color: object.style.color,
+                               width: SketchMetrics.traceLineWidth,
+                               alpha: SketchMetrics.traceOpacity)
+                continue
+            }
+            // Ramp the alpha toward the head, one segment at a time.
+            let span = Double(screenPoints.count - 1)
+            for index in 0..<(screenPoints.count - 1) {
+                let progress = Double(index + 1) / span
+                let alpha = SketchMetrics.traceTailOpacity
+                    + (SketchMetrics.traceHeadOpacity - SketchMetrics.traceTailOpacity) * progress
+                appendLine(screenPoints[index], screenPoints[index + 1],
+                           color: object.style.color,
+                           width: SketchMetrics.traceLineWidth, alpha: alpha)
+            }
         }
 
         // Fills under the outlines they belong to.

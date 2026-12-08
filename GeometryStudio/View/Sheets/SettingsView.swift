@@ -310,6 +310,22 @@ struct SettingsView: View {
             } footer: {
                 Text("These settings apply to the active sketch and become the defaults for new sketches.")
             }
+
+            Section {
+                Toggle("Fade old samples", isOn: $settings.traceFade)
+                LabeledContent("Trace length") {
+                    HStack {
+                        Slider(value: traceLengthBinding, in: 100...3000, step: 100)
+                        Text("\(settings.traceLength)")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Tracing")
+            } footer: {
+                Text("A trace keeps this many recent samples; with fading on, older samples fade toward the tail.")
+            }
         }
         .formStyle(.grouped)
         .padding(12)
@@ -345,6 +361,14 @@ struct SettingsView: View {
                 settings = updated
                 persist(updated)
             }
+        )
+    }
+
+    /// The trace-length slider works in whole samples.
+    private var traceLengthBinding: Binding<Double> {
+        Binding(
+            get: { Double(settings.traceLength) },
+            set: { settings.traceLength = Int($0.rounded()) }
         )
     }
 

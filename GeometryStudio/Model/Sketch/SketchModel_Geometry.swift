@@ -695,6 +695,8 @@ extension SketchModel {
         current.autoNamePoints = new.autoNamePoints
         current.showLengths = new.showLengths
         current.smartGuides = new.smartGuides
+        current.traceLength = new.traceLength
+        current.traceFade = new.traceFade
         current.angleSnap = new.angleSnap
         current.lengthUnit = new.lengthUnit
         current.angleUnit = new.angleUnit

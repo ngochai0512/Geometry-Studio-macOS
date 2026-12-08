@@ -454,4 +454,25 @@ struct GeometryEvalTests {
         #expect(abs(first[2] - 6) < 1e-3)
         #expect(abs(last[2] - (136.0).squareRoot()) < 1e-3)
     }
+
+    /// Verifies the adaptive locus sweep refines a curved driver path beyond its
+    /// seed samples and keeps every point on the circle. The radius is large
+    /// enough that a seed chord strays past the screen tolerance.
+    @Test("a locus sweep refines a curved path")
+    func locusRefinesCurve() throws {
+        let center = freePoint(Vec2(0, 0))
+        let rim = freePoint(Vec2(20, 0))
+        let circle = SketchObject(kind: .circle(center: center.id, through: rim.id))
+        let driver = SketchObject(kind: .pointOnPath(path: circle.id, param: 0))
+        var eval = GeometryEval(objects: [center, rim, circle, driver],
+                                settings: CanvasSettings())
+
+        let curve = try #require(eval.locusCurve(driver: driver.id, target: driver.id))
+
+        #expect(curve.count > GeometryEval.Metrics.locusSeedSamples + 1)
+        #expect(curve.count <= GeometryEval.Metrics.locusMaximumSamples)
+        for point in curve {
+            #expect(abs(point.length - 20) < 1e-9)
+        }
+    }
 }

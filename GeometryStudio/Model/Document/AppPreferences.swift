@@ -149,6 +149,8 @@ enum AppPreferences {
         static let autoNamePoints = "newSketch.autoNamePoints"
         static let showLengths = "newSketch.showLengths"
         static let smartGuides = "newSketch.smartGuides"
+        static let traceLength = "newSketch.traceLength"
+        static let traceFade = "newSketch.traceFade"
         static let angleSnap = "newSketch.angleSnap"
         static let appearance = "appearance.defaults"
         static let onboardingCompleted = "onboarding.completed"
@@ -250,6 +252,12 @@ enum AppPreferences {
         if defaults.object(forKey: Keys.smartGuides) != nil {
             settings.smartGuides = defaults.bool(forKey: Keys.smartGuides)
         }
+        if defaults.object(forKey: Keys.traceLength) != nil {
+            settings.traceLength = min(max(defaults.integer(forKey: Keys.traceLength), 100), 3000)
+        }
+        if defaults.object(forKey: Keys.traceFade) != nil {
+            settings.traceFade = defaults.bool(forKey: Keys.traceFade)
+        }
         // Keep angle snapping to a value the canvas can offer.
         if defaults.object(forKey: Keys.angleSnap) != nil {
             let stored = defaults.double(forKey: Keys.angleSnap)
@@ -294,6 +302,8 @@ enum AppPreferences {
         defaults.set(settings.autoNamePoints, forKey: Keys.autoNamePoints)
         defaults.set(settings.showLengths, forKey: Keys.showLengths)
         defaults.set(settings.smartGuides, forKey: Keys.smartGuides)
+        defaults.set(settings.traceLength, forKey: Keys.traceLength)
+        defaults.set(settings.traceFade, forKey: Keys.traceFade)
         defaults.set(settings.angleSnap, forKey: Keys.angleSnap)
     }
 

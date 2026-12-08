@@ -169,11 +169,13 @@ extension SketchModel {
     }
 
     /// Appends each traced object's current position to its trace path.
-    /// Drops samples within 0.004 world units of the last one and caps a path at 800 points.
+    /// Drops samples within 0.004 world units of the last one and trims the path
+    /// to the sketch's `traceLength` setting.
     func recordTraceSamples() {
         guard !tracedIDs.isEmpty else {
             return
         }
+        let limit = max(SketchMetrics.minimumTraceSamples, settings.traceLength)
         var e = evaluator()
         for id in tracedIDs {
             guard let p = e.evaluate(id).point else {
@@ -183,8 +185,8 @@ extension SketchModel {
             if points.last?.distance(to: p) ?? .greatestFiniteMagnitude > 0.004 {
                 points.append(p)
             }
-            if points.count > 800 {
-                points.removeFirst(points.count - 800)
+            if points.count > limit {
+                points.removeFirst(points.count - limit)
             }
             tracePaths[id] = points
         }

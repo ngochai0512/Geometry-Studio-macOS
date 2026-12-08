@@ -210,6 +210,23 @@ struct EditingTests {
         #expect(text.contains(", Δy = "))
     }
 
+    /// Verifies a trace trims itself to the sketch's configured length.
+    @Test("a trace keeps only its configured sample count")
+    func traceLengthLimit() throws {
+        let model = SketchModel()
+        model.settings.traceLength = 40
+        let point = model.add(kind: .freePoint, position: Vec2(0, 0), silent: true)
+        model.tracedIDs.insert(point)
+        let index = try #require(model.index(of: point))
+
+        for step in 0..<120 {
+            model.objects[index].position = Vec2(Double(step) * 0.5, 0)
+            model.recordTraceSamples()
+        }
+
+        #expect(model.tracePaths[point]?.count == 40)
+    }
+
     /// Verifies a selected triangle exposes three handles, and a 2× scale doubles each handle's
     /// distance from the selection centre.
     @Test("a selected polygon exposes its free vertices as transform handles")
