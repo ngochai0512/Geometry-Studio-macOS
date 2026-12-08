@@ -134,6 +134,13 @@ struct SketchCommands: Commands {
         CommandMenu("Construct") {
             constructCommandMenu(for: model)
             Divider()
+            Menu("Measure") {
+                measureCommandMenu(for: model)
+            }
+            Menu("Graph") {
+                graphCommands
+            }
+            Divider()
             Button("Add Caption") {
                 NotificationCenter.default.post(name: .openTextAnnotation, object: nil)
             }
@@ -154,10 +161,6 @@ struct SketchCommands: Commands {
                     .disabled(model.map { !$0.canApplyCustomTool(tool) } ?? true)
                 }
             }
-        }
-
-        CommandMenu("Measure") {
-            measureCommandMenu(for: model)
         }
 
         CommandMenu("Transform") {
@@ -183,186 +186,201 @@ struct SketchCommands: Commands {
             Divider()
             Button("Clear Marks") { model?.clearMarks() }
                 .disabled(model == nil)
+            Divider()
+            Menu("Animate") {
+                animationCommands
+            }
         }
 
-        CommandMenu("Graph") {
-            Button("Plot Function…") {
-                NotificationCenter.default.post(name: .openFunction, object: nil)
-            }
-            .disabled(model == nil)
-            Button("Plot Derivative") { model?.addDerivativePlot() }
-                .disabled(model == nil || model?.canPlotFromFunction != true)
-            Button("Shade Integral") { model?.addIntegralPlot() }
-                .disabled(model == nil || model?.canPlotFromFunction != true)
-            Button("Tangent at x") { model?.addTangentAt() }
-                .disabled(model == nil || model?.canPlotFromFunction != true)
-            Button("Value Table") { model?.addValueTable() }
-                .disabled(model == nil || model?.canPlotFromFunction != true)
-            Button("Find Roots") { model?.findFunctionRoots() }
-                .disabled(model == nil || model?.canPlotFromFunction != true)
-            Button("Find Intersections") { model?.findFunctionIntersections() }
-                .disabled(model == nil || model?.canPlotFromFunction != true)
-        }
-
-        CommandMenu("Animate") {
-            Button(model?.animationPointID == nil ? "Animate" : "Pause Animation") {
-                model?.toggleAnimation()
-            }
-            .keyboardShortcut("p", modifiers: [.command, .option])
-            .disabled(model == nil)
-            Button("Reverse Animation") { model?.reverseAnimation() }
-                .disabled(model == nil)
-            Menu("Animation Speed") {
-                ForEach(AnimationMetrics.speedChoices, id: \.self) { speed in
-                    Button(AnimationMetrics.speedTitle(speed)) {
-                        model?.animationSpeed = speed
-                    }
-                }
-            }
-            .disabled(model == nil)
-            Button("Step Animation") { model?.stepAnimation() }
-                .disabled(model == nil || model?.animationPointID != nil
-                          || model?.animatablePoint == nil)
-            Divider()
-            Button("Trace Selection") { model?.toggleTrace() }
-                .keyboardShortcut("t", modifiers: [.command, .shift])
-                .disabled(model == nil)
-            Button("Erase Traces") { model?.eraseTraces() }
-                .keyboardShortcut("e", modifiers: [.command, .shift])
-                .disabled(model == nil)
-        }
-
-        CommandMenu("View") {
-            Button("Zoom In") { model?.zoom(by: 1.19) }
-                .keyboardShortcut("+", modifiers: .command)
-                .disabled(model == nil)
-            Button("Zoom Out") { model?.zoom(by: 0.84) }
-                .keyboardShortcut("-", modifiers: .command)
-                .disabled(model == nil)
-            Button("Actual Size") { model?.setZoom(SketchMetrics.pixelsPerCentimetre) }
-                .keyboardShortcut("0", modifiers: .command)
-                .disabled(model == nil)
-            Button("Center Origin") { model?.centerOrigin() }
-                .disabled(model == nil)
-            Button("Fit Sketch") {
-                if let model {
-                    model.fitCanvas(size: model.canvasSize)
-                }
-            }
-            .keyboardShortcut("f", modifiers: [.command, .shift])
-            .disabled(model == nil)
-            Button("Zoom to Selection") {
-                if let model {
-                    model.zoomToSelection(size: model.canvasSize)
-                }
-            }
-            .keyboardShortcut("0", modifiers: [.command, .shift])
-            .disabled(model?.selection.isEmpty != false)
-            Menu("Axes Scale") {
-                ForEach(GridMetrics.verticalScaleChoices, id: \.self) { choice in
-                    Button {
-                        model?.setVerticalScale(choice)
-                    } label: {
-                        if model?.verticalScale == choice {
-                            Label(choice == 1 ? "Equalised (1×)" : "Vertical \(choice.formatted())×",
-                                  systemImage: "checkmark")
-                        } else {
-                            Text(choice == 1 ? "Equalised (1×)" : "Vertical \(choice.formatted())×")
-                        }
-                    }
-                }
-            }
-            .disabled(model == nil)
-            Divider()
-            Toggle("Show Grid", isOn: Binding(
-                get: { model?.settings.grid ?? true },
-                set: { model?.settings.grid = $0 }
-            ))
-            .disabled(model == nil)
-            Toggle("Show Axes", isOn: Binding(
-                get: { model?.settings.axes ?? true },
-                set: { model?.settings.axes = $0 }
-            ))
-            .disabled(model == nil)
-            Toggle("Show Labels", isOn: Binding(
-                get: { model?.settings.showLabels ?? true },
-                set: { model?.settings.showLabels = $0 }
-            ))
-            .disabled(model == nil)
-            Menu("Snapping") {
-                Toggle("Snap to Points", isOn: Binding(
-                    get: { model?.settings.snapToPoints ?? true },
-                    set: { model?.settings.snapToPoints = $0 }
-                ))
-                .disabled(model == nil)
-                Toggle("Snap to Intersections", isOn: Binding(
-                    get: { model?.settings.snapToIntersections ?? true },
-                    set: { model?.settings.snapToIntersections = $0 }
-                ))
-                .disabled(model == nil)
-                Toggle("Snap to Grid", isOn: Binding(
-                    get: { model?.settings.snap ?? false },
-                    set: { model?.settings.snap = $0 }
-                ))
-                .disabled(model == nil)
-                Toggle("Smart Guides", isOn: Binding(
-                    get: { model?.settings.smartGuides ?? true },
-                    set: { model?.settings.smartGuides = $0 }
-                ))
-                .disabled(model == nil)
-                Divider()
-                Menu("Angle Snap") {
-                    ForEach(CanvasSettings.angleSnapChoices, id: \.self) { angle in
-                        Button(angle == 0 ? "Off" : "\(Int(angle))°") {
-                            model?.settings.angleSnap = angle
-                        }
-                    }
-                }
-                .disabled(model == nil)
-            }
-            .disabled(model == nil)
-            Divider()
-            Button("Hide Selected") { model?.hideSelection() }
-                .disabled(model?.selection.isEmpty != false)
-            Button("Show All Hidden") { model?.showAll() }
-                .disabled(model == nil)
-            Divider()
-            Button(model?.inspectorVisible == true ? "Hide Inspector" : "Show Inspector") {
-                model?.inspectorVisible.toggle()
-            }
-            .keyboardShortcut("i", modifiers: [.command, .option])
-            .disabled(model == nil)
-            Divider()
-            Button(model?.presentationMode == true ? "Exit Presentation" : "Enter Presentation") {
-                model?.presentationMode.toggle()
-            }
-            .keyboardShortcut(.return, modifiers: [.command, .option])
-            .disabled(model == nil)
-            Divider()
-            Button("Command Palette…") {
-                NotificationCenter.default.post(name: .openCommandPalette, object: nil)
-            }
-            .keyboardShortcut("k", modifiers: .command)
-            .disabled(model == nil)
-            Button("Script Input…") {
-                NotificationCenter.default.post(name: .openScriptInput, object: nil)
-            }
-            .keyboardShortcut("s", modifiers: [.command, .option])
-            .disabled(model == nil)
-            Button("Script View…") {
-                NotificationCenter.default.post(name: .openScript, object: nil)
-            }
-            .disabled(model == nil)
-            Divider()
-            Button("Customize Toolbar…") {
-                (NSApp.keyWindow ?? NSApp.mainWindow)?.runToolbarCustomizationPalette(nil)
-            }
+        CommandGroup(after: .toolbar) {
+            viewCommands
         }
 
         CommandGroup(replacing: .help) {
             Button("Geometry Studio Tips") {
                 NotificationCenter.default.post(name: .openTips, object: nil)
             }
+        }
+    }
+
+    /// Graph commands: plot a function and its derivative, integral, tangent,
+    /// value table, roots and intersections, grouped under Construct.
+    @ViewBuilder
+    private var graphCommands: some View {
+        Button("Plot Function…") {
+            NotificationCenter.default.post(name: .openFunction, object: nil)
+        }
+        .disabled(model == nil)
+        Button("Plot Derivative") { model?.addDerivativePlot() }
+            .disabled(model == nil || model?.canPlotFromFunction != true)
+        Button("Shade Integral") { model?.addIntegralPlot() }
+            .disabled(model == nil || model?.canPlotFromFunction != true)
+        Button("Tangent at x") { model?.addTangentAt() }
+            .disabled(model == nil || model?.canPlotFromFunction != true)
+        Button("Value Table") { model?.addValueTable() }
+            .disabled(model == nil || model?.canPlotFromFunction != true)
+        Button("Find Roots") { model?.findFunctionRoots() }
+            .disabled(model == nil || model?.canPlotFromFunction != true)
+        Button("Find Intersections") { model?.findFunctionIntersections() }
+            .disabled(model == nil || model?.canPlotFromFunction != true)
+    }
+
+    /// Animation and trace commands, grouped under Transform.
+    @ViewBuilder
+    private var animationCommands: some View {
+        Button(model?.animationPointID == nil ? "Animate" : "Pause Animation") {
+            model?.toggleAnimation()
+        }
+        .keyboardShortcut("p", modifiers: [.command, .option])
+        .disabled(model == nil)
+        Button("Reverse Animation") { model?.reverseAnimation() }
+            .disabled(model == nil)
+        Menu("Animation Speed") {
+            ForEach(AnimationMetrics.speedChoices, id: \.self) { speed in
+                Button(AnimationMetrics.speedTitle(speed)) {
+                    model?.animationSpeed = speed
+                }
+            }
+        }
+        .disabled(model == nil)
+        Button("Step Animation") { model?.stepAnimation() }
+            .disabled(model == nil || model?.animationPointID != nil
+                      || model?.animatablePoint == nil)
+        Divider()
+        Button("Trace Selection") { model?.toggleTrace() }
+            .keyboardShortcut("t", modifiers: [.command, .shift])
+            .disabled(model == nil)
+        Button("Erase Traces") { model?.eraseTraces() }
+            .keyboardShortcut("e", modifiers: [.command, .shift])
+            .disabled(model == nil)
+    }
+
+    /// Canvas, editing and window commands for the standard View menu.
+    @ViewBuilder
+    private var viewCommands: some View {
+        Button("Zoom In") { model?.zoom(by: 1.19) }
+            .keyboardShortcut("+", modifiers: .command)
+            .disabled(model == nil)
+        Button("Zoom Out") { model?.zoom(by: 0.84) }
+            .keyboardShortcut("-", modifiers: .command)
+            .disabled(model == nil)
+        Button("Actual Size") { model?.setZoom(SketchMetrics.pixelsPerCentimetre) }
+            .keyboardShortcut("0", modifiers: .command)
+            .disabled(model == nil)
+        Button("Center Origin") { model?.centerOrigin() }
+            .disabled(model == nil)
+        Button("Fit Sketch") {
+            if let model {
+                model.fitCanvas(size: model.canvasSize)
+            }
+        }
+        .keyboardShortcut("f", modifiers: [.command, .shift])
+        .disabled(model == nil)
+        Button("Zoom to Selection") {
+            if let model {
+                model.zoomToSelection(size: model.canvasSize)
+            }
+        }
+        .keyboardShortcut("0", modifiers: [.command, .shift])
+        .disabled(model?.selection.isEmpty != false)
+        Menu("Axes Scale") {
+            ForEach(GridMetrics.verticalScaleChoices, id: \.self) { choice in
+                Button {
+                    model?.setVerticalScale(choice)
+                } label: {
+                    if model?.verticalScale == choice {
+                        Label(choice == 1 ? "Equalised (1×)" : "Vertical \(choice.formatted())×",
+                              systemImage: "checkmark")
+                    } else {
+                        Text(choice == 1 ? "Equalised (1×)" : "Vertical \(choice.formatted())×")
+                    }
+                }
+            }
+        }
+        .disabled(model == nil)
+        Divider()
+        Toggle("Show Grid", isOn: Binding(
+            get: { model?.settings.grid ?? true },
+            set: { model?.settings.grid = $0 }
+        ))
+        .disabled(model == nil)
+        Toggle("Show Axes", isOn: Binding(
+            get: { model?.settings.axes ?? true },
+            set: { model?.settings.axes = $0 }
+        ))
+        .disabled(model == nil)
+        Toggle("Show Labels", isOn: Binding(
+            get: { model?.settings.showLabels ?? true },
+            set: { model?.settings.showLabels = $0 }
+        ))
+        .disabled(model == nil)
+        Menu("Snapping") {
+            Toggle("Snap to Points", isOn: Binding(
+                get: { model?.settings.snapToPoints ?? true },
+                set: { model?.settings.snapToPoints = $0 }
+            ))
+            .disabled(model == nil)
+            Toggle("Snap to Intersections", isOn: Binding(
+                get: { model?.settings.snapToIntersections ?? true },
+                set: { model?.settings.snapToIntersections = $0 }
+            ))
+            .disabled(model == nil)
+            Toggle("Snap to Grid", isOn: Binding(
+                get: { model?.settings.snap ?? false },
+                set: { model?.settings.snap = $0 }
+            ))
+            .disabled(model == nil)
+            Toggle("Smart Guides", isOn: Binding(
+                get: { model?.settings.smartGuides ?? true },
+                set: { model?.settings.smartGuides = $0 }
+            ))
+            .disabled(model == nil)
+            Divider()
+            Menu("Angle Snap") {
+                ForEach(CanvasSettings.angleSnapChoices, id: \.self) { angle in
+                    Button(angle == 0 ? "Off" : "\(Int(angle))°") {
+                        model?.settings.angleSnap = angle
+                    }
+                }
+            }
+            .disabled(model == nil)
+        }
+        .disabled(model == nil)
+        Divider()
+        Button("Hide Selected") { model?.hideSelection() }
+            .disabled(model?.selection.isEmpty != false)
+        Button("Show All Hidden") { model?.showAll() }
+            .disabled(model == nil)
+        Divider()
+        Button(model?.inspectorVisible == true ? "Hide Inspector" : "Show Inspector") {
+            model?.inspectorVisible.toggle()
+        }
+        .keyboardShortcut("i", modifiers: [.command, .option])
+        .disabled(model == nil)
+        Divider()
+        Button(model?.presentationMode == true ? "Exit Presentation" : "Enter Presentation") {
+            model?.presentationMode.toggle()
+        }
+        .keyboardShortcut(.return, modifiers: [.command, .option])
+        .disabled(model == nil)
+        Divider()
+        Button("Command Palette…") {
+            NotificationCenter.default.post(name: .openCommandPalette, object: nil)
+        }
+        .keyboardShortcut("k", modifiers: .command)
+        .disabled(model == nil)
+        Button("Script Input…") {
+            NotificationCenter.default.post(name: .openScriptInput, object: nil)
+        }
+        .keyboardShortcut("s", modifiers: [.command, .option])
+        .disabled(model == nil)
+        Button("Script View…") {
+            NotificationCenter.default.post(name: .openScript, object: nil)
+        }
+        .disabled(model == nil)
+        Divider()
+        Button("Customize Toolbar…") {
+            (NSApp.keyWindow ?? NSApp.mainWindow)?.runToolbarCustomizationPalette(nil)
         }
     }
 }
