@@ -235,7 +235,7 @@ struct GeometryEval {
             result = calculationResult(expression)
 
         case .caption(let text):
-            result.text = text
+            result.text = resolveHotText(text)
             result.anchor = object.position ?? .zero
 
         case .functionPlot(let expression):

@@ -150,6 +150,66 @@ struct EditingTests {
         #expect(model.objectByID(midpoint)?.label.isEmpty == true)
     }
 
+    /// Verifies a caption's `{{name}}` token follows the measurement it names.
+    @Test("hot text embeds a live measurement value")
+    func hotTextFollowsMeasurement() throws {
+        let model = SketchModel()
+        model.settings.autoNamePoints = true
+        let a = model.add(kind: .freePoint, position: Vec2(0, 0), silent: true)
+        let b = model.add(kind: .freePoint, position: Vec2(3, 4), silent: true)
+        let segment = model.add(kind: .segment(a: a, b: b), silent: true)
+        model.add(kind: .measurement(.length, refs: [segment]), silent: true)
+
+        var evaluator = model.evaluator()
+        let name = try #require(evaluator.hotTextNames().first)
+        #expect(name.hasPrefix("m AB #"))
+        let caption = model.add(kind: .caption("Side AB is {{\(name)}}."),
+                                position: .zero, silent: true)
+
+        evaluator = model.evaluator()
+        let before = try #require(evaluator.evaluate(caption).text)
+        #expect(before.contains("5.00 cm"))
+
+        model.dragPoint(b, to: Vec2(6, 8))
+        evaluator = model.evaluator()
+        let after = try #require(evaluator.evaluate(caption).text)
+        #expect(after.contains("10.00 cm"))
+        #expect(!after.contains("5.00 cm"))
+    }
+
+    /// Verifies an unknown hot-text token stays as typed and names come from cards.
+    @Test("an unknown hot text token stays as typed")
+    func hotTextUnknownToken() throws {
+        let model = SketchModel()
+        let caption = model.add(kind: .caption("Keep {{nope}}"),
+                                position: .zero, silent: true)
+        var evaluator = model.evaluator()
+
+        #expect(evaluator.evaluate(caption).text == "Keep {{nope}}")
+        #expect(evaluator.hotTextNames().isEmpty)
+    }
+
+    /// Verifies a two-part coordinate reading embeds both components rather than
+    /// splitting at its second equals sign.
+    @Test("hot text keeps both parts of a coordinate distance")
+    func hotTextCoordinateDistance() throws {
+        let model = SketchModel()
+        model.settings.autoNamePoints = true
+        let a = model.add(kind: .freePoint, position: Vec2(0, 0), silent: true)
+        let b = model.add(kind: .freePoint, position: Vec2(3, 4), silent: true)
+        model.add(kind: .measurement(.coordinateDistance, refs: [a, b]), silent: true)
+
+        var evaluator = model.evaluator()
+        let name = try #require(evaluator.hotTextNames().first)
+        let caption = model.add(kind: .caption("Δ = {{\(name)}}"),
+                                position: .zero, silent: true)
+
+        evaluator = model.evaluator()
+        let text = try #require(evaluator.evaluate(caption).text)
+        #expect(!name.contains(","))
+        #expect(text.contains(", Δy = "))
+    }
+
     /// Verifies a selected triangle exposes three handles, and a 2× scale doubles each handle's
     /// distance from the selection centre.
     @Test("a selected polygon exposes its free vertices as transform handles")

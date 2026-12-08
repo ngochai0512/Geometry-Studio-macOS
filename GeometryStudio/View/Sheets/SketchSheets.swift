@@ -9,6 +9,7 @@ import SwiftUI
 
 struct AddTextSheet: View {
     @Binding var text: String
+    var insertableNames: [String] = []
     var onAdd: (String) -> Void
 
     private var trimmedText: String {
@@ -22,10 +23,22 @@ struct AddTextSheet: View {
                     TextField("Caption", text: $text, axis: .vertical)
                         .lineLimit(4...8)
                         .accessibilityLabel("Caption")
+                    Menu("Insert Value") {
+                        ForEach(insertableNames, id: \.self) { name in
+                            Button(name) {
+                                if !text.isEmpty, !text.hasSuffix(" ") {
+                                    text += " "
+                                }
+                                text += "{{\(name)}}"
+                            }
+                        }
+                    }
+                    .disabled(insertableNames.isEmpty)
                 } header: {
                     Label("Add Text", systemImage: "textformat")
                 } footer: {
                     Text("Captions are objects on the canvas. They can be selected, moved and styled just like geometry.")
+                    Text("Insert Value writes a {{name}} token, so the embedded value stays live as the sketch changes.")
                 }
             }
             .formStyle(.grouped)
@@ -1162,7 +1175,8 @@ private struct SheetFooter: View {
 }
 
 #Preview("Add Text") {
-    AddTextSheet(text: .constant("Let ABC be a triangle.")) { _ in }
+    AddTextSheet(text: .constant("Let ABC be a triangle."),
+                 insertableNames: ["m AB", "Area ABCD"]) { _ in }
 }
 
 #Preview("Plot Function") {

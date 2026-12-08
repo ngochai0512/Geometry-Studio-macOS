@@ -555,4 +555,11 @@ extension SketchModel {
         return abs(sum) / 2
     }
 
+    /// The names a caption can embed through `{{name}}`, taken from the printed
+    /// text of the sketch's measurements, calculations, parameters and angles.
+    func hotTextNames() -> [String] {
+        var eval = evaluator()
+        return eval.hotTextNames()
+    }
+
 }

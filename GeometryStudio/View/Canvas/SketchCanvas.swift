@@ -261,7 +261,7 @@ private struct CanvasAccessibilityChildren: View {
     /// its construction definition.
     private func value(for object: SketchObject) -> String {
         if case .caption(let text) = object.kind {
-            return text
+            return model.evaluated(object.id).text ?? text
         }
         let measurement = model.evaluated(object.id).text
         if let measurement, !measurement.isEmpty {

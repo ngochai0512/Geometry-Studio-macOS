@@ -255,7 +255,8 @@ struct ContentView: View {
     func dialogs<V: View>(_ content: V) -> some View {
         content
             .sheet(isPresented: $showTextSheet) {
-                AddTextSheet(text: $textDraft) { text in
+                AddTextSheet(text: $textDraft,
+                             insertableNames: model.hotTextNames()) { text in
                     // Add the caption silently, then select it so it can be moved.
                     model.checkpoint("Add Text")
                     let id = model.add(kind: .caption(text), position: textAnchor, silent: true)
