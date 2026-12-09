@@ -467,7 +467,10 @@ struct GeometryEvalTests {
         var eval = GeometryEval(objects: [center, rim, circle, driver],
                                 settings: CanvasSettings())
 
-        let curve = try #require(eval.locusCurve(driver: driver.id, target: driver.id))
+        // The mutating sweep stays outside the macro: `#require` rewrites a
+        // function call into a closure whose receiver is immutable.
+        let sampled = eval.locusCurve(driver: driver.id, target: driver.id)
+        let curve = try #require(sampled)
 
         #expect(curve.count > GeometryEval.Metrics.locusSeedSamples + 1)
         #expect(curve.count <= GeometryEval.Metrics.locusMaximumSamples)
