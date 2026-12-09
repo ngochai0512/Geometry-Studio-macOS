@@ -32,6 +32,10 @@ xcuserdata/
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
 
+# Info.plist and entitlements are sources, not generated output. This
+# overrides a global *.plist rule so `git add` keeps picking them up.
+!*.plist
+
 # =========================
 # Build products
 # =========================
@@ -40,6 +44,7 @@ xcuserdata/
 *.dSYM
 *.dSYM.zip
 *.xcarchive
+*.xcresult
 *.ipa
 
 # =========================
@@ -84,14 +89,13 @@ default.profraw
 .env.*
 !.env.example
 !.env.sample
-
-
 opencode.json
 
-# Uncomment if these files are local-only
-# local.xcconfig
-# Secrets.xcconfig
-graphify-out/
+# =========================
+# Editors
+# =========================
+.vscode/
+.idea/
 
 # =========================
 # Logs and temporary files
@@ -102,8 +106,18 @@ graphify-out/
 *.swp
 *.swo
 *~
+*.orig
+*.rej
+core
+core.*
 
+# =========================
 # Sparkle signing key exports
+# =========================
 sparkle-private-key*
 
+# Generated knowledge graph
+graphify-out/
+
+# Local working notes
 OPTIMISED.md
