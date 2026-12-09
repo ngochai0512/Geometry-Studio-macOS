@@ -295,6 +295,309 @@
           }
         }
       }
+    },
+    "A locus needs a point on a path plus the point it drives" : {
+      "extractionState" : "manual"
+    },
+    "A polygon needs at least three points" : {
+      "extractionState" : "manual"
+    },
+    "All hidden objects are visible again" : {
+      "extractionState" : "manual"
+    },
+    "Angle bisector created" : {
+      "extractionState" : "manual"
+    },
+    "Angle marked" : {
+      "extractionState" : "manual"
+    },
+    "Animation paused" : {
+      "extractionState" : "manual"
+    },
+    "Arc created" : {
+      "extractionState" : "manual"
+    },
+    "Both marked objects need a measurable length" : {
+      "extractionState" : "manual"
+    },
+    "Calculation added" : {
+      "extractionState" : "manual"
+    },
+    "Cancelled" : {
+      "extractionState" : "manual"
+    },
+    "Choose a different second point" : {
+      "extractionState" : "manual"
+    },
+    "Choose a valid interval" : {
+      "extractionState" : "manual"
+    },
+    "Choose a valid step" : {
+      "extractionState" : "manual"
+    },
+    "Choose a valid x" : {
+      "extractionState" : "manual"
+    },
+    "Choose two different points on the circle" : {
+      "extractionState" : "manual"
+    },
+    "Circle created" : {
+      "extractionState" : "manual"
+    },
+    "Could not copy the selection" : {
+      "extractionState" : "manual"
+    },
+    "Could not prepare the sketch for printing" : {
+      "extractionState" : "manual"
+    },
+    "Derivative plotted" : {
+      "extractionState" : "manual"
+    },
+    "Enter a radius greater than zero" : {
+      "extractionState" : "manual"
+    },
+    "Function plotted" : {
+      "extractionState" : "manual"
+    },
+    "Graph style updated" : {
+      "extractionState" : "manual"
+    },
+    "Integral shaded" : {
+      "extractionState" : "manual"
+    },
+    "Locked objects cannot be deleted" : {
+      "extractionState" : "manual"
+    },
+    "Locked objects cannot be hidden" : {
+      "extractionState" : "manual"
+    },
+    "Locus constructed" : {
+      "extractionState" : "manual"
+    },
+    "Mark a center point first" : {
+      "extractionState" : "manual"
+    },
+    "Mark a mirror line, or select one with the other objects" : {
+      "extractionState" : "manual"
+    },
+    "Mark a ratio first" : {
+      "extractionState" : "manual"
+    },
+    "Mark a vector first" : {
+      "extractionState" : "manual"
+    },
+    "Mark an angle first" : {
+      "extractionState" : "manual"
+    },
+    "Marks cleared" : {
+      "extractionState" : "manual"
+    },
+    "Midpoint created" : {
+      "extractionState" : "manual"
+    },
+    "Name the tool first" : {
+      "extractionState" : "manual"
+    },
+    "No intersection in view" : {
+      "extractionState" : "manual"
+    },
+    "No intersections found in the visible range" : {
+      "extractionState" : "manual"
+    },
+    "No marks to clear" : {
+      "extractionState" : "manual"
+    },
+    "No measurable objects are selected" : {
+      "extractionState" : "manual"
+    },
+    "No roots found in the visible range" : {
+      "extractionState" : "manual"
+    },
+    "Objects hidden" : {
+      "extractionState" : "manual"
+    },
+    "Parallel created" : {
+      "extractionState" : "manual"
+    },
+    "Perpendicular bisector created" : {
+      "extractionState" : "manual"
+    },
+    "Perpendicular created" : {
+      "extractionState" : "manual"
+    },
+    "Point attached to the path" : {
+      "extractionState" : "manual"
+    },
+    "Point created" : {
+      "extractionState" : "manual"
+    },
+    "Polygon created" : {
+      "extractionState" : "manual"
+    },
+    "Radical axis created" : {
+      "extractionState" : "manual"
+    },
+    "Segment created" : {
+      "extractionState" : "manual"
+    },
+    "Select a center point and a point on the circle" : {
+      "extractionState" : "manual"
+    },
+    "Select a center point first" : {
+      "extractionState" : "manual"
+    },
+    "Select a circle and two points on it" : {
+      "extractionState" : "manual"
+    },
+    "Select a construction first" : {
+      "extractionState" : "manual"
+    },
+    "Select a group to ungroup" : {
+      "extractionState" : "manual"
+    },
+    "Select a path first" : {
+      "extractionState" : "manual"
+    },
+    "Select a point and a circle, or two circles" : {
+      "extractionState" : "manual"
+    },
+    "Select a point and a straight object" : {
+      "extractionState" : "manual"
+    },
+    "Select a point on a path and a measurement" : {
+      "extractionState" : "manual"
+    },
+    "Select a point on an object to animate" : {
+      "extractionState" : "manual"
+    },
+    "Select a point on an object to step" : {
+      "extractionState" : "manual"
+    },
+    "Select a point to mark as the center" : {
+      "extractionState" : "manual"
+    },
+    "Select a straight object to mark as the mirror" : {
+      "extractionState" : "manual"
+    },
+    "Select a tail and a head point" : {
+      "extractionState" : "manual"
+    },
+    "Select an object to trace" : {
+      "extractionState" : "manual"
+    },
+    "Select at least three points" : {
+      "extractionState" : "manual"
+    },
+    "Select at least two objects to group" : {
+      "extractionState" : "manual"
+    },
+    "Select at least two points" : {
+      "extractionState" : "manual"
+    },
+    "Select objects to copy" : {
+      "extractionState" : "manual"
+    },
+    "Select objects to dilate after marking the center and ratio" : {
+      "extractionState" : "manual"
+    },
+    "Select objects to duplicate" : {
+      "extractionState" : "manual"
+    },
+    "Select objects to measure" : {
+      "extractionState" : "manual"
+    },
+    "Select objects to reflect as well as the mirror" : {
+      "extractionState" : "manual"
+    },
+    "Select objects to rotate after marking the center and angle" : {
+      "extractionState" : "manual"
+    },
+    "Select objects to translate after marking the vector" : {
+      "extractionState" : "manual"
+    },
+    "Select or plot a function first" : {
+      "extractionState" : "manual"
+    },
+    "Select the driven point after its driver" : {
+      "extractionState" : "manual"
+    },
+    "Select the two objects whose lengths define the ratio" : {
+      "extractionState" : "manual"
+    },
+    "Select three points, with the vertex in the middle" : {
+      "extractionState" : "manual"
+    },
+    "Select three points: first side, vertex, second side" : {
+      "extractionState" : "manual"
+    },
+    "Select three points: start, through, end" : {
+      "extractionState" : "manual"
+    },
+    "Select two circles" : {
+      "extractionState" : "manual"
+    },
+    "Select two function plots" : {
+      "extractionState" : "manual"
+    },
+    "Select two paths first" : {
+      "extractionState" : "manual"
+    },
+    "Select two points" : {
+      "extractionState" : "manual"
+    },
+    "Select two points or a segment first" : {
+      "extractionState" : "manual"
+    },
+    "Select two points to mark the vector" : {
+      "extractionState" : "manual"
+    },
+    "Select two vectors" : {
+      "extractionState" : "manual"
+    },
+    "Table added" : {
+      "extractionState" : "manual"
+    },
+    "Tangent plotted" : {
+      "extractionState" : "manual"
+    },
+    "That expression could not be read" : {
+      "extractionState" : "manual"
+    },
+    "The tool needs a construction step" : {
+      "extractionState" : "manual"
+    },
+    "The tool needs a free point input" : {
+      "extractionState" : "manual"
+    },
+    "There are no copied objects" : {
+      "extractionState" : "manual"
+    },
+    "Those objects do not meet" : {
+      "extractionState" : "manual"
+    },
+    "Those points are collinear" : {
+      "extractionState" : "manual"
+    },
+    "Tool deleted" : {
+      "extractionState" : "manual"
+    },
+    "Traces erased" : {
+      "extractionState" : "manual"
+    },
+    "Tracing off" : {
+      "extractionState" : "manual"
+    },
+    "Unlock the point before animating it" : {
+      "extractionState" : "manual"
+    },
+    "Unlock the point before stepping it" : {
+      "extractionState" : "manual"
+    },
+    "Value table created" : {
+      "extractionState" : "manual"
+    },
+    "Vector created" : {
+      "extractionState" : "manual"
     }
   },
   "version" : "1.1"
