@@ -58,6 +58,9 @@ jobs:
           xcodegen generate --spec project.yml --project "$GENERATED" --project-root "$PWD" --quiet
           test -d "$GENERATED/GeometryStudio.xcodeproj"
 
+      - name: Check string catalog
+        run: python3 Scripts/check-strings.py
+
       - name: Build package
         run: |
           swift build --scratch-path "$RUNNER_TEMP/swift-build" \

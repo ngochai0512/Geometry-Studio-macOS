@@ -91,6 +91,9 @@ open GeometryStudio.xcodeproj
 - `MECHANICS.md` — the geometry rules and values this build implements
 - `PLAN.md` — what's done and what's next
 - `RELEASING.md` — how releases are built
+- `Scripts/check-strings.py` — checks that every programmatic `String(localized:)`
+  key in `Strings.swift` is in `App/Localizable.xcstrings` and marked manual;
+  CI runs it before building. `--fix` restores entries Xcode removed.
 
 No third-party dependencies — Xcode command-line tools are enough.
 
