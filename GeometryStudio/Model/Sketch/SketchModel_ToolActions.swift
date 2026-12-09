@@ -194,11 +194,20 @@ extension SketchModel {
 
         case .polygon:
             // Each click adds a vertex; clicking the first one closes the shape.
-            let id = ensurePoint(at: p, tolerance: tolerance, anchor: draftAnchor)
-            if let first = draft.first, id == first, draft.count >= 3 {
-                finishPolygon()
+            // Resolve that vertex here so closing does not depend on point
+            // snapping, which is what `ensurePoint` consults.
+            var e = evaluator()
+            if let first = draft.first,
+               let firstPoint = e.evaluate(first).point,
+               firstPoint.distance(to: p) <= max(tolerance, 0.05) {
+                if draft.count >= 3 {
+                    finishPolygon()
+                } else {
+                    statusMessage = Strings.Status.polygonNeedsThreePoints
+                }
                 return
             }
+            let id = ensurePoint(at: p, tolerance: tolerance, anchor: draftAnchor)
             if !draft.contains(id) {
                 draft.append(id)
             }

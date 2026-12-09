@@ -135,6 +135,38 @@ struct WorkflowTests {
         #expect(model.selection == [polygon.id])
     }
 
+    /// Verifies that closing on the first vertex works with point snapping off,
+    /// and that an early click there explains the three-vertex minimum instead
+    /// of adding a duplicate point.
+    @Test("the polygon tool closes without point snapping")
+    func polygonClosesWithoutSnapping() throws {
+        let model = blankModel()
+        model.settings.snapToPoints = false
+        draw(model, .polygon, [Vec2(0, 0), Vec2(4, 0)])
+
+        click(model, Vec2(0, 0))
+        #expect(model.objects.filter(\.isPointLike).count == 2)
+        #expect(model.draft.count == 2)
+        #expect(model.statusMessage == Strings.Status.polygonNeedsThreePoints)
+
+        click(model, Vec2(0, 3))
+        click(model, Vec2(0, 0))
+
+        let polygon = try #require(first(model) { kind in
+            if case .polygon = kind {
+                return true
+            }
+            return false
+        })
+        guard case .polygon(let vertices) = polygon.kind else {
+            Issue.record("expected a polygon")
+            return
+        }
+        #expect(vertices.count == 3)
+        #expect(model.objects.filter(\.isPointLike).count == 3)
+        #expect(model.selection == [polygon.id])
+    }
+
     /// Verifies dragging a circle's rim point resizes the evaluated circle.
     @Test("dragging a circle's rim point resizes the circle")
     func circleRimDrag() throws {
