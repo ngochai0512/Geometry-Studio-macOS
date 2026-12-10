@@ -6,7 +6,8 @@ Anyone adding a new **object family** (arc, mark, vector, table, picture, button
 
 ## Status snapshot
 
-Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing with fading tails and a configurable length, adaptive loci, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned `.gso` archive save/open (a ZIP holding readable `document.json`), document-based windows with autosave, Versions, Open Recent and tabs, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gso` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, hot text in captions, a double-click object action menu and a script view with a floating command bar, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode. GeoGebra `.ggb` remains a secondary import/export format, and Settings can make it the default for new sketches; `.gsp` is no longer read or written.
+Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing with fading tails and a configurable length, adaptive loci, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned `.gso` archive save/open (a ZIP holding readable `document.json`), document-based windows with autosave, Versions, Open Recent and tabs, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gso` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, hot text in captions, a double-click object action menu and a script view with a floating command bar, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, a Quick Look preview from the stored
+preview image, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode. GeoGebra `.ggb` remains a secondary import/export format, and Settings can make it the default for new sketches; `.gsp` is no longer read or written.
 
 Missing outright: iterations, pictures, pages, parametric plots.
 
@@ -79,7 +80,7 @@ Item 29 ships as a sampled table: six rows across the driver's path, with the dr
 | 40 | Share sheet (`ShareLink`) for PNG and PDF | S | [x] |
 | 41 | Services menu, and drag and drop in/out (drop an image becomes a picture object) | S | [ ] |
 | 42 | AppleScript / JXA dictionary (`sdef`) | M | [ ] |
-| 43 | Quick Look preview for `.gso` (`QLPreviewProvider`) | M | [ ] |
+| 43 | Quick Look preview for `.gso` (`QLPreviewProvider`) | M | [x] |
 | 44 | Spotlight indexing of sketch titles | S | [ ] |
 | 45 | Dark-mode-aware canvas, theme presets, custom paper tints | S | [x] |
 | 46 | Full localization via String Catalog; RTL canvas mirroring | M | [ ] |
@@ -122,8 +123,8 @@ Item 55 collects the free-point ancestors of the selection, so a selected polygo
 
 ## File format — `.gso`
 
-The native document is a deterministic ZIP archive holding one
-`document.json`; the schema is revisioned and the reader repairs duplicate
+The native document is a deterministic ZIP archive holding a
+`document.json` and a stored `preview.png`; the schema is revisioned and the reader repairs duplicate
 IDs, invalid values and stale marks. GeoGebra `.ggb` is a secondary
 import/export format, and Settings > General > Files chooses which container
 new sketches use.
@@ -137,7 +138,7 @@ the reader enforces.
 | Item | Value |
 | --- | --- |
 | Native extension | `.gso` |
-| Container | ZIP archive, one `document.json` entry |
+| Container | ZIP archive, `document.json` plus stored `preview.png` |
 | UTI | `com.geometrystudio.gso`, conforms to `public.zip-archive` |
 | MIME | `application/vnd.geometrystudio.gso+zip` |
 | Document marker | `"format": "com.geometrystudio.gso"` |
@@ -149,17 +150,23 @@ the reader enforces.
 ### Container
 
 A `.gso` file is an ordinary ZIP archive. The app writes it with a fixed DOS
-timestamp, so encoding the same sketch twice produces identical bytes.
+timestamp, so encoding the same sketch twice produces identical bytes for a
+given preview render.
 
 ```text
 Sketch.gso
-└── document.json      # required, UTF-8, pretty-printed, sorted keys
+├── document.json      # required, UTF-8, pretty-printed, sorted keys
+└── preview.png        # optional, rendered on save for Quick Look
 ```
 
 The reader looks for `document.json` by name without expanding the other
-entries. Future revisions may add `preview.png` and `assets/<uuid>.<ext>`
-without changing the document schema; a revision that does must state the new
-entry contract here.
+entries. `preview.png` is rendered on native saves at
+`SketchExportMetrics.previewSize` and read only by the bundled
+`SketchPreviewExtension` Quick Look provider; loading never reads it, so a
+damaged preview cannot refuse the document and archives written before
+previews existed simply preview generically. Future revisions may add
+`assets/<uuid>.<ext>` without changing the document schema; a revision that
+does must state the new entry contract here.
 
 The archive is **not** a directory package. It is a single regular file, so
 `DocumentGroup`, autosave, Versions, tabs and the Finder all keep working as a
@@ -339,7 +346,7 @@ The archive uses standard DEFLATE (ZIP method 8) and has been checked with
 | 73 | Add the default-format preference (`.gso` or `.ggb`) and apply it to new documents and Save As | `AppPreferences.swift`, `SettingsView.swift`, `SketchFileDocument.swift` | S | [x] |
 | 74 | Explicit `kind` wire tags with a legacy dual-read and a revision bump | `ObjectModel.swift`, `Document.swift` | M | [ ] |
 | 75 | Raw-tree migration ladder and embedded revision fixtures | `Document.swift`, `DocumentTests.swift` | M | [ ] |
-| 76 | `preview.png`, `assets/`, pictures and pages inside the archive | `SketchFileDocument.swift`, new asset store | L | [ ] |
+| 76 | `assets/`, pictures and pages inside the archive | `SketchFileDocument.swift`, new asset store | L | [ ] |
 | 77 | Quick Look, Spotlight and App Intents over the documented schema | `Service/`, `App/` | S/M | [ ] |
 
 ## Deliberately not building

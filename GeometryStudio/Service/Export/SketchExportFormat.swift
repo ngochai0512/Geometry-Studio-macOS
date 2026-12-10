@@ -45,4 +45,10 @@ enum SketchExportMetrics {
     /// (√2, 1.29) and slides (16:9). PNG doubles this in pixels.
     static let size = CGSize(width: 1200, height: 800)
     static let rasterScale: CGFloat = 2
+
+    /// The canvas stored as the archive's preview entry: two-thirds of the
+    /// export size, rendered at `previewScale` so Finder previews stay sharp
+    /// on retina displays without the full export payload.
+    static let previewSize = CGSize(width: 800, height: 533)
+    static let previewScale: CGFloat = 2
 }

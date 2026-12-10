@@ -185,6 +185,38 @@ struct DocumentTests {
         #expect(first == second)
     }
 
+    /// Verifies a stored preview rides along as its own entry: the sketch still
+    /// decodes, the preview reads back byte for byte, and encoding stays
+    /// deterministic with the preview included.
+    @Test("a stored preview survives alongside the document entry")
+    func previewEntryRoundTrips() throws {
+        var document = SketchDocument()
+        document.title = "Previewed"
+        document.objects = [SketchObject(kind: .freePoint)]
+        let png = Data("fake-png-bytes".utf8)
+
+        let data = try SketchArchive.encode(document, previewPNG: png)
+        let again = try SketchArchive.encode(document, previewPNG: png)
+
+        #expect(data == again)
+        #expect(try SketchSnapshot.decode(from: data).sketch == document)
+        #expect(try SketchArchive.previewPNG(in: data) == png)
+        #expect(try ZipArchive.index(in: data).map(\.name)
+            == [SketchArchive.documentEntryName, SketchArchive.previewEntryName])
+    }
+
+    /// Verifies an archive written without a preview reports none, so sketches
+    /// saved before previews existed stay preview-less rather than failing.
+    @Test("an archive without a preview reports none")
+    func missingPreviewIsNil() throws {
+        var document = SketchDocument()
+        document.objects = [SketchObject(kind: .freePoint)]
+
+        let data = try SketchArchive.encode(document)
+
+        #expect(try SketchArchive.previewPNG(in: data) == nil)
+    }
+
     /// Verifies an archive without a `document.json` entry is refused rather than
     /// mistaken for a construction.
     @Test("an archive without a document entry is refused")

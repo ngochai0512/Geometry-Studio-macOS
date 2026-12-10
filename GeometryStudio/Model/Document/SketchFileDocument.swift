@@ -72,6 +72,12 @@ final class SketchFileDocument: Document {
     /// Not persisted. Set when a load repaired duplicate IDs, invalid values or
     /// stale references, so the window can say what changed.
     var repairNote: String?
+    /// Not persisted. The sketch the cached preview was rendered from, so an
+    /// unchanged sketch reuses the render instead of re-rendering per autosave.
+    private var cachedPreviewSketch: SketchDocument?
+    /// Not persisted. The last rendered preview PNG, paired with
+    /// `cachedPreviewSketch`.
+    private var cachedPreviewPNG: Data?
 
     /// Creates a document around a sketch, carrying the one-shot notes left by a partly
     /// damaged file, an import that skipped objects, or a load-time repair.
@@ -114,18 +120,44 @@ final class SketchFileDocument: Document {
                 }
                 return FileWrapper(regularFileWithContents: result.data)
             }
-            return FileWrapper(regularFileWithContents: try SketchArchive.encode(snapshot.sketch))
+            return FileWrapper(regularFileWithContents: try SketchArchive.encode(snapshot.sketch,
+                                                                                 previewPNG: snapshot.previewPNG))
         }
     }
 
     /// Packages the sketch and the one-shot notes as the value the writer encodes. Runs
-    /// on the main actor, where SwiftUI mutates the document.
+    /// on the main actor, where SwiftUI mutates the document. A native save also
+    /// renders the stored preview Quick Look shows; a construction save carries
+    /// none and skips the render.
     @MainActor
     func snapshot(contentType: UTType) async throws -> sending SketchSnapshot {
-        SketchSnapshot(sketch: sketch,
-                       recoveryNote: recoveryNote,
-                       importNote: importNote,
-                       repairNote: repairNote)
+        // Mirror the writer's routing: constructions are written when the panel
+        // chose that type or the `.ggb` extension, and they store no preview.
+        let writesConstruction = contentType == .geoGebraArchive
+            || contentType.preferredFilenameExtension?.lowercased() == "ggb"
+        return SketchSnapshot(sketch: sketch,
+                              recoveryNote: recoveryNote,
+                              importNote: importNote,
+                              repairNote: repairNote,
+                              previewPNG: writesConstruction ? nil : previewPNG())
+    }
+
+    /// Renders the stored preview for the current sketch, reusing the cached
+    /// render while the sketch is unchanged. A failed render caches nothing,
+    /// so the next save retries and the archive simply has no preview meanwhile.
+    @MainActor
+    private func previewPNG() -> Data? {
+        if let cachedPreviewSketch, cachedPreviewSketch == sketch {
+            return cachedPreviewPNG
+        }
+        guard let rendered = SketchRenderOutput.png(for: sketch,
+                                                    fitting: SketchExportMetrics.previewSize,
+                                                    scale: SketchExportMetrics.previewScale) else {
+            return nil
+        }
+        cachedPreviewSketch = sketch
+        cachedPreviewPNG = rendered
+        return rendered
     }
 
     /// Adopts a snapshot from the reader, replacing the sketch and the one-shot notes.
@@ -147,6 +179,9 @@ struct SketchSnapshot {
     var recoveryNote: String? = nil
     var importNote: String? = nil
     var repairNote: String? = nil
+    /// PNG bytes for the archive's preview entry, rendered on a native save
+    /// and nil for constructions and freshly decoded snapshots.
+    var previewPNG: Data? = nil
 
     /// Decodes a snapshot from file bytes. A `.gso` archive is the app's own
     /// document; a ZIP or XML construction is imported; anything else is refused.
@@ -209,11 +244,14 @@ struct SketchSnapshot {
     }
 }
 
-/// The app's native container: a deterministic ZIP archive holding one
-/// `document.json` entry. Pictures, a preview image and page assets can be
-/// added as separate entries without changing the document schema.
+/// The app's native container: a deterministic ZIP archive holding a
+/// `document.json` entry and, when one was rendered, a `preview.png` entry
+/// for Quick Look. Pictures and page assets can be added as separate entries
+/// without changing the document schema.
 enum SketchArchive {
     static let documentEntryName = "document.json"
+    /// The stored preview image Quick Look displays for the sketch.
+    static let previewEntryName = "preview.png"
 
     /// What an archive decoded to, plus any one-shot recovery note.
     struct Contents {
@@ -221,15 +259,34 @@ enum SketchArchive {
         var recoveryNote: String?
     }
 
-    /// Packs a sketch into the native archive. The document marker is stamped on
-    /// the way out, so a hand-built document cannot write a foreign marker.
+    /// Packs a sketch into the native archive with no preview entry.
     static func encode(_ sketch: SketchDocument) throws -> Data {
+        try encode(sketch, previewPNG: nil)
+    }
+
+    /// Packs a sketch into the native archive, including the preview entry
+    /// when one is given. The document marker is stamped on the way out, so a
+    /// hand-built document cannot write a foreign marker.
+    static func encode(_ sketch: SketchDocument, previewPNG: Data?) throws -> Data {
         var sketch = sketch
         sketch.format = SketchDocument.formatIdentifier
         let json = try SketchSnapshot(sketch: sketch).encodedJSON()
-        return try ZipArchive.checkedArchive(entries: [
-            ZipArchive.Entry(name: documentEntryName, data: json)
-        ])
+        var entries = [ZipArchive.Entry(name: documentEntryName, data: json)]
+        if let previewPNG {
+            entries.append(ZipArchive.Entry(name: previewEntryName, data: previewPNG))
+        }
+        return try ZipArchive.checkedArchive(entries: entries)
+    }
+
+    /// Reads the stored preview PNG, or nil when the archive has none, as
+    /// archives written before previews existed do. Loading a sketch never
+    /// reads this entry, so a damaged preview cannot refuse the document.
+    static func previewPNG(in data: Data) throws -> Data? {
+        let index = try ZipArchive.index(in: data)
+        guard index.contains(where: { $0.name == previewEntryName }) else {
+            return nil
+        }
+        return try ZipArchive.entry(named: previewEntryName, in: data).data
     }
 
     /// Reads the native archive. A damaged `document.json` falls back to salvage

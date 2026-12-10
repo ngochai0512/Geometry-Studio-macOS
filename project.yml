@@ -27,6 +27,9 @@ targets:
       - path: App/Assets.xcassets
       - path: App/Localizable.xcstrings
       - path: GSIcon.icon
+    dependencies:
+      - target: SketchPreviewExtension
+        embed: true
     settings:
       base:
         PRODUCT_NAME: Geometry Studio
@@ -45,6 +48,26 @@ targets:
         CODE_SIGN_STYLE: Automatic
         COMBINE_HIDPI_IMAGES: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+
+  SketchPreviewExtension:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: PreviewExtension/SketchPreviewProvider.swift
+      - path: GeometryStudio/Service/Interchange/ZipArchive.swift
+    settings:
+      base:
+        PRODUCT_NAME: SketchPreviewExtension
+        PRODUCT_BUNDLE_IDENTIFIER: com.geometrystudio.GeometryStudio.SketchPreviewExtension
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: PreviewExtension/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        DEAD_CODE_STRIPPING: YES
+        CODE_SIGN_STYLE: Automatic
 
 schemes:
   GeometryStudio:
