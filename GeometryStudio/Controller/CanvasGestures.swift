@@ -5,15 +5,21 @@ import AppKit
 
 /// Custom haptics are deliberately narrow, following Apple's playing-haptics
 /// guidance: alignment for snapping to guides/grid, level change for discrete
-/// detents. Visual feedback always accompanies them.
+/// detents. Visual feedback always accompanies them. Settings can turn them off.
 private enum Haptics {
     /// Plays the alignment tick that marks a snap to a guide, the grid or a point.
     static func alignment() {
+        guard AppPreferences.hapticsEnabled() else {
+            return
+        }
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
     }
 
     /// Plays the heavier level-change tick for a discrete detent, such as an angle snap.
     static func levelChange() {
+        guard AppPreferences.hapticsEnabled() else {
+            return
+        }
         NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
     }
 }

@@ -35,9 +35,8 @@ extension GeometryEval {
             return "Line through \(reference(point)) parallel to \(reference(line))"
         case .angleBisector(let a, let vertex, let c):
             return "Angle bisector of ∠\(angleName(a, vertex, c))"
-        case .circle(let center, let through):
+        case .circle(let center, _):
             return "\(kindName(object, "Circle")) centered at \(reference(center))"
-                + " through \(reference(through))"
         case .circleRadius(let center, let radius):
             return "\(kindName(object, "Circle")) centered at \(reference(center))"
                 + " with radius \(formatLength(radius))"

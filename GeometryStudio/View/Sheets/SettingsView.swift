@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var appearance = AppPreferences.appearance()
     @State private var launchAtLogin = LaunchAtLogin()
     @State private var tab: SettingsTab = .general
+    @AppStorage(AppPreferences.Keys.haptics) private var hapticsEnabled = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -110,6 +111,14 @@ struct SettingsView: View {
                 Text("Rendering")
             } footer: {
                 Text("These settings apply to the active sketch and become the defaults for new sketches.")
+            }
+
+            Section {
+                Toggle("Play haptic feedback", isOn: $hapticsEnabled)
+            } header: {
+                Text("Feedback")
+            } footer: {
+                Text("Ticks when a point snaps to a guide, an intersection or the grid.")
             }
         }
         .formStyle(.grouped)

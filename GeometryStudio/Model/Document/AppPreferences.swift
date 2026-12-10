@@ -154,6 +154,7 @@ enum AppPreferences {
         static let angleSnap = "newSketch.angleSnap"
         static let appearance = "appearance.defaults"
         static let onboardingCompleted = "onboarding.completed"
+        static let haptics = "interaction.haptics"
     }
 
     /// Builds the canvas settings a new sketch starts from, filling each preference from
@@ -323,6 +324,12 @@ enum AppPreferences {
         if let data = try? JSONEncoder().encode(appearance) {
             defaults.set(data, forKey: Keys.appearance)
         }
+    }
+
+    /// Reports whether canvas interactions play haptic feedback. On unless the user
+    /// turns it off in Settings.
+    static func hapticsEnabled(from defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: Keys.haptics) == nil ? true : defaults.bool(forKey: Keys.haptics)
     }
 
     /// Reports whether the welcome sheet has already run for this install; Help > Tips

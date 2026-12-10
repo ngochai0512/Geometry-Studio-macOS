@@ -125,9 +125,6 @@ extension InspectorView {
             } else {
                 Text("Nothing selected")
                     .font(.callout.weight(.medium))
-                Text("Pick an object on the canvas or in Layers below.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -386,24 +383,20 @@ extension InspectorView {
     var animationSection: some View {
         if !model.selection.isEmpty {
             Section("Animation") {
-                HStack(spacing: 8) {
-                    Button {
+                // Three labelled buttons share one row; equal widths and a small
+                // scale floor keep every word visible at the narrowest width.
+                HStack(spacing: 6) {
+                    actionButton(model.animationPointID == nil ? "Animate" : "Pause",
+                                 model.animationPointID == nil ? "play" : "pause") {
                         model.toggleAnimation()
-                    } label: {
-                        Label(model.animationPointID == nil ? "Animate" : "Pause",
-                              systemImage: model.animationPointID == nil ? "play" : "pause")
                     }
-                    Button {
+                    actionButton("Step", "arrow.right.to.line") {
                         model.stepAnimation()
-                    } label: {
-                        Label("Step", systemImage: "arrow.right.to.line")
                     }
                     .disabled(model.animationPointID != nil || model.animatablePoint == nil)
-                    Button {
+                    actionButton(traceLabel,
+                                 "point.topleft.down.to.point.bottomright.curvepath") {
                         model.toggleTrace()
-                    } label: {
-                        Label(traceLabel,
-                              systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                     }
                 }
                 .buttonStyle(.bordered)
