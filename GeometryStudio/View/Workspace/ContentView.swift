@@ -207,8 +207,12 @@ struct ContentView: View {
                 }
                 // A file URL wins over a plain message; both fill the toast.
                 if let url = note.userInfo?["url"] as? URL {
-                    exportNotice = ExportNotice(message: "Exported \(url.lastPathComponent)",
-                                                url: url)
+                    // Append a skipped-object note when the export carried one.
+                    var message = "Exported \(url.lastPathComponent)"
+                    if let warning = note.userInfo?["warning"] as? String {
+                        message += ". \(warning)"
+                    }
+                    exportNotice = ExportNotice(message: message, url: url)
                 } else if let message = note.userInfo?["message"] as? String {
                     exportNotice = ExportNotice(message: message, url: nil)
                 }

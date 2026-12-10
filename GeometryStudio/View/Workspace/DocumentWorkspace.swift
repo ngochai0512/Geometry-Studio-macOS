@@ -50,6 +50,17 @@ struct DocumentWorkspace: View {
             } message: { note in
                 Text(note)
             }
+            .alert(
+                "Imported Sketch",
+                isPresented: importNotePresented,
+                presenting: document.importNote
+            ) { _ in
+                Button("OK", role: .cancel) {
+                    document.importNote = nil
+                }
+            } message: { note in
+                Text(note)
+            }
     }
 
     private var recoveryNotePresented: Binding<Bool> {
@@ -60,6 +71,19 @@ struct DocumentWorkspace: View {
             set: { value in
                 if !value {
                     document.recoveryNote = nil
+                }
+            }
+        )
+    }
+
+    private var importNotePresented: Binding<Bool> {
+        Binding(
+            get: {
+                document.importNote != nil
+            },
+            set: { value in
+                if !value {
+                    document.importNote = nil
                 }
             }
         )

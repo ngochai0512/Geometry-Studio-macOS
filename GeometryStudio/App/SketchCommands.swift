@@ -115,6 +115,13 @@ struct SketchCommands: Commands {
                 .disabled(model == nil)
             }
             .disabled(model == nil)
+
+            Button("Export GeoGebra…") {
+                if let model {
+                    SketchExporter.exportGeoGebra(model: model)
+                }
+            }
+            .disabled(model == nil)
         }
 
         CommandGroup(replacing: .printItem) {

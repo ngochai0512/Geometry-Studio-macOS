@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		FA0000000000000000000001 /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000001 /* ZipArchive.swift */; };
+		FA0000000000000000000002 /* GeoGebraXML.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000002 /* GeoGebraXML.swift */; };
+		FA0000000000000000000003 /* GeoGebraElement.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000003 /* GeoGebraElement.swift */; };
+		FA0000000000000000000004 /* GeoGebraImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000004 /* GeoGebraImporter.swift */; };
+		FA0000000000000000000005 /* GeoGebraExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000005 /* GeoGebraExporter.swift */; };
+		FA0000000000000000000006 /* GeoGebraFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0000000000000000000006 /* GeoGebraFile.swift */; };
 		7FF20A68B06B48E4BFB78EE0 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD34F988B5AB44C39C24619B /* Strings.swift */; };
 		298039B1BA094280814127BC /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 51FCD9CD6AF3424E92FCB308 /* Localizable.xcstrings */; };
 		019301CB8C33F543F784AA7D /* CanvasDrawing_Objects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091FFBDD95A01F66B0DD484D /* CanvasDrawing_Objects.swift */; };
@@ -91,6 +97,12 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		FB0000000000000000000001 /* ZipArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchive.swift; sourceTree = "<group>"; };
+		FB0000000000000000000002 /* GeoGebraXML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraXML.swift; sourceTree = "<group>"; };
+		FB0000000000000000000003 /* GeoGebraElement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraElement.swift; sourceTree = "<group>"; };
+		FB0000000000000000000004 /* GeoGebraImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraImporter.swift; sourceTree = "<group>"; };
+		FB0000000000000000000005 /* GeoGebraExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraExporter.swift; sourceTree = "<group>"; };
+		FB0000000000000000000006 /* GeoGebraFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraFile.swift; sourceTree = "<group>"; };
 		FD34F988B5AB44C39C24619B /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
 		51FCD9CD6AF3424E92FCB308 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		040A63FD3EF53859A81934E1 /* SketchModel_Objects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Objects.swift; sourceTree = "<group>"; };
@@ -245,6 +257,7 @@
 			isa = PBXGroup;
 			children = (
 				6FF081724356909A027F6C2A /* Screenshot.swift */,
+				FC0000000000000000000001 /* Interchange */,
 				AC8A6E0F38C4EB6A585779F7 /* Export */,
 				B929DE9AAF6C9C344609F246 /* Printing */,
 			);
@@ -416,6 +429,19 @@
 			path = Document;
 			sourceTree = "<group>";
 		};
+		FC0000000000000000000001 /* Interchange */ = {
+			isa = PBXGroup;
+			children = (
+				FB0000000000000000000001 /* ZipArchive.swift */,
+				FB0000000000000000000002 /* GeoGebraXML.swift */,
+				FB0000000000000000000003 /* GeoGebraElement.swift */,
+				FB0000000000000000000004 /* GeoGebraImporter.swift */,
+				FB0000000000000000000005 /* GeoGebraExporter.swift */,
+				FB0000000000000000000006 /* GeoGebraFile.swift */,
+			);
+			path = Interchange;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -488,6 +514,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FA0000000000000000000001 /* ZipArchive.swift in Sources */,
+				FA0000000000000000000002 /* GeoGebraXML.swift in Sources */,
+				FA0000000000000000000003 /* GeoGebraElement.swift in Sources */,
+				FA0000000000000000000004 /* GeoGebraImporter.swift in Sources */,
+				FA0000000000000000000005 /* GeoGebraExporter.swift in Sources */,
+				FA0000000000000000000006 /* GeoGebraFile.swift in Sources */,
 				FEB5DA28CC31665DF8C7B843 /* AboutView.swift in Sources */,
 				D0433D248E0B2B5BB51DD3DB /* AppPreferences.swift in Sources */,
 				80EB49AE566C1BB316B33C09 /* ArcFill.swift in Sources */,

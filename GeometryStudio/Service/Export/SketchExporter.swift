@@ -91,6 +91,46 @@ enum SketchExporter {
         }
     }
 
+    /// Runs File ▸ Export ▸ GeoGebra: asks for a destination and writes the
+    /// construction archive, naming any objects the writer had to skip.
+    static func exportGeoGebra(model: SketchModel) {
+        // Configure the panel like the image exports, but for the archive type.
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.geoGebraArchive]
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        panel.nameFieldStringValue = "\(suggestedName(for: model)).ggb"
+        if let directory = UserDefaults.standard.url(forKey: directoryKey) {
+            panel.directoryURL = directory
+        }
+
+        guard panel.runModal() == .OK, let url = panel.url else {
+            return
+        }
+
+        // Build and write the archive.
+        let result = GeoGebraFile.write(model.document)
+        do {
+            try result.data.write(to: url, options: .atomic)
+        } catch {
+            // The panel already validated the path; a failure here is a write error.
+            let message = "Could not save \(url.lastPathComponent)"
+            model.statusMessage = message
+            post(model: model, message: message)
+            return
+        }
+
+        // Announce the file, carrying what could not be represented when anything was.
+        UserDefaults.standard.set(url.deletingLastPathComponent(), forKey: directoryKey)
+        model.statusMessage = "Exported \(url.lastPathComponent)"
+        var userInfo: [String: Any] = ["url": url]
+        if !result.warnings.isEmpty {
+            userInfo["warning"] = result.warnings.prefix(3).joined(separator: " ")
+        }
+        NotificationCenter.default.post(name: .exportFinished, object: model,
+                                        userInfo: userInfo)
+    }
+
     /// Derives a safe file name from the document title.
     /// Replaces `/` and `:` with `-`, and falls back to "Sketch" when the title is empty.
     static func suggestedName(for model: SketchModel) -> String {

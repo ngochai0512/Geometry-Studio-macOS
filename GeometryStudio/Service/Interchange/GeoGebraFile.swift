@@ -1,0 +1,66 @@
+// The GeoGebra interchange entry point: recognise the archive, read it into a
+// sketch and write a sketch back out.
+
+import Foundation
+
+enum GeoGebraFile {
+    enum Failure: LocalizedError, Equatable {
+        case missingConstruction
+        case notAConstruction
+
+        var errorDescription: String? {
+            switch self {
+            case .missingConstruction:
+                return "The archive does not contain a construction file."
+            case .notAConstruction:
+                return "This file is not a GeoGebra construction."
+            }
+        }
+    }
+
+    /// Whether the bytes could be a construction: a ZIP archive, or XML whose root
+    /// element is `geogebra`. Other formats fail this test and stay on the app's own
+    /// JSON path.
+    static func looksLikeGeoGebra(_ data: Data) -> Bool {
+        if isArchive(data) {
+            return true
+        }
+        let head = String(decoding: data.prefix(4096), as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\u{FEFF}"))
+        return head.hasPrefix("<") && head.contains("<geogebra")
+    }
+
+    /// Reads a construction from archive bytes, either a ZIP holding `geogebra.xml`
+    /// or the XML file on its own.
+    static func read(_ data: Data) throws -> GeoGebraImportResult {
+        // Unpack the construction file when the bytes are an archive.
+        let xmlData: Data
+        if isArchive(data) {
+            let entries = try ZipArchive.entries(in: data)
+            guard let entry = entries.first(where: { $0.name.lowercased() == "geogebra.xml" })
+                ?? entries.first(where: { $0.name.lowercased().hasSuffix(".xml") }) else {
+                throw Failure.missingConstruction
+            }
+            xmlData = entry.data
+        } else {
+            xmlData = data
+        }
+        // Parse and map the construction.
+        let root = try GeoGebraXML.parse(xmlData)
+        guard root.name == "geogebra" else {
+            throw Failure.notAConstruction
+        }
+        return GeoGebraImporter(root: root).run()
+    }
+
+    /// Writes a sketch as a construction archive.
+    static func write(_ document: SketchDocument) -> GeoGebraExportResult {
+        GeoGebraExporter.export(document)
+    }
+
+    /// Whether the bytes start with a ZIP signature.
+    private static func isArchive(_ data: Data) -> Bool {
+        data.count >= 4 && data[data.startIndex] == 0x50 && data[data.startIndex + 1] == 0x4B
+    }
+}
