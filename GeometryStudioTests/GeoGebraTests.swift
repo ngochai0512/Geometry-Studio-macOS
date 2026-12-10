@@ -121,6 +121,17 @@ struct GeoGebraTests {
         #expect(result.document.objects.count == 8)
     }
 
+    /// Verifies the app's own `.gso` container is not mistaken for a GeoGebra
+    /// construction, because both are ZIP archives.
+    @Test("a native archive is not a construction")
+    func nativeArchiveIsNotAConstruction() {
+        let archive = ZipArchive.archive(entries: [
+            ZipArchive.Entry(name: SketchArchive.documentEntryName,
+                             data: Data("{}".utf8))
+        ])
+        #expect(!GeoGebraFile.looksLikeGeoGebra(archive))
+    }
+
     /// Verifies the ZIP writer and reader agree on names, sizes and bytes for both
     /// compressible and incompressible payloads.
     @Test("the ZIP container round-trips entries")

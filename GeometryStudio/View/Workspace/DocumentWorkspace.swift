@@ -61,6 +61,17 @@ struct DocumentWorkspace: View {
             } message: { note in
                 Text(note)
             }
+            .alert(
+                "Sketch Checked",
+                isPresented: repairNotePresented,
+                presenting: document.repairNote
+            ) { _ in
+                Button("OK", role: .cancel) {
+                    document.repairNote = nil
+                }
+            } message: { note in
+                Text(note)
+            }
     }
 
     private var recoveryNotePresented: Binding<Bool> {
@@ -84,6 +95,19 @@ struct DocumentWorkspace: View {
             set: { value in
                 if !value {
                     document.importNote = nil
+                }
+            }
+        )
+    }
+
+    private var repairNotePresented: Binding<Bool> {
+        Binding(
+            get: {
+                document.repairNote != nil
+            },
+            set: { value in
+                if !value {
+                    document.repairNote = nil
                 }
             }
         )

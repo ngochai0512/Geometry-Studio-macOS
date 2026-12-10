@@ -10,7 +10,7 @@ private struct CopiedObjectPayload: Codable {
 }
 
 private let sketchObjectPasteboardType =
-    NSPasteboard.PasteboardType("com.geometrystudio.gsp.objects")
+    NSPasteboard.PasteboardType("com.geometrystudio.objects")
 
 extension SketchModel {
 

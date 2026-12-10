@@ -163,6 +163,6 @@ above.
 
 ## Not implemented, and why
 
-- Sketches are saved as JSON in a `.gsp` file; a binary document format is not read or written.
+- Sketches are saved in a `.gso` file: a ZIP archive containing `document.json`, a pretty-printed JSON document. `.gsp` is not read or written; `.ggb` remains the GeoGebra interchange format.
 - Custom tools/scripts, action buttons, iterations, tables, pictures and multiple pages are not in
   this version. Each is a separate subsystem.

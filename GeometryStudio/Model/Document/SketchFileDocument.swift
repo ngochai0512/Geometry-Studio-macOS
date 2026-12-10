@@ -1,23 +1,66 @@
-// The observable document SwiftUI reads and writes, plus the snapshot codec for the
-// app's JSON and for GeoGebra constructions.
+// The observable document SwiftUI reads and writes, the .gso archive codec and
+// the GeoGebra construction bridge.
 
+import Foundation
 import Observation
 import SwiftUI
 import UniformTypeIdentifiers
+
+/// Errors raised while opening the app's own archive.
+enum SketchArchiveError: LocalizedError, Equatable {
+    case foreignDocument
+    case unrecognisedArchive
+    case notASketch
+
+    var errorDescription: String? {
+        switch self {
+        case .foreignDocument:
+            return "This archive belongs to another app."
+        case .unrecognisedArchive:
+            return "This archive is neither a Geometry Studio sketch nor a GeoGebra construction."
+        case .notASketch:
+            return "This file is not a Geometry Studio sketch or a GeoGebra construction."
+        }
+    }
+}
+
+/// Errors raised while saving a document.
+enum SketchSaveError: LocalizedError {
+    case lossyConstruction([String])
+
+    var errorDescription: String? {
+        switch self {
+        case .lossyConstruction(let warnings):
+            let shown = warnings.prefix(3).joined(separator: " ")
+            return "GeoGebra cannot represent every object in this sketch. \(shown) "
+                + "Save as .gso to keep them, or use File > Export GeoGebra… for a warned lossy copy."
+        }
+    }
+}
 
 /// The observable document SwiftUI opens, saves and autosaves. `SketchModel`
 /// owns the live editing state; this type is the on-disk shape it syncs to.
 @Observable
 final class SketchFileDocument: Document {
     static let readableContentTypes: [UTType] = [
-        .geometryStudioSketch,
-        .geoGebraArchive,
-        .json
-    ]
-    static let writableContentTypes: [UTType] = [
-        .geometryStudioSketch,
+        .geometryStudioArchive,
         .geoGebraArchive
     ]
+    /// The save panel and new-document action prefer the format chosen in Settings.
+    /// Only the two supported containers are listed, in preference order.
+    static var writableContentTypes: [UTType] {
+        switch AppPreferences.defaultDocumentFormat() {
+        case .geometryStudio:
+            return [.geometryStudioArchive, .geoGebraArchive]
+        case .geoGebra:
+            return [.geoGebraArchive, .geometryStudioArchive]
+        }
+    }
+
+    /// The content type the next new document should use.
+    static var defaultContentType: UTType {
+        writableContentTypes.first ?? .geometryStudioArchive
+    }
 
     var sketch: SketchDocument
     /// Not persisted. Set when a damaged file was partly recovered on load so
@@ -26,14 +69,18 @@ final class SketchFileDocument: Document {
     /// Not persisted. Set when a construction was imported and some objects could
     /// not be represented, so the window can say what was skipped.
     var importNote: String?
+    /// Not persisted. Set when a load repaired duplicate IDs, invalid values or
+    /// stale references, so the window can say what changed.
+    var repairNote: String?
 
     /// Creates a document around a sketch, carrying the one-shot notes left by a partly
-    /// damaged file or by an import that skipped objects.
+    /// damaged file, an import that skipped objects, or a load-time repair.
     init(sketch: SketchDocument = SketchDocument(), recoveryNote: String? = nil,
-         importNote: String? = nil) {
+         importNote: String? = nil, repairNote: String? = nil) {
         self.sketch = sketch
         self.recoveryNote = recoveryNote
         self.importNote = importNote
+        self.repairNote = repairNote
     }
 
     /// Builds the reader that turns file bytes into a snapshot, reporting a wrapper without
@@ -48,20 +95,26 @@ final class SketchFileDocument: Document {
     }
 
     /// Builds the writer that encodes a snapshot into the file type the panel chose:
-    /// the app's JSON for `.gsp`, a construction archive for `.ggb`.
+    /// the app's `.gso` archive, or a construction archive for `.ggb`.
     func writer(configuration: sending WriteConfiguration) -> sending FileWrapperDocumentWriter<SketchSnapshot> {
         // The writer closure receives the previous wrapper, not the configuration,
         // so read the chosen file type here.
         let contentType = configuration.contentType
-        // Write the archive when the panel chose the construction type; fall back to
-        // the extension so a system declaration for `.ggb` cannot misroute the write.
-        let writesArchive = contentType == .geoGebraArchive
+        // Write the construction when the panel chose that type; fall back to the
+        // extension so a system declaration for `.ggb` cannot misroute the write.
+        let writesConstruction = contentType == .geoGebraArchive
             || contentType.preferredFilenameExtension?.lowercased() == "ggb"
         return FileWrapperDocumentWriter(configuration) { snapshot, _ in
-            if writesArchive {
-                return FileWrapper(regularFileWithContents: GeoGebraFile.write(snapshot.sketch).data)
+            if writesConstruction {
+                // A Save As must not silently drop objects: the explicit export
+                // path is the one that writes a lossy copy and reports skips.
+                let result = GeoGebraFile.write(snapshot.sketch)
+                guard result.warnings.isEmpty else {
+                    throw SketchSaveError.lossyConstruction(result.warnings)
+                }
+                return FileWrapper(regularFileWithContents: result.data)
             }
-            return FileWrapper(regularFileWithContents: try snapshot.encodedData())
+            return FileWrapper(regularFileWithContents: try SketchArchive.encode(snapshot.sketch))
         }
     }
 
@@ -69,7 +122,10 @@ final class SketchFileDocument: Document {
     /// on the main actor, where SwiftUI mutates the document.
     @MainActor
     func snapshot(contentType: UTType) async throws -> sending SketchSnapshot {
-        SketchSnapshot(sketch: sketch, recoveryNote: recoveryNote, importNote: importNote)
+        SketchSnapshot(sketch: sketch,
+                       recoveryNote: recoveryNote,
+                       importNote: importNote,
+                       repairNote: repairNote)
     }
 
     /// Adopts a snapshot from the reader, replacing the sketch and the one-shot notes.
@@ -79,6 +135,7 @@ final class SketchFileDocument: Document {
         sketch = snapshot.sketch
         recoveryNote = snapshot.recoveryNote
         importNote = snapshot.importNote
+        repairNote = snapshot.repairNote
     }
 }
 
@@ -87,42 +144,53 @@ final class SketchFileDocument: Document {
 /// which has no public initializer.
 struct SketchSnapshot {
     var sketch: SketchDocument
-    var recoveryNote: String?
-    var importNote: String?
+    var recoveryNote: String? = nil
+    var importNote: String? = nil
+    var repairNote: String? = nil
 
-    /// Decodes a sketch from file bytes. A GeoGebra archive is imported; the app's
-    /// own JSON falls back to salvage when the full decode fails for any reason other
-    /// than an unsupported revision.
+    /// Decodes a snapshot from file bytes. A `.gso` archive is the app's own
+    /// document; a ZIP or XML construction is imported; anything else is refused.
     static func decode(from data: Data) throws -> SketchSnapshot {
-        // Import a construction instead of decoding JSON.
+        // Native sketches and construction archives are both ZIP containers,
+        // so inspect the central directory before expanding anything.
+        if ZipArchive.isArchive(data) {
+            let entries = try ZipArchive.index(in: data)
+            if entries.contains(where: { $0.name == SketchArchive.documentEntryName }) {
+                let contents = try SketchArchive.decode(from: data)
+                return finalized(contents.sketch, recoveryNote: contents.recoveryNote)
+            }
+            if entries.contains(where: { GeoGebraFile.isConstructionEntry($0.name) }) {
+                let result = try GeoGebraFile.read(data)
+                return SketchSnapshot(sketch: result.document,
+                                      importNote: importNote(for: result.warnings))
+            }
+            throw SketchArchiveError.unrecognisedArchive
+        }
+        // A bare XML construction is still readable.
         if GeoGebraFile.looksLikeGeoGebra(data) {
             let result = try GeoGebraFile.read(data)
             return SketchSnapshot(sketch: result.document,
                                   importNote: importNote(for: result.warnings))
         }
-        // Take the strict decode when the whole file is sound.
-        do {
-            let sketch = try JSONDecoder().decode(SketchDocument.self, from: data)
-            return SketchSnapshot(sketch: sketch)
-        } catch let error as DocumentError {
-            // A newer revision is refused, never salvaged.
-            throw error
-        } catch {
-            // Recover what still parses from a damaged file.
-            guard let result = SketchDocument.salvage(from: data) else {
-                throw error
-            }
-            let note = "Geometry Studio recovered \(result.recovered) of \(result.total) objects "
-                + "from a damaged file. Save a copy before making changes."
-            return SketchSnapshot(sketch: result.document, recoveryNote: note)
-        }
+        throw SketchArchiveError.notASketch
     }
 
-    /// Encodes the sketch as pretty-printed, sorted-key JSON, the `.gsp` on-disk shape.
-    func encodedData() throws -> Data {
+    /// Encodes the sketch as pretty-printed, sorted-key JSON. This is the
+    /// `document.json` entry inside a `.gso` archive.
+    func encodedJSON() throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try encoder.encode(sketch)
+    }
+
+    /// Runs the load-time repair pass and turns its findings into a one-shot note.
+    private static func finalized(_ sketch: SketchDocument,
+                                  recoveryNote: String?) -> SketchSnapshot {
+        var sketch = sketch
+        let repair = sketch.repair()
+        return SketchSnapshot(sketch: sketch,
+                              recoveryNote: recoveryNote,
+                              repairNote: repair.isEmpty ? nil : repair.summary)
     }
 
     /// Turns the importer's skipped-object list into the one note the window shows.
@@ -138,5 +206,52 @@ struct SketchSnapshot {
         let shown = warnings.prefix(4).joined(separator: " ")
         let rest = count > 4 ? " …and \(count - 4) more." : ""
         return "\(heading) \(shown)\(rest)"
+    }
+}
+
+/// The app's native container: a deterministic ZIP archive holding one
+/// `document.json` entry. Pictures, a preview image and page assets can be
+/// added as separate entries without changing the document schema.
+enum SketchArchive {
+    static let documentEntryName = "document.json"
+
+    /// What an archive decoded to, plus any one-shot recovery note.
+    struct Contents {
+        var sketch: SketchDocument
+        var recoveryNote: String?
+    }
+
+    /// Packs a sketch into the native archive. The document marker is stamped on
+    /// the way out, so a hand-built document cannot write a foreign marker.
+    static func encode(_ sketch: SketchDocument) throws -> Data {
+        var sketch = sketch
+        sketch.format = SketchDocument.formatIdentifier
+        let json = try SketchSnapshot(sketch: sketch).encodedJSON()
+        return try ZipArchive.checkedArchive(entries: [
+            ZipArchive.Entry(name: documentEntryName, data: json)
+        ])
+    }
+
+    /// Reads the native archive. A damaged `document.json` falls back to salvage
+    /// object by object, and a revision from a newer build is refused.
+    static func decode(from data: Data) throws -> Contents {
+        let entry = try ZipArchive.entry(named: documentEntryName, in: data)
+        let sketch: SketchDocument
+        do {
+            sketch = try JSONDecoder().decode(SketchDocument.self, from: entry.data)
+        } catch let error as DocumentError {
+            throw error
+        } catch {
+            guard let result = SketchDocument.salvage(from: entry.data) else {
+                throw error
+            }
+            let note = "Geometry Studio recovered \(result.recovered) of \(result.total) "
+                + "objects from a damaged document. Save a copy before making changes."
+            return Contents(sketch: result.document, recoveryNote: note)
+        }
+        guard sketch.format == SketchDocument.formatIdentifier else {
+            throw SketchArchiveError.foreignDocument
+        }
+        return Contents(sketch: sketch, recoveryNote: nil)
     }
 }

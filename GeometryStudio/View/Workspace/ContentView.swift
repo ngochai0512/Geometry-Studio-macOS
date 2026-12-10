@@ -381,7 +381,7 @@ struct ContentView: View {
     /// action does not seed the next ordinary sketch.
     func openTemplate(_ template: SketchTemplate) {
         TemplateLibrary.pending = template
-        newDocument(contentType: .geometryStudioSketch)
+        newDocument(contentType: SketchFileDocument.defaultContentType)
         // A failed or abandoned new-document action must not turn the next
         // ordinary new sketch into the starter sample.
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {

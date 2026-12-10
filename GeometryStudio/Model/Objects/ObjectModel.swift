@@ -104,3 +104,52 @@ struct SketchObject: Identifiable, Codable, Hashable {
         }
     }
 }
+
+extension ObjectKind {
+    /// Every object id this kind reads as a parent, input or mark.
+    var referencedIDs: [UUID] {
+        switch self {
+        case .freePoint, .calculation, .caption, .functionPlot, .parameter, .graph:
+            return []
+        case .pointOnPath(let path, _):
+            return [path]
+        case .midpoint(let a, let b),
+             .segment(let a, let b),
+             .ray(let a, let b),
+             .line(let a, let b):
+            return [a, b]
+        case .intersection(let a, let b, _):
+            return [a, b]
+        case .perpendicular(let line, let point),
+             .parallel(let line, let point):
+            return [line, point]
+        case .angleBisector(let a, let vertex, let c),
+             .angle(let a, let vertex, let c):
+            return [a, vertex, c]
+        case .circle(let center, let through):
+            return [center, through]
+        case .circleRadius(let center, _):
+            return [center]
+        case .arcOnCircle(let circle, let start, let end):
+            return [circle, start, end]
+        case .arcThroughPoints(let a, let b, let c):
+            return [a, b, c]
+        case .polygon(let vertices):
+            return vertices
+        case .measurement(_, let refs):
+            return refs
+        case .transformed(let source, let spec):
+            return [source] + spec.referencedIDs
+        case .locus(let driver, let target):
+            return [driver, target]
+        case .construction(let construction):
+            return construction.referencedIDs
+        case .vector(let vector):
+            return vector.referencedIDs
+        case .coordinateSystem(_, let origin, _, _):
+            return [origin]
+        case .table(let driver, let measures):
+            return [driver] + measures
+        }
+    }
+}
