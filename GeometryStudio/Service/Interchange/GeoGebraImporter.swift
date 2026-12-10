@@ -30,6 +30,9 @@ final class GeoGebraImporter {
     private var objects: [SketchObject] = []
     private var warnings: [String] = []
     private var reported: Set<String> = []
+    /// How many reports were attempted, including repeats that the set folded
+    /// away, so a caller can tell whether the failure was already explained.
+    private var reportAttempts = 0
     private var nextOrder = 0
 
     /// A straight object's shape while its endpoint helpers are being created.
@@ -102,6 +105,7 @@ final class GeoGebraImporter {
 
         // Resolve the kind from the defining command, or from the raw element when
         // the object is free.
+        let attemptsBefore = reportAttempts
         let resolved: ObjectKind?
         if let command = commands[label] {
             resolved = kind(for: command, element: element)
@@ -109,7 +113,11 @@ final class GeoGebraImporter {
             resolved = freeKind(for: element)
         }
         guard let kind = resolved else {
-            report("Skipped \(element.type) “\(label)”.")
+            // Keep one message per failure: a mapping that already said why does not
+            // also need the generic skip line.
+            if reportAttempts == attemptsBefore {
+                report("Skipped \(element.type) “\(label)”.")
+            }
             return nil
         }
 
@@ -117,12 +125,18 @@ final class GeoGebraImporter {
         var object = SketchObject(kind: kind)
         object.label = element.label
         object.showLabel = element.showLabel
-        object.visible = element.show && !element.isAuxiliary
+        object.visible = element.show
         object.isLocked = element.isFixed
         object.style = Self.style(for: element)
         object.order = nextOrder
         nextOrder += 1
+        // A free point carries its position outside the kind; a point at infinity
+        // (homogeneous z = 0) has no finite position to keep.
         if case .freePoint = kind, let coords = element.coords {
+            guard abs(element.coordsZ) > 1e-12 else {
+                report("Skipped point at infinity “\(label)”.")
+                return nil
+            }
             object.position = point(from: coords, z: element.coordsZ)
         }
         objects.append(object)
@@ -188,8 +202,58 @@ final class GeoGebraImporter {
         }
     }
 
+    /// Whether a label already built is a path a length can be measured on.
+    private func isPath(_ label: String) -> Bool {
+        built[label]?.isPathLike ?? false
+    }
+
+    /// Whether a label already built is a polygon.
+    private func isPolygon(_ label: String) -> Bool {
+        guard let kind = built[label]?.kind else {
+            return false
+        }
+        switch kind {
+        case .polygon:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Whether a label already built is a circle.
+    private func isCircle(_ label: String) -> Bool {
+        guard let kind = built[label]?.kind else {
+            return false
+        }
+        switch kind {
+        case .circle, .circleRadius:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Whether a label already built is a polygon or a circle, the shapes with area.
+    private func isAreaShape(_ label: String) -> Bool {
+        isPolygon(label) || isCircle(label)
+    }
+
+    /// Whether a label already built is a straight path, whose slope is defined.
+    private func isStraight(_ label: String) -> Bool {
+        guard let kind = built[label]?.kind else {
+            return false
+        }
+        switch kind {
+        case .segment, .ray, .line, .perpendicular, .parallel, .angleBisector:
+            return true
+        default:
+            return false
+        }
+    }
+
     /// Notes a skipped object once, so a shared cause does not repeat.
     private func report(_ message: String) {
+        reportAttempts += 1
         guard reported.insert(message).inserted else {
             return
         }
@@ -245,7 +309,7 @@ final class GeoGebraImporter {
             guard inputs.count >= 1, let path = id(inputs[0]) else {
                 return nil
             }
-            guard let coords = element.coords else {
+            guard let coords = element.coords, abs(element.coordsZ) > 1e-12 else {
                 return .freePoint
             }
             let target = point(from: coords, z: element.coordsZ)
@@ -333,12 +397,22 @@ final class GeoGebraImporter {
             return .construction(.perpendicularBisector(a: a, b: b))
         case "Tangent":
             guard inputs.count >= 2,
-                  let point = id(inputs[0]),
-                  let circle = id(inputs[1]) else {
+                  let first = id(inputs[0]),
+                  let second = id(inputs[1]) else {
                 return nil
             }
-            return .construction(.tangentPointToCircle(point: point, circle: circle,
-                                                       index: command.outputIndex))
+            // GeoGebra accepts the point and conic in either order; two conics mean
+            // their common tangents.
+            if isPoint(inputs[0]) {
+                return .construction(.tangentPointToCircle(point: first, circle: second,
+                                                           index: command.outputIndex))
+            }
+            if isPoint(inputs[1]) {
+                return .construction(.tangentPointToCircle(point: second, circle: first,
+                                                           index: command.outputIndex))
+            }
+            return .construction(.tangentCircleToCircle(a: first, b: second,
+                                                        index: command.outputIndex))
         case "RadicalAxis":
             guard inputs.count >= 2, let a = id(inputs[0]), let b = id(inputs[1]) else {
                 return nil
@@ -352,17 +426,17 @@ final class GeoGebraImporter {
             }
             return .measurement(.distance, refs: Array(refs.prefix(2)))
         case "Length":
-            return measurement(.length, inputs)
+            return measurement(.length, inputs, matching: isPath, named: element.label)
         case "Perimeter":
-            return measurement(.perimeter, inputs)
+            return measurement(.perimeter, inputs, matching: isPolygon, named: element.label)
         case "Circumference":
-            return measurement(.circumference, inputs)
+            return measurement(.circumference, inputs, matching: isCircle, named: element.label)
         case "Area":
-            return measurement(.area, inputs)
+            return measurement(.area, inputs, matching: isAreaShape, named: element.label)
         case "Radius":
-            return measurement(.radius, inputs)
+            return measurement(.radius, inputs, matching: isCircle, named: element.label)
         case "Slope":
-            return measurement(.slope, inputs)
+            return measurement(.slope, inputs, matching: isStraight, named: element.label)
         case "Text":
             return .caption(element.text ?? inputs.first ?? "")
         case "Function":
@@ -381,12 +455,16 @@ final class GeoGebraImporter {
         }
     }
 
-    /// Wraps the inputs of a measuring command as a measurement object.
-    private func measurement(_ kind: MeasureKind, _ labels: [String]) -> ObjectKind? {
-        guard let refs = ids(labels), !refs.isEmpty else {
+    /// Wraps the first input as a one-reference measurement when it satisfies
+    /// `matching`, reporting the object instead when it cannot be measured.
+    private func measurement(_ kind: MeasureKind, _ labels: [String],
+                             matching check: (String) -> Bool,
+                             named label: String) -> ObjectKind? {
+        guard let refs = ids(labels), let first = labels.first, check(first) else {
+            report("Unsupported \(kind.title.lowercased()) for “\(label)”.")
             return nil
         }
-        return .measurement(kind, refs: refs)
+        return .measurement(kind, refs: [refs[0]])
     }
 
     /// Builds a numeric parameter, using the element's slider bounds when present and
@@ -580,10 +658,6 @@ final class GeoGebraImporter {
             merged.isFixed = fallback.isFixed
             merged.hasFix = true
         }
-        if !primary.hasAuxiliary, fallback.hasAuxiliary {
-            merged.isAuxiliary = fallback.isAuxiliary
-            merged.hasAuxiliary = true
-        }
         merged.coords = merged.coords ?? fallback.coords
         if primary.coords == nil {
             merged.coordsZ = fallback.coordsZ
@@ -607,6 +681,10 @@ final class GeoGebraImporter {
     /// Reads the view's axes and grid flags and the horizontal scale.
     private static func settings(from root: GeoGebraNode) -> CanvasSettings {
         var settings = CanvasSettings()
+        // The kernel carries the angle unit for the whole construction.
+        if let unit = root.firstChild("kernel")?.firstChild("angleUnit")?.attribute("unit") {
+            settings.angleUnit = unit.lowercased().hasPrefix("radian") ? .radians : .degrees
+        }
         guard let view = root.firstChild("euclidianView") else {
             return settings
         }

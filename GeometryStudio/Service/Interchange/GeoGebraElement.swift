@@ -8,7 +8,7 @@ import Foundation
 struct GeoGebraElement {
     var label: String
     var type: String
-    /// Whether the object is drawn at all; auxiliary objects are helpers.
+    /// Whether the object is drawn at all.
     var show = true
     var showLabel = false
     /// Whether the file stated visibility, so a merge knows when to read the other
@@ -25,9 +25,7 @@ struct GeoGebraElement {
     /// 0 filled, 1 cross, 2 hollow, 3 plus, 4 diamond, 5/6 triangle, 7/8 square.
     var pointStyle: Int?
     var isFixed = false
-    var isAuxiliary = false
     var hasFix = false
-    var hasAuxiliary = false
     /// Point coordinates, or the `(a, b)` coefficients of a straight object.
     var coords: Vec2?
     var coordsZ: Double = 1
@@ -58,10 +56,6 @@ struct GeoGebraElement {
         if let fixed = node.firstChild("fix") {
             element.isFixed = fixed.attribute("val") == "true"
             element.hasFix = true
-        }
-        if let auxiliary = node.firstChild("auxiliary") {
-            element.isAuxiliary = auxiliary.attribute("val") == "true"
-            element.hasAuxiliary = true
         }
 
         // Colour and stroke.

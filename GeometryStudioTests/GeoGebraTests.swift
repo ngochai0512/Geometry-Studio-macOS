@@ -231,6 +231,103 @@ struct GeoGebraTests {
         #expect(abs((value ?? 0) - 5) < 1e-7)
     }
 
+    /// Verifies the importer keeps the kernel's angle unit and does not hide an
+    /// auxiliary object that the file says is shown.
+    @Test("angle unit and auxiliary visibility survive import")
+    func importMetrics() throws {
+        let xml = """
+        <geogebra><kernel><angleUnit unit="radian"/></kernel>
+        <construction title="Metrics">
+        <element type="point" label="A">
+        <show object="true" label="false"/>
+        <auxiliary val="true"/>
+        <coords x="1" y="1" z="1"/>
+        </element>
+        </construction></geogebra>
+        """
+        let result = try GeoGebraFile.read(Data(xml.utf8))
+        #expect(result.document.settings.angleUnit == .radians)
+        #expect(result.document.objects.first?.visible == true)
+    }
+
+    /// Verifies a point at infinity is skipped and reported instead of being placed
+    /// at a meaningless finite coordinate.
+    @Test("a point at infinity is skipped")
+    func importPointAtInfinity() throws {
+        let xml = """
+        <geogebra><construction title="Infinity">
+        <element type="point" label="P"><coords x="1" y="1" z="0"/></element>
+        </construction></geogebra>
+        """
+        let result = try GeoGebraFile.read(Data(xml.utf8))
+        #expect(result.document.objects.isEmpty)
+        #expect(result.warnings.count == 1)
+    }
+
+    /// Verifies a tangent of two circles is built as a circle-to-circle tangent, not
+    /// as a tangent from a point.
+    @Test("a tangent of two circles uses the circle construction")
+    func importTangentOfCircles() throws {
+        let xml = """
+        <geogebra><construction title="Tangent">
+        <element type="point" label="A"><coords x="0" y="0" z="1"/></element>
+        <element type="point" label="B"><coords x="2" y="0" z="1"/></element>
+        <element type="point" label="C"><coords x="5" y="0" z="1"/></element>
+        <element type="conic" label="c1"/>
+        <element type="conic" label="c2"/>
+        <element type="line" label="t"/>
+        <command name="Circle"><input a0="A"/><input a1="B"/><output a0="c1"/></command>
+        <command name="Circle"><input a0="C"/><input a1="B"/><output a0="c2"/></command>
+        <command name="Tangent"><input a0="c1"/><input a1="c2"/><output a0="t"/></command>
+        </construction></geogebra>
+        """
+        let result = try GeoGebraFile.read(Data(xml.utf8))
+        let tangent = try #require(result.document.objects.first { $0.label == "t" })
+        let first = try #require(result.document.objects.first { $0.label == "c1" })
+        let second = try #require(result.document.objects.first { $0.label == "c2" })
+        guard case .construction(.tangentCircleToCircle(let a, let b, _)) = tangent.kind else {
+            Issue.record("the tangent did not import as a circle-to-circle construction")
+            return
+        }
+        #expect(a == first.id)
+        #expect(b == second.id)
+    }
+
+    /// Verifies a measurement whose input cannot be measured is rejected with one
+    /// message, while the same command on a valid input still imports.
+    @Test("a measurement checks the kind of its input")
+    func importMeasurementValidation() throws {
+        let invalid = """
+        <geogebra><construction title="Bad slope">
+        <element type="point" label="P"><coords x="0" y="0" z="1"/></element>
+        <element type="numeric" label="m"/>
+        <command name="Slope"><input a0="P"/><output a0="m"/></command>
+        </construction></geogebra>
+        """
+        let invalidResult = try GeoGebraFile.read(Data(invalid.utf8))
+        #expect(invalidResult.document.objects.count == 1)
+        #expect(invalidResult.warnings.count == 1)
+
+        let valid = """
+        <geogebra><construction title="Good slope">
+        <element type="point" label="A"><coords x="0" y="0" z="1"/></element>
+        <element type="point" label="B"><coords x="1" y="2" z="1"/></element>
+        <element type="line" label="f"/>
+        <element type="numeric" label="m"/>
+        <command name="Line"><input a0="A"/><input a1="B"/><output a0="f"/></command>
+        <command name="Slope"><input a0="f"/><output a0="m"/></command>
+        </construction></geogebra>
+        """
+        let validResult = try GeoGebraFile.read(Data(valid.utf8))
+        let slope = try #require(validResult.document.objects.first { $0.label == "m" })
+        guard case .measurement(let kind, let refs) = slope.kind else {
+            Issue.record("the slope did not import as a measurement")
+            return
+        }
+        #expect(kind == .slope)
+        #expect(refs.count == 1)
+    }
+
     /// Verifies the app's own JSON is not mistaken for a construction.
     @Test("JSON sketches are not treated as constructions")
     func jsonIsNotAConstruction() throws {
