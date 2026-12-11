@@ -89,7 +89,8 @@ struct GeometryEval {
     /// Builds an evaluator over one draw's objects, indexed by id once, and the
     /// canvas settings that carry units, precision and angle mode.
     init(objects: [SketchObject], settings: CanvasSettings) {
-        self.objects = Dictionary(uniqueKeysWithValues: objects.map { ($0.id, $0) })
+        self.objects = Dictionary(objects.map { ($0.id, $0) },
+                                  uniquingKeysWith: { first, _ in first })
         self.settings = settings
     }
 

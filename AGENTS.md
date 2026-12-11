@@ -21,7 +21,8 @@ Read this before exploring; it saves a full README pass.
   - `App/` — the composition root: `GeometryStudioApp.swift` (document scene), `FocusedSketchModel.swift` (active window for menus), `SketchCommands.swift` (menus), `Notifications.swift`; bundle resources in `App/Info.plist` and `App/Assets.xcassets`.
 - `SketchModel` extensions cannot add stored properties: new `@Published` state belongs in `SketchModel.swift`; behavior goes in the extension file matching its area.
 - Object graph: `SketchObject` is identified by `UUID`; parents are referenced by `UUID` inside `ObjectKind` (e.g. `.transformed(source:spec:)`, `.locus(driver:target:)`). `GeometryEval` resolves parents before children on every redraw. Pass IDs, never object references.
-- Persisted shape: `SketchDocument { version, objects, settings, title }`, encoded as pretty-printed sorted-key JSON with a `.gsp` extension. The document carries a schema revision (`SketchDocument.currentVersion`) and migrates older revisions while decoding; models decode missing keys with their defaults, so a new field does not invalidate old sketches. Refuse a revision from a newer build instead of dropping keys.
+- Persisted shape: `SketchDocument { format, version, objects, settings, marks, title, customTools }`, written as pretty-printed, sorted-key JSON inside a `.gso` ZIP archive (`document.json`). The document carries a schema revision (`SketchDocument.currentVersion`) and migrates older revisions while decoding; models decode missing keys with their defaults, so a new field does not invalidate old sketches. Refuse a revision from a newer build instead of dropping keys. `.gsp` is no longer read or written; `.ggb` is a secondary import/export format.
+- Object-kind wire tags are part of the file format: `ObjectKind`, `ConstructionKind`, `VectorKind`, `GraphFeature` and `TransformSpec` use synthesized enum coding in revision 1, so renaming a Swift case or argument label breaks saved sketches. Bump the revision and add a migration for any such rename, and for every new enum case an older reader cannot draw.
 - Defaults: the original used inches, hundredths and degrees. This build deliberately defaults new sketches to centimetres; keep hundredths and degrees.
 - Third-party dependencies: none. Standard library and system frameworks only.
 
@@ -81,7 +82,7 @@ This project is an independent implementation, not a port. `MECHANICS.md` is the
 
 - Do not copy code, strings, artwork or other resources from another application into this repo.
 - Do not name or cite another product's internals — symbols, addresses, extracted resources — in code, comments or docs. `MECHANICS.md` records behavior and values only.
-- The `.gsp` files this app writes are its own JSON format. Never claim a binary format from another app is read or written, and do not add a decoder that pretends to.
+- The `.gso` files this app writes are its own ZIP container with a JSON document inside. Never claim a binary format from another app is read or written, and do not add a decoder that pretends to. `.ggb` is the GeoGebra interchange format, not the native format.
 
 ## 1. Verify, Don't Assume
 
@@ -159,7 +160,7 @@ This project is an independent implementation, not a port. `MECHANICS.md` is the
 - Xcode 27 or later builds the app target (`objectVersion` 77 or newer), because only it ships the macOS 27 SDK. Xcode is still optional for the package targets: `swift build` and `swift test` must keep working without opening the project, and both paths compile the same sources.
 - The compiler expression-time threshold is pinned to 110 seconds: `Other Swift Flags` in `project.yml` for the app target, and `-Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110` on the CI and release `swift build` / `swift test` steps. Keep those in sync. If an expression still times out, split the expression; do not raise the threshold to hide it.
 - If local Xcode and the command line differ, say which one you built with rather than silently reporting a result from the other.
-- The app bundle declares `com.geometrystudio.gsp` (conforms to `public.json`) and owns `.gsp` files. `UTType.geometryStudioSketch` mirrors that declaration so the open and save panels filter correctly under `swift run` too. Bundle identifier `com.geometrystudio.GeometryStudio` and marketing version `0.1.0` are provisional.
+- The app bundle declares `com.geometrystudio.gso` (conforms to `public.zip-archive`) and owns `.gso` files. It also embeds `SketchPreviewExtension` (in `PreviewExtension/`), a Quick Look preview extension for that type returning the archive's `preview.png` entry; the extension target compiles `ZipArchive.swift` from the app sources and nothing else. `UTType.geometryStudioArchive` mirrors that declaration so the open and save panels filter correctly under `swift run` too. Bundle identifier `com.geometrystudio.GeometryStudio` and marketing version `0.1.0` are provisional.
 - There are no entitlements and no App Sandbox yet; signing is automatic/ad-hoc, and notarization is not set up (item #9). Do not claim the app is sandboxed or notarized. Printing uses AppKit's print panels; enabling App Sandbox later also needs the printing entitlement. Ad-hoc debug builds log an App Intents registration error (`com.apple.linkd.autoShortcut`, NSCocoaErrorDomain 4097) at launch: macOS attempts optional Shortcuts registration, an ad-hoc signature has no team application identifier, and linkd rejects it. It does not affect the app, and a Development Team signature makes it disappear.
 
 ## 6. Conventions

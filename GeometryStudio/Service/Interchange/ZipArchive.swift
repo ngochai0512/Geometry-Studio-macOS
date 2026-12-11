@@ -1,8 +1,8 @@
-// A minimal ZIP container: read named entries and write an archive, stored or deflated.
+// A minimal ZIP container: inspect, read and write archives, stored or deflated.
 //
-// The GeoGebra interchange format is a ZIP holding one XML file, so the app needs
-// just enough of the container to open that file and write it back. Only the two
-// methods ZIP actually uses for text are supported: store (0) and deflate (8).
+// Both the app's .gso sketch and the GeoGebra .ggb interchange are ZIP files,
+// so this type needs enough of the container to identify an archive without
+// expanding it, read the entries it needs, and write deterministic bytes.
 
 import Compression
 import Foundation
@@ -14,10 +14,26 @@ enum ZipArchive {
         var data: Data
     }
 
+    /// One central-directory record, read without expanding the payload.
+    struct IndexEntry {
+        var name: String
+        var method: UInt16
+        var checksum: UInt32
+        var compressedSize: Int
+        var uncompressedSize: Int
+        var localOffset: Int
+    }
+
     enum Failure: LocalizedError, Equatable {
         case notAnArchive
         case unsupportedCompression(UInt16)
+        case unsupportedZip64
         case corruptArchive(String)
+        case invalidEntryName(String)
+        case duplicateEntry(String)
+        case tooLarge(String)
+        case tooManyEntries
+        case encryptedEntry(String)
 
         var errorDescription: String? {
             switch self {
@@ -25,8 +41,20 @@ enum ZipArchive {
                 return "This file is not a readable archive."
             case .unsupportedCompression(let method):
                 return "The archive uses compression method \(method), which this build cannot read."
+            case .unsupportedZip64:
+                return "This archive uses ZIP64 or multiple disks, which this build cannot read."
             case .corruptArchive(let detail):
                 return "The archive is damaged: \(detail)."
+            case .invalidEntryName(let name):
+                return "The archive contains an unsafe entry name: \(name)."
+            case .duplicateEntry(let name):
+                return "The archive contains two entries named \(name)."
+            case .tooLarge(let name):
+                return "The archive entry \(name) is larger than this build will read."
+            case .tooManyEntries:
+                return "The archive contains too many entries for this build."
+            case .encryptedEntry(let name):
+                return "The archive entry \(name) is encrypted, which this build cannot read."
             }
         }
     }
@@ -35,39 +63,69 @@ enum ZipArchive {
     /// bytes. The value is 1 January 2026 at midnight.
     private static let dosDate: UInt16 = (46 << 9) | (1 << 5) | 1
     private static let dosTime: UInt16 = 0
-    /// The largest entry this reader will expand, so a crafted archive cannot ask for
-    /// an unbounded allocation.
-    private static let maximumEntrySize = 64 * 1024 * 1024
+    /// Limits that keep a crafted archive from asking for an unbounded allocation.
+    static let maximumEntries = 4096
+    static let maximumEntrySize = 64 * 1024 * 1024
+    static let maximumTotalSize = 256 * 1024 * 1024
 
     // MARK: - Reading
 
-    /// Reads every entry of a ZIP archive. Entry names keep their directory
-    /// separators, so callers can look up `geogebra.xml` directly.
-    static func entries(in data: Data) throws -> [Entry] {
+    /// Whether the bytes begin with a ZIP local-file, empty-archive or spanned
+    /// signature.
+    static func isArchive(_ data: Data) -> Bool {
+        guard data.count >= 4 else {
+            return false
+        }
+        let start = data.startIndex
+        let signature = [data[start], data[start + 1], data[start + 2], data[start + 3]]
+        return signature == [0x50, 0x4B, 0x03, 0x04]
+            || signature == [0x50, 0x4B, 0x05, 0x06]
+            || signature == [0x50, 0x4B, 0x07, 0x08]
+    }
+
+    /// Reads the central directory without expanding any entry, so a caller can
+    /// identify an archive and pick the entry it wants.
+    static func index(in data: Data) throws -> [IndexEntry] {
         let bytes = [UInt8](data)
         let end = try endRecordOffset(in: bytes)
-        let count = Int(uint16(bytes, end + 10))
-        var cursor = Int(uint32(bytes, end + 16))
-        var entries: [Entry] = []
+        // Reject a multi-disk archive; this build has no use for one.
+        guard uint16(bytes, end + 4) == 0, uint16(bytes, end + 6) == 0 else {
+            throw Failure.unsupportedZip64
+        }
+        let rawCount = uint16(bytes, end + 10)
+        guard rawCount != 0xFFFF else {
+            throw Failure.unsupportedZip64
+        }
+        let count = Int(rawCount)
+        guard count <= maximumEntries else {
+            throw Failure.tooManyEntries
+        }
+        let directoryOffset = uint32(bytes, end + 16)
+        guard directoryOffset != 0xFFFF_FFFF else {
+            throw Failure.unsupportedZip64
+        }
+        var cursor = Int(directoryOffset)
+        var entries: [IndexEntry] = []
         entries.reserveCapacity(count)
+        var names: Set<String> = []
+        var totalSize = 0
 
-        // Walk the central directory, which carries the reliable sizes even when
+        // Walk the central directory, which carries reliable sizes even when
         // the local header deferred them to a data descriptor.
         for _ in 0..<count {
             guard cursor + 46 <= bytes.count,
                   uint32(bytes, cursor) == 0x0201_4b50 else {
                 throw Failure.corruptArchive("central directory entry is missing")
             }
+            let flags = uint16(bytes, cursor + 8)
             let method = uint16(bytes, cursor + 10)
+            let checksum = uint32(bytes, cursor + 16)
             let compressedSize = Int(uint32(bytes, cursor + 20))
             let uncompressedSize = Int(uint32(bytes, cursor + 24))
             let nameLength = Int(uint16(bytes, cursor + 28))
             let extraLength = Int(uint16(bytes, cursor + 30))
             let commentLength = Int(uint16(bytes, cursor + 32))
             let localOffset = Int(uint32(bytes, cursor + 42))
-            guard uncompressedSize <= maximumEntrySize else {
-                throw Failure.corruptArchive("an entry is larger than this build will expand")
-            }
             let nameStart = cursor + 46
             guard nameStart + nameLength <= bytes.count else {
                 throw Failure.corruptArchive("an entry name runs past the file")
@@ -75,32 +133,89 @@ enum ZipArchive {
             let name = String(decoding: bytes[nameStart..<nameStart + nameLength], as: UTF8.self)
             cursor = nameStart + nameLength + extraLength + commentLength
 
-            // Read the payload from the local header, which repeats the name and
-            // extra field before the bytes.
-            guard localOffset + 30 <= bytes.count,
-                  uint32(bytes, localOffset) == 0x0403_4b50 else {
-                throw Failure.corruptArchive("entry \(name) has no local header")
+            // ZIP64 uses 0xFFFFFFFF as a sentinel; reject it rather than
+            // reading a truncated size or offset.
+            guard compressedSize != 0xFFFF_FFFF,
+                  uncompressedSize != 0xFFFF_FFFF,
+                  localOffset != 0xFFFF_FFFF else {
+                throw Failure.unsupportedZip64
             }
-            let localNameLength = Int(uint16(bytes, localOffset + 26))
-            let localExtraLength = Int(uint16(bytes, localOffset + 28))
-            let payloadStart = localOffset + 30 + localNameLength + localExtraLength
-            guard payloadStart + compressedSize <= bytes.count else {
-                throw Failure.corruptArchive("entry \(name) runs past the file")
+            try validate(name: name)
+            guard names.insert(name).inserted else {
+                throw Failure.duplicateEntry(name)
             }
-            let payload = Data(bytes[payloadStart..<payloadStart + compressedSize])
-
-            let contents: Data
-            switch method {
-            case 0:
-                contents = payload
-            case 8:
-                contents = try inflate(payload, size: uncompressedSize)
-            default:
+            guard flags & 0x0001 == 0 else {
+                throw Failure.encryptedEntry(name)
+            }
+            guard method == 0 || method == 8 else {
                 throw Failure.unsupportedCompression(method)
             }
-            entries.append(Entry(name: name, data: contents))
+            guard uncompressedSize <= maximumEntrySize else {
+                throw Failure.tooLarge(name)
+            }
+            totalSize += uncompressedSize
+            guard totalSize <= maximumTotalSize else {
+                throw Failure.tooLarge("archive")
+            }
+            entries.append(IndexEntry(name: name,
+                                      method: method,
+                                      checksum: checksum,
+                                      compressedSize: compressedSize,
+                                      uncompressedSize: uncompressedSize,
+                                      localOffset: localOffset))
         }
         return entries
+    }
+
+    /// Reads every entry of a ZIP archive. Entry names keep their directory
+    /// separators, so callers can look up `document.json` directly.
+    static func entries(in data: Data) throws -> [Entry] {
+        let index = try index(in: data)
+        let bytes = [UInt8](data)
+        return try index.map { try read($0, bytes: bytes) }
+    }
+
+    /// Reads one named entry without expanding the rest of the archive.
+    static func entry(named name: String, in data: Data) throws -> Entry {
+        let index = try index(in: data)
+        guard let entry = index.first(where: { $0.name == name }) else {
+            throw Failure.corruptArchive("the archive has no \(name)")
+        }
+        return try read(entry, bytes: [UInt8](data))
+    }
+
+    /// Expands one central-directory record and verifies its checksum.
+    private static func read(_ entry: IndexEntry, bytes: [UInt8]) throws -> Entry {
+        // Read the payload from the local header, which repeats the name and
+        // extra field before the bytes.
+        guard entry.localOffset + 30 <= bytes.count,
+              uint32(bytes, entry.localOffset) == 0x0403_4b50 else {
+            throw Failure.corruptArchive("entry \(entry.name) has no local header")
+        }
+        let localNameLength = Int(uint16(bytes, entry.localOffset + 26))
+        let localExtraLength = Int(uint16(bytes, entry.localOffset + 28))
+        let payloadStart = entry.localOffset + 30 + localNameLength + localExtraLength
+        guard payloadStart + entry.compressedSize <= bytes.count else {
+            throw Failure.corruptArchive("entry \(entry.name) runs past the file")
+        }
+        let payload = Data(bytes[payloadStart..<payloadStart + entry.compressedSize])
+
+        let contents: Data
+        switch entry.method {
+        case 0:
+            guard entry.compressedSize == entry.uncompressedSize else {
+                throw Failure.corruptArchive("a stored entry has mismatched sizes")
+            }
+            contents = payload
+        case 8:
+            contents = try inflate(payload, size: entry.uncompressedSize)
+        default:
+            throw Failure.unsupportedCompression(entry.method)
+        }
+        guard crc32(contents) == entry.checksum else {
+            throw Failure.corruptArchive("entry \(entry.name) failed its checksum")
+        }
+        return Entry(name: entry.name, data: contents)
     }
 
     /// Finds the end-of-central-directory record by scanning back over the optional
@@ -121,6 +236,36 @@ enum ZipArchive {
     }
 
     // MARK: - Writing
+
+    /// Validates the entries, then builds a deterministic ZIP archive. Entries
+    /// that would overflow the 32-bit offsets or names are refused rather than
+    /// written with truncated values.
+    static func checkedArchive(entries: [Entry]) throws -> Data {
+        guard entries.count <= maximumEntries else {
+            throw Failure.tooManyEntries
+        }
+        var names: Set<String> = []
+        var totalSize = 0
+        for entry in entries {
+            try validate(name: entry.name)
+            guard names.insert(entry.name).inserted else {
+                throw Failure.duplicateEntry(entry.name)
+            }
+            guard entry.data.count <= maximumEntrySize else {
+                throw Failure.tooLarge(entry.name)
+            }
+            totalSize += entry.data.count
+            guard totalSize <= maximumTotalSize else {
+                throw Failure.tooLarge("archive")
+            }
+        }
+        // Leave room for headers and the central directory inside 32-bit
+        // offsets; an archive this large is far outside the app's use.
+        guard totalSize + entries.count * 256 < Int(UInt32.max) else {
+            throw Failure.tooLarge("archive")
+        }
+        return archive(entries: entries)
+    }
 
     /// Builds a ZIP archive from the entries, deflating each one when that shrinks
     /// it and storing it otherwise.
@@ -184,6 +329,26 @@ enum ZipArchive {
         body.appendLE(directoryOffset)
         body.appendLE(UInt16(0))
         return body
+    }
+
+    // MARK: - Entry names
+
+    /// Rejects names that are empty, too long, absolute or able to escape a
+    /// directory if a caller ever extracts an entry.
+    private static func validate(name: String) throws {
+        let byteCount = name.utf8.count
+        guard !name.isEmpty, byteCount <= 0xFFFF else {
+            throw Failure.invalidEntryName(name)
+        }
+        guard !name.hasPrefix("/"),
+              !name.contains("\\"),
+              !name.contains("\0") else {
+            throw Failure.invalidEntryName(name)
+        }
+        let components = name.split(separator: "/", omittingEmptySubsequences: false)
+        guard !components.contains(where: { $0 == ".." || $0 == "." }) else {
+            throw Failure.invalidEntryName(name)
+        }
     }
 
     // MARK: - Deflate

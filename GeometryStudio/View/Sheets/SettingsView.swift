@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var settings = ActiveSketch.model?.settings ?? AppPreferences.canvasSettings()
     @State private var appearance = AppPreferences.appearance()
     @State private var launchAtLogin = LaunchAtLogin()
+    @State private var defaultFormat = AppPreferences.defaultDocumentFormat()
     @State private var tab: SettingsTab = .general
     @AppStorage(AppPreferences.Keys.haptics) private var hapticsEnabled = true
 
@@ -53,6 +54,7 @@ struct SettingsView: View {
         .onAppear {
             settings = ActiveSketch.model?.settings ?? AppPreferences.canvasSettings()
             appearance = AppPreferences.appearance()
+            defaultFormat = AppPreferences.defaultDocumentFormat()
             launchAtLogin.refresh()
         }
         .onChange(of: settings) { _, newValue in
@@ -67,6 +69,9 @@ struct SettingsView: View {
                 ActiveSketch.model?.applyGraphStyle(lineWidth: newValue.graphLineWidth,
                                                     dash: newValue.graphDash)
             }
+        }
+        .onChange(of: defaultFormat) { _, newValue in
+            AppPreferences.saveDefaultDocumentFormat(newValue)
         }
         .onDisappear {
             AppPreferences.saveAppearance(appearance)
@@ -119,6 +124,19 @@ struct SettingsView: View {
                 Text("Feedback")
             } footer: {
                 Text("Ticks when a point snaps to a guide, an intersection or the grid.")
+            }
+
+            Section {
+                Picker("Default format", selection: $defaultFormat) {
+                    ForEach(DefaultDocumentFormat.allCases) { format in
+                        Text(format.title).tag(format)
+                    }
+                }
+                .pickerStyle(.menu)
+            } header: {
+                Text("Files")
+            } footer: {
+                Text("\(defaultFormat.detail) New sketches and Save As use this format.")
             }
         }
         .formStyle(.grouped)

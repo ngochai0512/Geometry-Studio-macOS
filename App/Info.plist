@@ -35,21 +35,42 @@
     <array>
         <dict>
             <key>UTTypeIdentifier</key>
-            <string>com.geometrystudio.gsp</string>
+            <string>com.geometrystudio.gso</string>
             <key>UTTypeDescription</key>
             <string>Geometry Studio Sketch</string>
             <key>UTTypeConformsTo</key>
             <array>
-                <string>public.json</string>
+                <string>public.zip-archive</string>
             </array>
             <key>UTTypeTagSpecification</key>
             <dict>
                 <key>public.filename-extension</key>
                 <array>
-                    <string>gsp</string>
+                    <string>gso</string>
                 </array>
                 <key>public.mime-type</key>
-                <string>application/vnd.geometrystudio.gsp+json</string>
+                <string>application/vnd.geometrystudio.gso+zip</string>
+            </dict>
+        </dict>
+    </array>
+
+    <key>UTImportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>org.geogebra.ggb</string>
+            <key>UTTypeDescription</key>
+            <string>GeoGebra Construction</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.zip-archive</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>ggb</string>
+                </array>
             </dict>
         </dict>
     </array>
@@ -63,13 +84,31 @@
             <string>Editor</string>
             <key>LSHandlerRank</key>
             <string>Owner</string>
+            <key>CFBundleTypeIconFile</key>
+            <string>GSIcon</string>
             <key>LSItemContentTypes</key>
             <array>
-                <string>com.geometrystudio.gsp</string>
+                <string>com.geometrystudio.gso</string>
             </array>
             <key>CFBundleTypeExtensions</key>
             <array>
-                <string>gsp</string>
+                <string>gso</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>GeoGebra Construction</string>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>org.geogebra.ggb</string>
+            </array>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>ggb</string>
             </array>
         </dict>
     </array>

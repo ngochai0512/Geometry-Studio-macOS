@@ -46,7 +46,7 @@ Standard, dense, triangular, polar, and isometric grids. The grid is drawn with 
 Animate a point along its path (0.25×–4×, forward/reverse, step-by-frame), trace moving objects, and build loci from a driver point. Traces fade toward the tail and keep a length you set in Settings; loci sample adaptively so curves and goosenecks stay smooth.
 
 **Share it**
-A real Mac document app: autosave, Versions, tabs, multiple windows, and window and tab restoration across launches. Print to one page, or export vector PDF, SVG, and 2× PNG for slides and papers. Open a GeoGebra `.ggb` construction from File > Open — it becomes a sketch you can edit and save as `.gsp` — and write the current sketch back out with File > Export GeoGebra…. The interchange covers core geometry (points, lines, circles, arcs, polygons, angles, measurements, constructions, captions, parameters and function plots); objects it cannot carry are named in a note instead of being dropped silently. Present full-screen with the chrome hidden.
+A real Mac document app: autosave, Versions, tabs, multiple windows, and window and tab restoration across launches. Print to one page, or export vector PDF, SVG, and 2× PNG for slides and papers. Open a GeoGebra `.ggb` construction from File > Open — it becomes a sketch you can edit and save as `.gso` — and write the current sketch back out with File > Export GeoGebra…. The interchange covers core geometry (points, lines, circles, arcs, polygons, angles, measurements, constructions, captions, parameters and function plots); objects it cannot carry are named in a note instead of being dropped silently. Present full-screen with the chrome hidden.
 
 **Write it as a script**
 Click the script button in the toolbar (or press `⌥⌘S`) to type commands on a small floating bar — drag its handle to move it — and press Return to build them. View > Script View opens the full editor, where the whole sketch appears as commands — one per line — to edit, copy, print or run. Type `A = (1, 2)`, then `B = (4, 5)`, then `Line(A, B)`, `Segment(A, B)`, `Circle(A, B)`, `Midpoint(A, B)` or `PerpendicularLine(A, Line(A, B))`; coordinates are in the canvas unit. Running skips names the sketch already has, so you can extend a script and run it again without duplicates.
@@ -63,7 +63,7 @@ A few thoughtful touches: smart guides and snapping with haptics (switch haptics
 
 Points start unnamed. Name one from the inspector or a point's action menu (double-click it); Settings > General > Labels restores automatic A, B, C… lettering.
 
-Sketches save as `.gsp` — this app's own readable JSON format, with automatic recovery if a file is damaged. GeoGebra `.ggb` files open the same way and save back as `.ggb`.
+Sketches save as `.gso` — a ZIP archive containing readable `document.json` and a stored `preview.png` that Finder shows in Quick Look, with automatic recovery if a file is damaged. Any ZIP tool can inspect it (`unzip -p Sketch.gso document.json`). GeoGebra `.ggb` files open the same way and save back as `.ggb`; Settings > General > Files can make `.ggb` the default for new sketches. Earlier `.gsp` files are not opened by this build.
 
 Shortcuts you'll use daily: `⌘Z` undo, `⌘D` duplicate, `⌘G` group, `⇧⌘G` ungroup, `⌘K` commands, `Space-drag` to pan, pinch to zoom, `⌘0` actual size, double-click a point to type its coordinates. The scope button returns the world origin to the centre without changing zoom.
 
@@ -80,7 +80,7 @@ swift test
 swift run GeometryStudio
 ```
 
-The Xcode app bundle (icon, `Info.plist`, `.gsp` type) is generated from `project.yml`:
+The Xcode app bundle (icon, `Info.plist`, `.gso` type, Quick Look preview extension) is generated from `project.yml`:
 
 ```sh
 xcodegen generate
@@ -89,7 +89,7 @@ open GeometryStudio.xcodeproj
 
 - `AGENTS.md` — how agents (and human) work in this repo
 - `MECHANICS.md` — the geometry rules and values this build implements
-- `PLAN.md` — what's done and what's next
+- `PLAN.md` — what's done, what's next, and the `.gso` file-format contract
 - `RELEASING.md` — how releases are built
 - `Scripts/check-strings.py` — checks that every programmatic `String(localized:)`
   key in `Strings.swift` is in `App/Localizable.xcstrings` and marked manual;

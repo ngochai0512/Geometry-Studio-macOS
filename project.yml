@@ -11,6 +11,11 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    # Settings Xcode's project upgrade writes at the project level; recorded
+    # here so regenerating the project keeps them.
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
 
 targets:
   GeometryStudio:
@@ -20,6 +25,11 @@ targets:
     sources:
       - path: GeometryStudio
       - path: App/Assets.xcassets
+      - path: App/Localizable.xcstrings
+      - path: GSIcon.icon
+    dependencies:
+      - target: SketchPreviewExtension
+        embed: true
     settings:
       base:
         PRODUCT_NAME: Geometry Studio
@@ -29,7 +39,8 @@ targets:
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         OTHER_SWIFT_FLAGS: "$(inherited) -Xfrontend -solver-expression-time-threshold=110"
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: GSIcon
+        DEAD_CODE_STRIPPING: YES
         # No App Intents in this target; filter the metadata processor's
         # "no AppIntents.framework dependency" warning.
         LM_FILTER_WARNINGS: YES
@@ -37,6 +48,26 @@ targets:
         CODE_SIGN_STYLE: Automatic
         COMBINE_HIDPI_IMAGES: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+
+  SketchPreviewExtension:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: PreviewExtension/SketchPreviewProvider.swift
+      - path: GeometryStudio/Service/Interchange/ZipArchive.swift
+    settings:
+      base:
+        PRODUCT_NAME: SketchPreviewExtension
+        PRODUCT_BUNDLE_IDENTIFIER: com.geometrystudio.GeometryStudio.SketchPreviewExtension
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: PreviewExtension/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        DEAD_CODE_STRIPPING: YES
+        CODE_SIGN_STYLE: Automatic
 
 schemes:
   GeometryStudio:

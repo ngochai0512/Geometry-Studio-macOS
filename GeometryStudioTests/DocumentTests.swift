@@ -156,20 +156,77 @@ struct DocumentTests {
         #expect(decoded.objects.last?.arcFill == .sector)
     }
 
-    /// Verifies a sketch survives the `SketchSnapshot` file codec with no recovery note.
-    @Test("a sketch snapshot round-trips through its file codec")
-    func fileDocumentRoundTrip() throws {        var document = SketchDocument()
+    /// Verifies a sketch survives the `.gso` archive codec with no recovery note.
+    @Test("a sketch snapshot round-trips through its archive codec")
+    func fileDocumentRoundTrip() throws {
+        var document = SketchDocument()
         document.title = "Saved"
         var object = SketchObject(kind: .freePoint)
         object.position = Vec2(-1, 3)
         document.objects = [object]
         let file = SketchSnapshot(sketch: document)
 
-        let data = try file.encodedData()
+        let data = try SketchArchive.encode(file.sketch)
         let read = try SketchSnapshot.decode(from: data)
 
         #expect(read.sketch == document)
         #expect(read.recoveryNote == nil)
+        #expect(read.repairNote == nil)
+    }
+
+    /// Verifies the archive writer is deterministic: encoding the same sketch twice
+    /// produces the same bytes, including the fixed ZIP timestamp.
+    @Test("the archive codec writes deterministic bytes")
+    func archiveIsDeterministic() throws {
+        var document = SketchDocument()
+        document.objects = [SketchObject(kind: .freePoint)]
+        let first = try SketchArchive.encode(document)
+        let second = try SketchArchive.encode(document)
+        #expect(first == second)
+    }
+
+    /// Verifies a stored preview rides along as its own entry: the sketch still
+    /// decodes, the preview reads back byte for byte, and encoding stays
+    /// deterministic with the preview included.
+    @Test("a stored preview survives alongside the document entry")
+    func previewEntryRoundTrips() throws {
+        var document = SketchDocument()
+        document.title = "Previewed"
+        document.objects = [SketchObject(kind: .freePoint)]
+        let png = Data("fake-png-bytes".utf8)
+
+        let data = try SketchArchive.encode(document, previewPNG: png)
+        let again = try SketchArchive.encode(document, previewPNG: png)
+
+        #expect(data == again)
+        #expect(try SketchSnapshot.decode(from: data).sketch == document)
+        #expect(try SketchArchive.previewPNG(in: data) == png)
+        #expect(try ZipArchive.index(in: data).map(\.name)
+            == [SketchArchive.documentEntryName, SketchArchive.previewEntryName])
+    }
+
+    /// Verifies an archive written without a preview reports none, so sketches
+    /// saved before previews existed stay preview-less rather than failing.
+    @Test("an archive without a preview reports none")
+    func missingPreviewIsNil() throws {
+        var document = SketchDocument()
+        document.objects = [SketchObject(kind: .freePoint)]
+
+        let data = try SketchArchive.encode(document)
+
+        #expect(try SketchArchive.previewPNG(in: data) == nil)
+    }
+
+    /// Verifies an archive without a `document.json` entry is refused rather than
+    /// mistaken for a construction.
+    @Test("an archive without a document entry is refused")
+    func foreignArchiveIsRefused() {
+        let archive = ZipArchive.archive(entries: [
+            ZipArchive.Entry(name: "notes.txt", data: Data("hello".utf8))
+        ])
+        #expect(throws: SketchArchiveError.self) {
+            _ = try SketchSnapshot.decode(from: archive)
+        }
     }
 
     /// Verifies `SketchModel.blankDocument()` starts empty and titled "Untitled Sketch".
@@ -182,7 +239,7 @@ struct DocumentTests {
     }
 
     /// Verifies a file with one unreadable object loads the rest and reports a recovery note.
-    @Test("a damaged file loads what still decodes and leaves a note")
+    @Test("a damaged document loads what still decodes and leaves a note")
     func fileDocumentSalvage() throws {
         // Build a document, then break the second object's kind.
         var document = SketchDocument()
@@ -195,7 +252,10 @@ struct DocumentTests {
         var objects = try #require(root["objects"] as? [[String: Any]])
         objects[1]["kind"] = "not a kind"
         root["objects"] = objects
-        let data = try JSONSerialization.data(withJSONObject: root)
+        let json = try JSONSerialization.data(withJSONObject: root)
+        let data = try ZipArchive.checkedArchive(entries: [
+            ZipArchive.Entry(name: SketchArchive.documentEntryName, data: json)
+        ])
 
         // The readable object and the title survive; the note records the damage.
         let read = try SketchSnapshot.decode(from: data)
@@ -203,6 +263,49 @@ struct DocumentTests {
         #expect(read.sketch.objects.count == 1)
         #expect(read.sketch.title == "Damaged")
         #expect(read.recoveryNote != nil)
+    }
+
+    /// Verifies duplicate object IDs are replaced before evaluation, so a
+    /// hand-edited archive cannot trap the geometry dictionary.
+    @Test("duplicate object IDs are repaired on load")
+    func duplicateIDsAreRepaired() throws {
+        var document = SketchDocument()
+        var first = SketchObject(kind: .freePoint)
+        var second = SketchObject(kind: .freePoint)
+        second.id = first.id
+        first.position = Vec2(1, 2)
+        second.position = Vec2(3, 4)
+        document.objects = [first, second]
+
+        let data = try SketchArchive.encode(document)
+        let read = try SketchSnapshot.decode(from: data)
+
+        #expect(read.sketch.objects.count == 2)
+        #expect(Set(read.sketch.objects.map(\.id)).count == 2)
+        #expect(read.repairNote != nil)
+
+        // The evaluator now builds without trapping.
+        var evaluator = GeometryEval(objects: read.sketch.objects,
+                                     settings: read.sketch.settings)
+        for object in read.sketch.objects {
+            _ = evaluator.evaluate(object.id)
+        }
+    }
+
+    /// Verifies a mark that names a missing object is cleared, while the object that
+    /// remains is kept.
+    @Test("stale marks are cleared on load")
+    func staleMarksAreCleared() throws {
+        var document = SketchDocument()
+        document.objects = [SketchObject(kind: .freePoint)]
+        document.marks.mirror = UUID()
+
+        let data = try SketchArchive.encode(document)
+        let read = try SketchSnapshot.decode(from: data)
+
+        #expect(read.sketch.marks.mirror == nil)
+        #expect(read.sketch.objects.count == 1)
+        #expect(read.repairNote != nil)
     }
 
     /// Verifies the graph style defaults round-trip and older blobs fall back to

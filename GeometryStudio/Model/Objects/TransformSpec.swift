@@ -70,6 +70,20 @@ struct VectorMark: Codable, Hashable {
     var to: UUID
 }
 
+extension TransformSpec {
+    /// Every object id this transform reads, including its live marks.
+    var referencedIDs: [UUID] {
+        var ids = [reference, secondReference].compactMap { $0 }
+        if let angleMark {
+            ids.append(contentsOf: [angleMark.a, angleMark.vertex, angleMark.c])
+        }
+        if let ratioMark {
+            ids.append(contentsOf: [ratioMark.first, ratioMark.second])
+        }
+        return ids
+    }
+}
+
 /// The persistent transform parameters the Mark commands set.
 /// Marks live in the document, not in a modal dialog, and transforms read the
 /// mark at the moment they run.
@@ -85,5 +99,34 @@ struct TransformMarks: Codable, Hashable {
 
     var isEmpty: Bool {
         mirror == nil && center == nil && angle == nil && ratio == nil && vector == nil
+    }
+
+    /// Clears any mark that names a missing object, returning how many were removed.
+    mutating func repair(against ids: Set<UUID>) -> Int {
+        var removed = 0
+        if let mirror, !ids.contains(mirror) {
+            self.mirror = nil
+            removed += 1
+        }
+        if let center, !ids.contains(center) {
+            self.center = nil
+            removed += 1
+        }
+        if let angle,
+           !(ids.contains(angle.a) && ids.contains(angle.vertex) && ids.contains(angle.c)) {
+            self.angle = nil
+            removed += 1
+        }
+        if let ratio,
+           !(ids.contains(ratio.first) && ids.contains(ratio.second)) {
+            self.ratio = nil
+            removed += 1
+        }
+        if let vector,
+           !(ids.contains(vector.from) && ids.contains(vector.to)) {
+            self.vector = nil
+            removed += 1
+        }
+        return removed
     }
 }

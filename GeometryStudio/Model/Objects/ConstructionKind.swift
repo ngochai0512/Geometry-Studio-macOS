@@ -10,3 +10,18 @@ enum ConstructionKind: Codable, Hashable {
     case tangentCircleToCircle(a: UUID, b: UUID, index: Int)
     case radicalAxis(a: UUID, b: UUID)
 }
+
+extension ConstructionKind {
+    /// Every object id this construction reads.
+    var referencedIDs: [UUID] {
+        switch self {
+        case .perpendicularBisector(let a, let b),
+             .radicalAxis(let a, let b):
+            return [a, b]
+        case .tangentPointToCircle(let point, let circle, _):
+            return [point, circle]
+        case .tangentCircleToCircle(let a, let b, _):
+            return [a, b]
+        }
+    }
+}

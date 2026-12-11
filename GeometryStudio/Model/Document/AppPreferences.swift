@@ -119,6 +119,35 @@ struct AppearancePreferences: Codable, Hashable {
     }
 }
 
+/// The container new sketches use, and the first type the save panel offers.
+enum DefaultDocumentFormat: String, CaseIterable, Identifiable {
+    case geometryStudio
+    case geoGebra
+
+    var id: String {
+        rawValue
+    }
+
+    var title: String {
+        switch self {
+        case .geometryStudio:
+            return "Geometry Studio (.gso)"
+        case .geoGebra:
+            return "GeoGebra (.ggb)"
+        }
+    }
+
+    /// A short sentence used under the Settings picker.
+    var detail: String {
+        switch self {
+        case .geometryStudio:
+            return "A Geometry Studio archive with readable JSON inside."
+        case .geoGebra:
+            return "A GeoGebra construction. Some Geometry Studio objects cannot be carried."
+        }
+    }
+}
+
 /// Defaults for new sketches. A document keeps its own `CanvasSettings`, so
 /// changing these never rewrites a sketch that is already open.
 enum AppPreferences {
@@ -155,6 +184,7 @@ enum AppPreferences {
         static let appearance = "appearance.defaults"
         static let onboardingCompleted = "onboarding.completed"
         static let haptics = "interaction.haptics"
+        static let defaultDocumentFormat = "documents.defaultFormat"
     }
 
     /// Builds the canvas settings a new sketch starts from, filling each preference from
@@ -341,5 +371,21 @@ enum AppPreferences {
     /// Records that the welcome sheet has run for this install.
     static func markOnboardingCompleted(in defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: Keys.onboardingCompleted)
+    }
+
+    /// Reads the container new sketches should use, defaulting to the native
+    /// `.gso` archive when nothing has been chosen yet.
+    static func defaultDocumentFormat(from defaults: UserDefaults = .standard) -> DefaultDocumentFormat {
+        guard let raw = defaults.string(forKey: Keys.defaultDocumentFormat),
+              let format = DefaultDocumentFormat(rawValue: raw) else {
+            return .geometryStudio
+        }
+        return format
+    }
+
+    /// Stores the container new sketches and the save panel should prefer.
+    static func saveDefaultDocumentFormat(_ format: DefaultDocumentFormat,
+                                          to defaults: UserDefaults = .standard) {
+        defaults.set(format.rawValue, forKey: Keys.defaultDocumentFormat)
     }
 }
