@@ -63,7 +63,7 @@ A few thoughtful touches: smart guides and snapping with haptics (switch haptics
 
 Points start unnamed. Name one from the inspector or a point's action menu (double-click it); Settings > General > Labels restores automatic A, B, C… lettering.
 
-Sketches save as `.gso` — a ZIP archive containing readable `document.json` and a stored `preview.png` that Finder shows in Quick Look, with automatic recovery if a file is damaged. Any ZIP tool can inspect it (`unzip -p Sketch.gso document.json`). GeoGebra `.ggb` files open the same way and save back as `.ggb`; Settings > General > Files can make `.ggb` the default for new sketches. Earlier `.gsp` files are not opened by this build.
+Sketches save as `.gso` — a ZIP archive containing readable `document.json` and a stored `preview.png` that Finder shows in Quick Look, with automatic recovery if a file is damaged. Unsaved edits are checkpointed every few seconds, so a crash or force quit can be recovered on the next launch, and a launch that restores no window reopens the last sketch you had open. Any ZIP tool can inspect it (`unzip -p Sketch.gso document.json`). GeoGebra `.ggb` files open the same way and save back as `.ggb`; Settings > General > Files can make `.ggb` the default for new sketches. Earlier `.gsp` files are not opened by this build.
 
 Shortcuts you'll use daily: `⌘Z` undo, `⌘D` duplicate, `⌘G` group, `⇧⌘G` ungroup, `⌘K` commands, `Space-drag` to pan, pinch to zoom, `⌘0` actual size, double-click a point to type its coordinates. The scope button returns the world origin to the centre without changing zoom.
 

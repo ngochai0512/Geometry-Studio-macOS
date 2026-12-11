@@ -185,6 +185,7 @@ enum AppPreferences {
         static let onboardingCompleted = "onboarding.completed"
         static let haptics = "interaction.haptics"
         static let defaultDocumentFormat = "documents.defaultFormat"
+        static let lastDocumentPath = "documents.lastPath"
     }
 
     /// Builds the canvas settings a new sketch starts from, filling each preference from
@@ -387,5 +388,18 @@ enum AppPreferences {
     static func saveDefaultDocumentFormat(_ format: DefaultDocumentFormat,
                                           to defaults: UserDefaults = .standard) {
         defaults.set(format.rawValue, forKey: Keys.defaultDocumentFormat)
+    }
+
+    /// The path of the file-backed sketch that was last open, so a launch with
+    /// no restored window can reopen it. Untitled sketches are not recorded,
+    /// because reopening them would lose the distinction from a new sketch.
+    static func lastDocumentPath(from defaults: UserDefaults = .standard) -> String? {
+        defaults.string(forKey: Keys.lastDocumentPath)
+    }
+
+    /// Records the file-backed sketch that is open, or clears the record when
+    /// nil is passed.
+    static func recordLastDocument(path: String?, in defaults: UserDefaults = .standard) {
+        defaults.set(path, forKey: Keys.lastDocumentPath)
     }
 }

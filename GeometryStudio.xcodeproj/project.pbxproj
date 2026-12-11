@@ -88,6 +88,7 @@
 		E43007C69091F3531AA9F774 /* SketchRenderOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7F9A186BC494CF37768AAC5 /* SketchRenderOutput.swift */; };
 		EBFAD27946346412D203388F /* MetalCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F11B1D1827E938E3192ECED /* MetalCanvas.swift */; };
 		ECB2667BCF57D3106AA15C97 /* SketchModel_Editing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11895E246CB2A3385F20C1E3 /* SketchModel_Editing.swift */; };
+		ED95F2B366A8E7DE68AC6FD5 /* RecoveryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019D603743CDDBA9AF1C8864 /* RecoveryStore.swift */; };
 		F02E8936DBFBB0F7D8C08830 /* SketchFileType.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD15BE8221AB221BB0A56276 /* SketchFileType.swift */; };
 		F44E1F0F546CACCA9AEF47E3 /* Units.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB5ED7B40C60E9E50525CFF8 /* Units.swift */; };
 		F5DD342E54656AF22FC703B4 /* TransformKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EF87DD2AA167EC2FABE497E /* TransformKind.swift */; };
@@ -125,6 +126,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		019D603743CDDBA9AF1C8864 /* RecoveryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryStore.swift; sourceTree = "<group>"; };
 		040A63FD3EF53859A81934E1 /* SketchModel_Objects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Objects.swift; sourceTree = "<group>"; };
 		041426E028D3C6270EBC3595 /* Vec2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vec2.swift; sourceTree = "<group>"; };
 		06685C59CE2EF9F42EC56997 /* GridMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridMetrics.swift; sourceTree = "<group>"; };
@@ -486,6 +488,7 @@
 			children = (
 				43771EAEE010C7084DD5A871 /* AppPreferences.swift */,
 				1ECEAB1F8389F0A5F7DD3424 /* Document.swift */,
+				019D603743CDDBA9AF1C8864 /* RecoveryStore.swift */,
 				2BD9E53B43AB5CDC20C3B0A6 /* SketchFileDocument.swift */,
 				CD15BE8221AB221BB0A56276 /* SketchFileType.swift */,
 			);
@@ -643,6 +646,7 @@
 				EBFAD27946346412D203388F /* MetalCanvas.swift in Sources */,
 				FA3DF62EF19D9A0ACF5375B6 /* Notifications.swift in Sources */,
 				11EA0D8B0872D46700EC1B75 /* ObjectModel.swift in Sources */,
+				ED95F2B366A8E7DE68AC6FD5 /* RecoveryStore.swift in Sources */,
 				356398B69C7C17CBBA48724D /* SVGExporter.swift in Sources */,
 				635FB9F6143BB22D25EBCF5E /* SVGExporter_Grid.swift in Sources */,
 				FAFD7ABD2BF5CBFCC7534C60 /* SVGExporter_Objects.swift in Sources */,

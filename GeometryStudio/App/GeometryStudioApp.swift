@@ -15,6 +15,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
         true
     }
+
+    /// Clears recovery checkpoints on a normal exit. A checkpoint that survives
+    /// into the next launch therefore means the previous run ended abnormally,
+    /// and DocumentWorkspace offers it.
+    func applicationWillTerminate(_ notification: Notification) {
+        RecoveryStore.discardAll()
+    }
 }
 
 struct GeometryStudioApp: App {
