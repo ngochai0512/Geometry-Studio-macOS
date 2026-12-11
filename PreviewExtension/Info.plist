@@ -30,6 +30,12 @@
         <string>$(PRODUCT_MODULE_NAME).SketchPreviewProvider</string>
         <key>NSExtensionAttributes</key>
         <dict>
+            <!-- Tells Quick Look to call QLPreviewProvider instead of
+                 instantiating a view controller. -->
+            <key>QLIsDataBasedPreview</key>
+            <true/>
+            <key>QLSupportsSearchableItems</key>
+            <false/>
             <key>QLSupportedContentTypes</key>
             <array>
                 <string>com.geometrystudio.gso</string>

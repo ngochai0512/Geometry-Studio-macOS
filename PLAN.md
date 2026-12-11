@@ -89,7 +89,7 @@ Item 29 ships as a sampled table: six rows across the driver's path, with the dr
 | 49 | Math labels: superscripts, subscripts, Greek, overline, arc notation | M | [x] |
 | 50 | Presentation mode: hide chrome, full screen, page through | S | [x] |
 
-Item 47 is partial: VoiceOver object descriptions and the Escape/arrow/Space keyboard support are in; high contrast and full keyboard-only construction are not.
+Item 47 is partial: VoiceOver object descriptions and the Escape/arrow/Space keyboard support are in; high contrast and full keyboard-only construction are not. Item 43's extension is a data-based preview (`QLIsDataBasedPreview`) and is sandboxed, both of which Quick Look requires before it calls the provider.
 
 ## Tier 5 — Editing and UX depth
 

@@ -14,6 +14,11 @@ final class SketchPreviewProvider: QLPreviewProvider, QLPreviewingController {
     /// The archive entry holding the stored preview, mirroring
     /// `SketchArchive.previewEntryName` in the app target.
     private static let previewEntryName = "preview.png"
+    /// The pixel scale the app renders the entry at, mirroring
+    /// `SketchExportMetrics.previewScale`. The reply's content size is in
+    /// points, so the pixel size is divided by this to lay the image out at
+    /// its intended size instead of twice as large.
+    private static let storedPreviewScale: CGFloat = 2
 
     /// Extracts the preview entry and replies with it as PNG data. Archives
     /// without one, written before previews were stored, fail with the
@@ -48,8 +53,9 @@ final class SketchPreviewProvider: QLPreviewProvider, QLPreviewingController {
         }
     }
 
-    /// The pixel size of PNG data, or zero when the header cannot be read,
-    /// in which case Quick Look falls back to the image's intrinsic size.
+    /// The point size the stored image should occupy, derived from its pixel
+    /// size and the render scale, or zero when the header cannot be read, in
+    /// which case Quick Look falls back to the image's intrinsic size.
     private static func pixelSize(of png: Data) -> CGSize {
         guard let source = CGImageSourceCreateWithData(png as CFData, nil),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
@@ -57,6 +63,8 @@ final class SketchPreviewProvider: QLPreviewProvider, QLPreviewingController {
               let height = properties[kCGImagePropertyPixelHeight] as? NSNumber else {
             return .zero
         }
-        return CGSize(width: CGFloat(width.doubleValue), height: CGFloat(height.doubleValue))
+        let scale = storedPreviewScale
+        return CGSize(width: CGFloat(width.doubleValue) / scale,
+                      height: CGFloat(height.doubleValue) / scale)
     }
 }

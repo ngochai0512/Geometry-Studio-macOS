@@ -64,6 +64,7 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: PreviewExtension/Info.plist
         GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: PreviewExtension/SketchPreviewExtension.entitlements
         SKIP_INSTALL: YES
         ENABLE_HARDENED_RUNTIME: YES
         DEAD_CODE_STRIPPING: YES
