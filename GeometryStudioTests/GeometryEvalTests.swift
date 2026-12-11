@@ -479,3 +479,91 @@ struct GeometryEvalTests {
         }
     }
 }
+
+@Suite("Evaluation cache and index")
+struct EvalCacheTests {
+    /// Verifies a second evaluator at the same revision reuses the box and can
+    /// answer a proximity query once every object has an extent.
+    @Test("an unchanged sketch seeds the next evaluator and the index")
+    func cacheSurvivesAcrossEvaluators() {
+        let a = freePoint(Vec2(0, 0))
+        let b = freePoint(Vec2(3, 0))
+        let segment = SketchObject(kind: .segment(a: a.id, b: b.id))
+        let objects = [a, b, segment]
+        let settings = CanvasSettings()
+        let box = EvalCacheBox()
+
+        var first = GeometryEval(objects: objects, settings: settings,
+                                 cache: box, objectsRevision: 7)
+        for object in objects {
+            _ = first.evaluate(object.id)
+        }
+
+        var second = GeometryEval(objects: objects, settings: settings,
+                                  cache: box, objectsRevision: 7)
+        #expect(near(second.point(b.id), Vec2(3, 0)))
+        let nearby = second.nearbyIDs(around: Vec2(1.5, 0), tolerance: 0.5)
+        #expect(nearby?.contains(segment.id) == true)
+    }
+
+    /// Verifies changing the revision discards the entries and the index, so a
+    /// moved point is re-evaluated instead of returning its old position.
+    @Test("a new revision clears the cache")
+    func revisionChangeClears() {
+        let settings = CanvasSettings()
+        let box = EvalCacheBox()
+        let before = freePoint(Vec2(0, 0))
+        var first = GeometryEval(objects: [before], settings: settings,
+                                 cache: box, objectsRevision: 1)
+        _ = first.evaluate(before.id)
+
+        var moved = before
+        moved.position = Vec2(9, 9)
+        var second = GeometryEval(objects: [moved], settings: settings,
+                                  cache: box, objectsRevision: 2)
+        #expect(near(second.point(moved.id), Vec2(9, 9)))
+        // A revision that has not been fully evaluated keeps unseen objects as
+        // unbounded, so the query must still offer this one rather than skip it.
+        #expect(second.nearbyIDs(around: Vec2(9, 9), tolerance: 1)?.contains(moved.id) == true)
+    }
+
+    /// Verifies changing the settings alone also invalidates, because units and
+    /// scale feed evaluation and hit-test tolerances.
+    @Test("changed settings clear the cache")
+    func settingsChangeClears() {
+        let point = freePoint(Vec2(0, 0))
+        let box = EvalCacheBox()
+        var base = CanvasSettings()
+        var first = GeometryEval(objects: [point], settings: base,
+                                 cache: box, objectsRevision: 1)
+        _ = first.evaluate(point.id)
+
+        base.scale = 120
+        var second = GeometryEval(objects: [point], settings: base,
+                                  cache: box, objectsRevision: 1)
+        _ = second.evaluate(point.id)
+        #expect(second.nearbyIDs(around: .zero, tolerance: 0.5) != nil)
+    }
+
+    /// Verifies the index keeps nearby shapes, drops far ones, and always keeps
+    /// a shape with no finite bounds, such as a line.
+    @Test("the index keeps nearby and unbounded objects only")
+    func indexFiltersFarObjects() {
+        let near = freePoint(Vec2(0.01, 0))
+        let far = freePoint(Vec2(500, 500))
+        let lineA = freePoint(Vec2(-4, -4))
+        let lineB = freePoint(Vec2(4, 4))
+        let line = SketchObject(kind: .line(a: lineA.id, b: lineB.id))
+        let objects = [near, far, lineA, lineB, line]
+        var evaluator = GeometryEval(objects: objects, settings: CanvasSettings(),
+                                     cache: EvalCacheBox(), objectsRevision: 3)
+        for object in objects {
+            _ = evaluator.evaluate(object.id)
+        }
+
+        let nearby = evaluator.nearbyIDs(around: .zero, tolerance: 0.2)
+        #expect(nearby?.contains(near.id) == true)
+        #expect(nearby?.contains(far.id) == false)
+        #expect(nearby?.contains(line.id) == true)
+    }
+}

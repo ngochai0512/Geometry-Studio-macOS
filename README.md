@@ -78,6 +78,8 @@ Shortcuts you'll use daily: `⌘Z` undo, `⌘D` duplicate, `⌘G` group, `⇧⌘
 swift build
 swift test
 swift run GeometryStudio
+# Evaluation timing report for a synthetic sketch (debug builds only)
+./.build/debug/GeometryStudio --stress 10000
 ```
 
 The Xcode app bundle (icon, `Info.plist`, `.gso` type, Quick Look preview extension) is generated from `project.yml`:

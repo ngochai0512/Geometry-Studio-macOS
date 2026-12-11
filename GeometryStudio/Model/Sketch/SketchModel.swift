@@ -69,6 +69,10 @@ final class SketchModel {
     var cachedCrossings: [PathCrossing] = []
     @ObservationIgnored
     var cachedCrossingsRevision = -1
+    /// Evaluation results and hit-test extents that survive between redraws,
+    /// keyed by the object revision and settings that produced them.
+    @ObservationIgnored
+    let evaluationCache = EvalCacheBox()
 
     @ObservationIgnored
     var openGroup = false

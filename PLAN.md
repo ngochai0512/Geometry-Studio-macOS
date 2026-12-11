@@ -7,7 +7,7 @@ Anyone adding a new **object family** (arc, mark, vector, table, picture, button
 ## Status snapshot
 
 Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing with fading tails and a configurable length, adaptive loci, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned `.gso` archive save/open (a ZIP holding readable `document.json`), document-based windows with autosave, Versions, Open Recent and tabs, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gso` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, hot text in captions, a double-click object action menu and a script view with a floating command bar, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, a Quick Look preview from the stored
-preview image, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode. GeoGebra `.ggb` remains a secondary import/export format, and Settings can make it the default for new sketches; `.gsp` is no longer read or written.
+preview image, an evaluation cache and hit-test grid, seeding fuzz tests, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode. GeoGebra `.ggb` remains a secondary import/export format, and Settings can make it the default for new sketches; `.gsp` is no longer read or written.
 
 Missing outright: iterations, pictures, pages, parametric plots.
 
@@ -114,12 +114,23 @@ Item 55 collects the free-point ancestors of the selection, so a selected polygo
 
 | # | Feature | Effort | Done |
 | --- | --- | --- | --- |
-| 63 | Spatial index for hit-testing (currently a linear scan on every drag) | S/M | [ ] |
-| 64 | Incremental evaluation cache keyed by object revision (currently recomputed per redraw) | M | [ ] |
-| 65 | Stress harness: 10k objects, drag latency budget | M | [ ] |
-| 66 | Fuzz tests for `Expression` and `EvalPath` | S | [ ] |
+| 63 | Spatial index for hit-testing (was a linear scan on every drag) | S/M | [x] |
+| 64 | Incremental evaluation cache keyed by object revision (was recomputed per redraw) | M | [x] |
+| 65 | Stress harness: 10k objects, evaluation timing report (`--stress`) | M | [x] |
+| 66 | Fuzz tests for `Expression` and `EvalPath` | S | [x] |
 | 67 | Golden-image rendering tests (the screenshot path already exists) | M | [ ] |
 | 68 | Crash-safe autosave and reopen-last-document | S | [ ] |
+
+Items 63 and 64 share one `EvalCacheBox`: it holds the evaluated results and each
+object's conservative extent, keyed by `objectsRevision` and the canvas settings.
+An unchanged sketch reuses both, and the hit test narrows its scan through a
+uniform grid built from the finite extents; text, angles, rays and function plots
+have no finite box, so they are always considered rather than risk a missed hit.
+Nothing is skipped until the box holds an extent for every object. Item 65 is a
+debug-only reporter (`--stress [count]`) that prints evaluation timings; it
+asserts no budget, because §8 keeps timing out of the test suite, and item 67
+stays open for the same reason. Item 66's fuzz tests use fixed seeds so a failure
+reproduces exactly.
 
 ## File format — `.gso`
 

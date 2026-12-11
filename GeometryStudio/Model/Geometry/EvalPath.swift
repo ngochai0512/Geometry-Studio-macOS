@@ -186,6 +186,23 @@ enum EvalPath {
         }
     }
 
+    /// The path's bounding rectangle, or nil when the path has no finite extent.
+    /// A ray and a line run forever and a function plot has no analytic box, so
+    /// they report nil; an arc reports its whole circle, which is conservative.
+    var bounds: WorldRect? {
+        switch self {
+        case .segment(let a, let b):
+            return WorldRect.enclosing([a, b])
+        case .circle(let center, let radius), .arc(let center, let radius, _, _):
+            let extent = Vec2(abs(radius), abs(radius))
+            return WorldRect.enclosing([center - extent, center + extent])
+        case .polygon(let points), .polyline(let points):
+            return WorldRect.enclosing(points)
+        case .ray, .line, .functionPlot:
+            return nil
+        }
+    }
+
     /// Returns the path's finite length in world units, or nil for rays, lines and
     /// function plots. `settings` is accepted for call-site uniformity and does not
     /// affect the result.

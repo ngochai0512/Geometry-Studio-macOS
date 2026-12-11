@@ -32,10 +32,15 @@ extension SketchModel {
 
     // MARK: geometry access
 
-    /// Creates an evaluator over the current objects and settings. Callers that
-    /// resolve many objects should keep it and pass it on so its cache is reused.
+    /// Creates an evaluator over the current objects and settings. It shares the
+    /// model's evaluation cache, so an unchanged sketch is not re-evaluated for
+    /// every redraw; callers that resolve many objects should still keep one
+    /// evaluator and pass it on.
     func evaluator() -> GeometryEval {
-        GeometryEval(objects: objects, settings: settings)
+        GeometryEval(objects: objects,
+                     settings: settings,
+                     cache: evaluationCache,
+                     objectsRevision: objectsRevision)
     }
 
     /// Evaluates one object through a fresh evaluator; a one-off lookup, so
@@ -795,9 +800,16 @@ extension SketchModel {
     func hitTest(_ p: Vec2, tolerance: Double) -> UUID? {
         let tol = max(tolerance, 0.03)
         var e = evaluator()
+        // The shared index narrows the scan once it holds an extent for every
+        // object; nil means this revision has none yet, so nothing is skipped.
+        // The query box covers the widest phase tolerance below.
+        let nearby = e.nearbyIDs(around: p, tolerance: tol + 0.1)
         var best: (UUID, Double)?
         // Points first.
         for object in objects.reversed() where object.visible {
+            if let nearby, !nearby.contains(object.id) {
+                continue
+            }
             if let pt = e.evaluate(object.id).point {
                 let d = pt.distance(to: p)
                 if d <= tol + 0.04 {
@@ -814,6 +826,9 @@ extension SketchModel {
         // instead of falling through to a card or an underlying segment.
         // Legs win over the vertex disc; the disc keeps a small marker grabbable.
         for object in objects.reversed() where object.visible {
+            if let nearby, !nearby.contains(object.id) {
+                continue
+            }
             guard case .angle = object.kind else {
                 continue
             }
@@ -833,6 +848,9 @@ extension SketchModel {
         }
         // Paths.
         for object in objects.reversed() where object.visible {
+            if let nearby, !nearby.contains(object.id) {
+                continue
+            }
             if case .functionPlot(let expression) = object.kind {
                 if var parser = Expression(expression) {
                     parser.usePlotUnits()

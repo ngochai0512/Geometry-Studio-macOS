@@ -110,7 +110,7 @@ This project is an independent implementation, not a port. `MECHANICS.md` is the
 
 - Tests cover the pure-value core: `swift test` runs the `GeometryStudioTests` suite. They use no windows, timers, files or network — keep them that way.
 - If a build fails because a nested sandbox blocks SwiftPM's manifest or the compiler's macro plugin server, stop and report it. Do not add sandbox-bypass flags such as `--disable-sandbox` (section 2).
-- Automated visual checks use `--screenshot` in a debug build. It must keep working without activating the app or stealing focus; a normal `swift run` does activate it, so don't leave one running in a background job.
+- Automated visual checks use `--screenshot` in a debug build. It must keep working without activating the app or stealing focus; a normal `swift run` does activate it, so don't leave one running in a background job. Debug builds also carry `--stress [count]`, which prints evaluation timings for a synthetic sketch and exits; like the screenshot path it is compiled out of release builds and measures without asserting a budget.
 - After any change: rebuild and confirm zero new warnings. The warning bar is zero — today's warning is tomorrow's build error.
 - When behavior is in question, `MECHANICS.md` wins over "how other geometry apps do it". Do not quietly substitute a standard convention for a documented behavior.
 - If a check fails, investigate the failure itself — don't "fix" it by weakening the check, unless it is provably wrong (then say so explicitly).
@@ -260,7 +260,8 @@ var typeCheck: Bool {
 ## 8. Testing
 
 - The test target is `GeometryStudioTests`, built from `GeometryStudioTests/` and linked with `@testable import GeometryStudio`. Do not add a second test target without a reason.
-- Keep the suites pure-value: `EvalPath` intersections (line/line, line/circle, circle/circle), `Expression` parsing and evaluation, unit conversion, `GeometryEval` parent ordering, document round-trip. Construct `SketchObject` values directly.
+- Keep the suites pure-value: `EvalPath` intersections (line/line, line/circle, circle/circle), `Expression` parsing and evaluation, unit conversion, `GeometryEval` parent ordering and its evaluation cache, document round-trip. Construct `SketchObject` values directly.
+- Fuzz tests live in `FuzzTests.swift` and take a fixed seed, so a failing case reproduces exactly and no run depends on the system generator or the clock.
 - A new pure type arrives with a test in the matching suite. UI behavior is verified with `--screenshot`, never by adding test infrastructure that needs a window.
 - Determinism: no windows, no timers, no wall-clock, no filesystem.
 - Compare doubles with a tolerance of `1e-7`, matching the dedupe threshold already used in `EvalPath`.

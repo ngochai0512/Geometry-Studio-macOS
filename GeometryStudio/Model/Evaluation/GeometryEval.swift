@@ -15,6 +15,180 @@ struct EvalResult {
     var arrow: (from: Vec2, to: Vec2)?
 }
 
+/// A cache that outlives a single draw. The model owns one box and hands it to
+/// every evaluator; entries are dropped whenever the objects or settings that
+/// produced them change, so a redraw that changes nothing reuses the results.
+final class EvalCacheBox {
+    /// One object's conservative extent: a finite box, or a shape that may
+    /// reach anywhere (text, angles, rays, function plots) and must therefore
+    /// be considered by every proximity query.
+    enum Extent {
+        case finite(WorldRect)
+        case unbounded
+    }
+
+    private struct GridCell: Hashable {
+        let x: Int
+        let y: Int
+    }
+
+    /// Maps closer than this share a uniform-grid cell at the default zoom.
+    private static let cellPoints = 64.0
+    /// A single object spanning more than this many cells is kept in the
+    /// always-considered set instead of fanning out across the grid.
+    private static let maximumCellsPerObject = 4096
+
+    private var results: [UUID: EvalResult] = [:]
+    private var extents: [UUID: Extent] = [:]
+    private var objectsRevision = Int.min
+    private var settings: CanvasSettings?
+    private var objectCount = 0
+
+    private var cells: [GridCell: [UUID]] = [:]
+    private var wideIDs: Set<UUID> = []
+    private var unboundedIDs: Set<UUID> = []
+    private var cellSize = 0.0
+    private var indexed = false
+
+    /// Drops every entry when the objects or settings that produced it changed,
+    /// then records the revisions now in force. Objects nothing has evaluated
+    /// yet start unbounded, so a query still considers them instead of skipping
+    /// them for want of an extent; store() replaces the placeholder later.
+    func prepare(objectsRevision: Int, settings: CanvasSettings, objectIDs: [UUID]) {
+        if self.objectsRevision != objectsRevision || self.settings != settings {
+            results.removeAll(keepingCapacity: true)
+            extents.removeAll(keepingCapacity: true)
+            cells.removeAll(keepingCapacity: true)
+            wideIDs.removeAll(keepingCapacity: true)
+            unboundedIDs.removeAll(keepingCapacity: true)
+            indexed = false
+            self.objectsRevision = objectsRevision
+            self.settings = settings
+        }
+        var addedPlaceholder = false
+        for id in objectIDs where extents[id] == nil {
+            extents[id] = .unbounded
+            addedPlaceholder = true
+        }
+        // A new placeholder is not in the grid yet; rebuild before answering.
+        if addedPlaceholder {
+            indexed = false
+        }
+        objectCount = objectIDs.count
+    }
+
+    /// The results computed for the objects, ready to seed an evaluator.
+    var seededResults: [UUID: EvalResult] {
+        results
+    }
+
+    /// Records one result and its extent. The grid is rebuilt lazily, because a
+    /// draw stores many results before anything queries them.
+    func store(_ result: EvalResult, for id: UUID) {
+        results[id] = result
+        extents[id] = Extent.of(result)
+        indexed = false
+    }
+
+    /// The ids that may lie within `tolerance` of `point`, or nil when the box
+    /// cannot answer safely (partial contents or no grid), in which case the
+    /// caller must scan everything.
+    func nearbyIDs(around point: Vec2, tolerance: Double, settings: CanvasSettings) -> Set<UUID>? {
+        guard objectCount > 0, extents.count == objectCount else {
+            return nil
+        }
+        let size = max(Self.cellPoints / max(settings.scale, 1e-9), 1e-9)
+        if !indexed || cellSize != size {
+            buildIndex(cellSize: size)
+        }
+        // Always-considered shapes, plus every cell the query box touches.
+        var candidates = unboundedIDs.union(wideIDs)
+        let minCell = cellIndex(point.x - tolerance, size)
+        let maxCell = cellIndex(point.x + tolerance, size)
+        let minRow = cellIndex(point.y - tolerance, size)
+        let maxRow = cellIndex(point.y + tolerance, size)
+        for x in minCell...maxCell {
+            for y in minRow...maxRow {
+                if let ids = cells[GridCell(x: x, y: y)] {
+                    candidates.formUnion(ids)
+                }
+            }
+        }
+        return candidates
+    }
+
+    /// Buckets every finitely bounded extent into the uniform grid.
+    private func buildIndex(cellSize: Double) {
+        cells.removeAll(keepingCapacity: true)
+        wideIDs.removeAll(keepingCapacity: true)
+        unboundedIDs.removeAll(keepingCapacity: true)
+        self.cellSize = cellSize
+        for (id, extent) in extents {
+            switch extent {
+            case .unbounded:
+                unboundedIDs.insert(id)
+            case .finite(let rect):
+                let x0 = cellIndex(rect.minX, cellSize)
+                let x1 = cellIndex(rect.maxX, cellSize)
+                let y0 = cellIndex(rect.minY, cellSize)
+                let y1 = cellIndex(rect.maxY, cellSize)
+                let span = (x1 - x0 + 1) * (y1 - y0 + 1)
+                if span > Self.maximumCellsPerObject {
+                    wideIDs.insert(id)
+                    continue
+                }
+                for x in x0...x1 {
+                    for y in y0...y1 {
+                        cells[GridCell(x: x, y: y), default: []].append(id)
+                    }
+                }
+            }
+        }
+        indexed = true
+    }
+
+    /// The integer cell containing `value`, with negative coordinates flooring
+    /// toward minus infinity rather than toward zero.
+    private func cellIndex(_ value: Double, _ size: Double) -> Int {
+        Int((value / size).rounded(.down))
+    }
+}
+
+extension EvalCacheBox.Extent {
+    /// The conservative extent of one evaluated result. Anything drawn around
+    /// an anchor, or along an infinite path, is unbounded so a hit test can
+    /// never skip it on a bounds argument alone.
+    static func of(_ result: EvalResult) -> EvalCacheBox.Extent {
+        if result.text != nil || result.anglePoints != nil
+            || result.value != nil || result.arrow != nil {
+            return .unbounded
+        }
+        var rect: WorldRect?
+        if let point = result.point, let box = WorldRect.enclosing([point]) {
+            rect = box
+        }
+        if let path = result.path {
+            guard let box = path.bounds else {
+                return .unbounded
+            }
+            rect = rect.map { $0.union(box) } ?? box
+        }
+        if let fill = result.fill {
+            guard let box = fill.bounds else {
+                return .unbounded
+            }
+            rect = rect.map { $0.union(box) } ?? box
+        }
+        if let anchor = result.anchor, let box = WorldRect.enclosing([anchor]) {
+            rect = rect.map { $0.union(box) } ?? box
+        }
+        guard let rect else {
+            return .unbounded
+        }
+        return .finite(rect)
+    }
+}
+
 struct GeometryEval {
     /// Tolerances, sampling counts and number formatting shared by the evaluator.
     /// None are user-facing units, so they live here rather than in `SketchMetrics`.
@@ -78,6 +252,9 @@ struct GeometryEval {
 
     let objects: [UUID: SketchObject]
     let settings: CanvasSettings
+    /// The model's cache that outlives this evaluator, or nil for a one-off
+    /// evaluator built by an exporter or a test.
+    private let sharedCache: EvalCacheBox?
     var cache: [UUID: EvalResult] = [:]
     var visiting: Set<UUID> = []
     /// Root lists and root assignments are per draw: the object set cannot
@@ -87,11 +264,28 @@ struct GeometryEval {
     private var intersectionRoots: [ParentPair: [UUID: Vec2]] = [:]
 
     /// Builds an evaluator over one draw's objects, indexed by id once, and the
-    /// canvas settings that carry units, precision and angle mode.
-    init(objects: [SketchObject], settings: CanvasSettings) {
-        self.objects = Dictionary(objects.map { ($0.id, $0) },
-                                  uniquingKeysWith: { first, _ in first })
+    /// canvas settings that carry units, precision and angle mode. When a shared
+    /// box is given, it is prepared for `objectsRevision` and its results seed
+    /// this evaluator, so an unchanged sketch is not re-evaluated per redraw.
+    init(objects: [SketchObject], settings: CanvasSettings,
+         cache: EvalCacheBox? = nil, objectsRevision: Int = 0) {
+        let indexed = Dictionary(objects.map { ($0.id, $0) },
+                                 uniquingKeysWith: { first, _ in first })
+        self.objects = indexed
         self.settings = settings
+        self.sharedCache = cache
+        if let cache {
+            cache.prepare(objectsRevision: objectsRevision,
+                          settings: settings,
+                          objectIDs: indexed.keys.map { $0 })
+            self.cache = cache.seededResults
+        }
+    }
+
+    /// The ids that may lie within `tolerance` of `point`, or nil when the
+    /// shared index cannot answer safely and the caller must scan everything.
+    func nearbyIDs(around point: Vec2, tolerance: Double) -> Set<UUID>? {
+        sharedCache?.nearbyIDs(around: point, tolerance: tolerance, settings: settings)
     }
 
     // MARK: - Evaluation
@@ -118,8 +312,9 @@ struct GeometryEval {
         if let anchor = result.anchor {
             result.anchor = anchor + object.offset
         }
-        // Keep the result for siblings and repeated reads.
+        // Keep the result for siblings, repeated reads and the next redraw.
         cache[id] = result
+        sharedCache?.store(result, for: id)
         return result
     }
 

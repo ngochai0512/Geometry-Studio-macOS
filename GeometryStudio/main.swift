@@ -1,11 +1,12 @@
-// Launch path: the document app, or the headless screenshot runner in debug builds.
+// Launch path: the document app, or the headless debug runners.
 
 import AppKit
 import Foundation
 
-// A normal launch opens the sketch window. In a debug build only, a
-// --screenshot launch draws the same window without taking focus, saves a PNG,
-// and exits; release builds do not carry the screenshot path.
+// A normal launch opens the sketch window. In a debug build only, two headless
+// flags exist: --screenshot draws the window without taking focus, saves a PNG
+// and exits; --stress times evaluation of a synthetic sketch and exits.
+// Release builds carry neither path.
 #if DEBUG
 let arguments = CommandLine.arguments
 if let flag = arguments.firstIndex(of: "--screenshot"),
@@ -14,6 +15,13 @@ if let flag = arguments.firstIndex(of: "--screenshot"),
     MainActor.assumeIsolated {
         ScreenshotRunner.run(outputPath: output)
     }
+} else if let flag = arguments.firstIndex(of: "--stress") {
+    var count = 10_000
+    let valueIndex = arguments.index(after: flag)
+    if valueIndex < arguments.endIndex, let value = Int(arguments[valueIndex]) {
+        count = value
+    }
+    exit(StressRunner.run(objectCount: count))
 } else {
     GeometryStudioApp.main()
 }

@@ -111,4 +111,27 @@ struct WorldRect: Equatable {
     func inset(_ d: Double) -> WorldRect {
         WorldRect(minX: minX + d, minY: minY + d, maxX: maxX - d, maxY: maxY - d)
     }
+
+    /// The smallest rectangle containing every point, or nil for an empty list.
+    static func enclosing(_ points: [Vec2]) -> WorldRect? {
+        guard let first = points.first else {
+            return nil
+        }
+        var rect = WorldRect(minX: first.x, minY: first.y, maxX: first.x, maxY: first.y)
+        for p in points.dropFirst() {
+            rect.minX = min(rect.minX, p.x)
+            rect.minY = min(rect.minY, p.y)
+            rect.maxX = max(rect.maxX, p.x)
+            rect.maxY = max(rect.maxY, p.y)
+        }
+        return rect
+    }
+
+    /// The smallest rectangle containing both rectangles.
+    func union(_ other: WorldRect) -> WorldRect {
+        WorldRect(minX: min(minX, other.minX),
+                  minY: min(minY, other.minY),
+                  maxX: max(maxX, other.maxX),
+                  maxY: max(maxY, other.maxY))
+    }
 }
