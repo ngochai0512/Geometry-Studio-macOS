@@ -90,7 +90,6 @@ open GeometryStudio.xcodeproj
 ```
 
 - `AGENTS.md` — how agents (and human) work in this repo
-- `MECHANICS.md` — the geometry rules and values this build implements
 - `PLAN.md` — what ships, the 3D geometry plan, and the `.gso` file-format contract
 - `RELEASING.md` — how releases are built
 - `Scripts/check-strings.py` — checks that every programmatic `String(localized:)`

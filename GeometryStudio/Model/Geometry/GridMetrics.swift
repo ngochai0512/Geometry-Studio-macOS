@@ -20,8 +20,8 @@ enum GridMetrics {
     /// guard against a caller passing a rectangle inconsistent with its scale.
     static let maximumAxisLines = 20_000
 
-    /// The zoom range the canvas permits, in points per world unit. Documented
-    /// in MECHANICS.md and tested through `spacing` far beyond this range.
+    /// The zoom range the canvas permits, in points per world unit. Tested
+    /// through `spacing` far beyond this range.
     static let minimumScale: Double = 1e-3
     static let maximumScale: Double = 1e6
 

@@ -78,10 +78,10 @@ Verify API availability against the macOS 27.0 floor (section 5) before using a 
 
 ## 0. Clean-Room and Provenance
 
-This project is an independent implementation, not a port. `MECHANICS.md` is the spec: it records the behavior this build implements and the values it uses.
+This project is an independent implementation, not a port. The code and its tests are the record of the behavior this build implements and the values it uses.
 
 - Do not copy code, strings, artwork or other resources from another application into this repo.
-- Do not name or cite another product's internals — symbols, addresses, extracted resources — in code, comments or docs. `MECHANICS.md` records behavior and values only.
+- Do not name or cite another product's internals — symbols, addresses, extracted resources — in code, comments or docs. Record behavior and values only.
 - The `.gso` files this app writes are its own ZIP container with a JSON document inside. Never claim a binary format from another app is read or written, and do not add a decoder that pretends to. `.ggb` is the GeoGebra interchange format, not the native format.
 
 ## 1. Verify, Don't Assume
@@ -112,7 +112,7 @@ This project is an independent implementation, not a port. `MECHANICS.md` is the
 - If a build fails because a nested sandbox blocks SwiftPM's manifest or the compiler's macro plugin server, stop and report it. Do not add sandbox-bypass flags such as `--disable-sandbox` (section 2).
 - Automated visual checks use `--screenshot` in a debug build. It must keep working without activating the app or stealing focus; a normal `swift run` does activate it, so don't leave one running in a background job. Debug builds also carry `--stress [count]`, which prints evaluation timings for a synthetic sketch and exits; like the screenshot path it is compiled out of release builds and measures without asserting a budget.
 - After any change: rebuild and confirm zero new warnings. The warning bar is zero — today's warning is tomorrow's build error.
-- When behavior is in question, `MECHANICS.md` wins over "how other geometry apps do it". Do not quietly substitute a standard convention for a documented behavior.
+- When behavior is in question, the existing code and its tests win over "how other geometry apps do it". Do not quietly substitute a standard convention for a documented behavior.
 - If a check fails, investigate the failure itself — don't "fix" it by weakening the check, unless it is provably wrong (then say so explicitly).
 
 ## 2. Small, Reversible Steps
@@ -126,7 +126,7 @@ This project is an independent implementation, not a port. `MECHANICS.md` is the
 - Never skip hooks or amend someone else's commit.
 - Never run `sudo`, `rm -rf`, or `defaults write` / `defaults delete`. Don't touch system settings or files outside the repo.
 - Only touch files/folders explicitly named in the task or a path the user gives you. If a task seems to require anything outside that scope, stop and ask rather than assuming it is in bounds.
-- Off-limits without an explicit ask: `Package.swift` (target layout and manifest), `project.yml` (bundle identity, resources and app settings), `MECHANICS.md` (the observed spec), `.gitignore`. Structural changes here invalidate the build or the record of what was verified.
+- Off-limits without an explicit ask: `Package.swift` (target layout and manifest), `project.yml` (bundle identity, resources and app settings), `.gitignore`. Structural changes here invalidate the build or the record of what was verified.
 
 ### File Deletion Policy
 
