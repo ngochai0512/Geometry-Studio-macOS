@@ -107,6 +107,7 @@ struct MetalVertex {
     var a: Float
 }
 
+@MainActor
 final class MetalSceneRenderer: NSObject, MTKViewDelegate {
     private let device: MTLDevice
     private let queue: MTLCommandQueue
@@ -228,6 +229,7 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
     }
 }
 
+@MainActor
 struct MetalSceneBuilder {
     let model: SketchModel
     let size: CGSize

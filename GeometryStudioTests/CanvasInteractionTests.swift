@@ -5,6 +5,7 @@ import SwiftUI
 import Testing
 @testable import GeometryStudio
 
+@MainActor
 @Suite("Canvas interactions")
 struct CanvasInteractionTests {
     /// Draws an angle with the angle tool and checks the stored point order,

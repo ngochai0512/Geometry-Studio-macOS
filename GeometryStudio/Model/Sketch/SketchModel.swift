@@ -5,6 +5,7 @@ import SwiftUI
 
 /// The sketch in the key document window. Settings is a separate scene, so it
 /// uses this weak reference to apply changes to the active document.
+@MainActor
 enum ActiveSketch {
     static weak var model: SketchModel?
 }
@@ -15,6 +16,7 @@ struct UndoHistoryEntry: Identifiable, Hashable {
     var name: String
 }
 
+@MainActor
 @Observable
 final class SketchModel {
     // MARK: state
@@ -118,7 +120,8 @@ final class SketchModel {
     }
 
     /// Releases the animation clock so it cannot keep firing into a freed model.
-    deinit {
+    /// Isolated so the non-`Sendable` timer is touched only on the main actor.
+    isolated deinit {
         animationTimer?.invalidate()
     }
 

@@ -4,6 +4,7 @@ import Foundation
 import Testing
 @testable import GeometryStudio
 
+@MainActor
 @Suite("Document and units")
 struct DocumentTests {
     /// Verifies a fresh `CanvasSettings` starts in centimetres, hundredths and degrees,

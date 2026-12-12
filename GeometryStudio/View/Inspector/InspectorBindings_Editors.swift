@@ -311,6 +311,7 @@ extension InspectorView {
 
 /// The sample with its first segment selected, so the style and geometry
 /// editors are populated.
+@MainActor
 private func segmentPreviewModel() -> SketchModel {
     let model = SketchModel.sample()
     if let segment = model.objects.first(where: {

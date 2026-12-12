@@ -122,6 +122,7 @@ Item 55 collects the free-point ancestors of the selection, so a selected polygo
 | 65 | Stress harness: 10k objects, evaluation timing report (`--stress`) | M |
 | 66 | Fuzz tests for `Expression` and `EvalPath` | S |
 | 68 | Crash-safe autosave and reopen-last-document | S |
+| 81 | Screenshot runner builds under Swift 6 region isolation | S |
 
 Items 63 and 64 share one `EvalCacheBox`: it holds the evaluated results and each
 object's conservative extent, keyed by `objectsRevision` and the canvas settings.
@@ -142,6 +143,17 @@ launch reopens the last file-backed sketch when window restoration restored
 nothing, using the SwiftUI `openDocument` action and closing its own
 placeholder; a second titled window suppresses that, so a restored session is
 never duplicated.
+
+Item 81: adopting the Swift 6 language mode surfaced `#RegionIsolation` errors
+in `Service/Screenshot.swift`. The settle loop was a `Timer` block, and a timer
+callback is a non-isolated `@Sendable` closure, so it could not touch the
+`NSWindow`, the `NSHostingView` or the SwiftUI content it had captured; the
+compiler refused to send those main-actor values into it. The loop is now one
+`@MainActor` task that builds the window, the hosted view and the content inside
+the task, so every access stays in the main-actor region and nothing non-
+`Sendable` crosses an isolation boundary. The `--screenshot` flag, the 120-frame
+settle, the 1× `ImageRenderer` fallback and the no-activation behaviour are
+unchanged. The maintainer's build is the first verification of this item.
 
 ## Deliberately not building
 

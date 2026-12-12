@@ -644,6 +644,7 @@ extension SketchModel {
 }
 
 /// Applies parsed statements to one sketch, resolving names as it goes.
+@MainActor
 private struct ScriptRunner {
     let model: SketchModel
     /// Names bound by this run, keyed exactly as the script wrote them.

@@ -535,6 +535,7 @@ private struct LabelEditorCard: View {
 
 /// A blank sketch with a segment draft between two placed points and a hover
 /// target, so the draft preview shows its rubber band and live readout.
+@MainActor
 private func draftPreviewModel() -> SketchModel {
     let model = SketchModel()
     let a = model.add(kind: .freePoint, label: "A",
@@ -549,6 +550,7 @@ private func draftPreviewModel() -> SketchModel {
 
 /// A blank sketch carrying one guide of each drawn style, so the guides preview
 /// shows both the point ring and the dashed alignment lines.
+@MainActor
 private func guidesPreviewModel() -> SketchModel {
     let model = SketchModel()
     model.smartGuides = [
@@ -561,6 +563,7 @@ private func guidesPreviewModel() -> SketchModel {
 
 /// A small selection near the origin, so the handles preview shows the bounds,
 /// scale corners and rotate handle without a whole sketch behind them.
+@MainActor
 private func handlesPreviewModel() -> SketchModel {
     let model = SketchModel()
     let a = model.add(kind: .freePoint, label: "A",

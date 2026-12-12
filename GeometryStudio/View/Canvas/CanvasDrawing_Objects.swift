@@ -648,6 +648,7 @@ extension SketchCanvas {
 }
 
 /// An empty sketch holding one point of each marker shape, laid out in two rows.
+@MainActor
 private func pointsPreviewModel() -> SketchModel {
     let model = SketchModel()
     for (index, shape) in PointShape.allCases.enumerated() {
@@ -665,6 +666,7 @@ private func pointsPreviewModel() -> SketchModel {
 }
 
 /// A small sketch holding a caption, a length card and two labels.
+@MainActor
 private func labelsPreviewModel() -> SketchModel {
     let model = SketchModel()
     let a = model.add(kind: .freePoint, label: "A",
@@ -679,6 +681,7 @@ private func labelsPreviewModel() -> SketchModel {
 }
 
 /// Two vectors built from four points, so their shafts and arrowheads show.
+@MainActor
 private func vectorsPreviewModel() -> SketchModel {
     let model = SketchModel()
     let a = model.add(kind: .freePoint, label: "A",
@@ -695,6 +698,7 @@ private func vectorsPreviewModel() -> SketchModel {
 }
 
 /// Three points defining one angle, so its legs and marker show on their own.
+@MainActor
 private func anglePreviewModel() -> SketchModel {
     let model = SketchModel()
     let a = model.add(kind: .freePoint, label: "A",
@@ -708,6 +712,7 @@ private func anglePreviewModel() -> SketchModel {
 }
 
 /// A blank sketch holding one parameter card.
+@MainActor
 private func parameterPreviewModel() -> SketchModel {
     let model = SketchModel()
     model.add(kind: .parameter(value: 2.5, minimum: -5, maximum: 5),
@@ -716,6 +721,7 @@ private func parameterPreviewModel() -> SketchModel {
 }
 
 /// A point with a traced orbit, so the trace path draws as its own layer.
+@MainActor
 private func tracePreviewModel() -> SketchModel {
     let model = SketchModel()
     let id = model.add(kind: .freePoint, label: "P", position: .zero, silent: true)

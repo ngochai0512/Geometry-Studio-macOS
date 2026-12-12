@@ -4,6 +4,7 @@ import Foundation
 import Testing
 @testable import GeometryStudio
 
+@MainActor
 @Suite("Grouping")
 struct GroupTests {
     /// Builds two free points joined by a segment, all ungrouped.

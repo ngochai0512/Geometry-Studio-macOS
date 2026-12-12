@@ -429,6 +429,7 @@ enum ConstructCommand: String, CaseIterable, Identifiable {
     /// Reports whether a command can run against the current selection.
     /// Each case reads its matching `canConstruct…` flag, while parameter, coordinate
     /// system and the protocol always qualify.
+    @MainActor
     func isAvailable(in model: SketchModel) -> Bool {
         switch self {
         case .midpoint:
@@ -474,6 +475,7 @@ enum ConstructCommand: String, CaseIterable, Identifiable {
 
     /// Runs the command on the model. Radius and protocol post the notification
     /// that ContentView turns into a sheet; Coordinate System is drawn as a submenu.
+    @MainActor
     func perform(on model: SketchModel) {
         switch self {
         case .midpoint:
@@ -527,6 +529,7 @@ enum ConstructCommand: String, CaseIterable, Identifiable {
 /// Builds the Construct menu items from the shared table: Coordinate System
 /// becomes a submenu, Midpoint carries ⇧⌘M, and rows disable when the selection
 /// cannot build them or there is no model.
+@MainActor
 @ViewBuilder
 func constructCommandMenu(for model: SketchModel?) -> some View {
     ForEach(ConstructCommand.allCases) { command in
@@ -560,6 +563,7 @@ func constructCommandMenu(for model: SketchModel?) -> some View {
 
 /// Builds the Measure menu items: Coordinates begins a new group, Measure All
 /// and Calculate follow their own dividers, and rows disable when unavailable.
+@MainActor
 @ViewBuilder
 func measureCommandMenu(for model: SketchModel?) -> some View {
     ForEach(MeasureKind.allCases) { kind in

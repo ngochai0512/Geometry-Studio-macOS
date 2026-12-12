@@ -225,6 +225,7 @@ extension InspectorView {
 
 /// The sample with points A and B selected, so the predicate bindings see a
 /// multi-selection and enable the constructions it supports.
+@MainActor
 private func pairPreviewModel() -> SketchModel {
     let model = SketchModel.sample()
     for label in ["A", "B"] {

@@ -4,6 +4,7 @@ import Foundation
 import Testing
 @testable import GeometryStudio
 
+@MainActor
 @Suite("Snapping")
 struct SnapTests {
     /// Builds a sketch whose segments AB and CD cross at (0.75, 0.75), added

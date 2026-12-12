@@ -4,6 +4,7 @@ import Foundation
 import Testing
 @testable import GeometryStudio
 
+@MainActor
 @Suite("Scripts")
 struct ScriptTests {
 

@@ -621,6 +621,7 @@ extension SketchCanvas {
 
 /// A blank sketch with the grid and axes on, so the grid previews have nothing
 /// else in them.
+@MainActor
 private func gridPreviewModel(_ type: GridType = .orthogonal) -> SketchModel {
     let model = SketchModel()
     model.settings.grid = true
@@ -631,6 +632,7 @@ private func gridPreviewModel(_ type: GridType = .orthogonal) -> SketchModel {
 
 /// A blank sketch carrying one coordinate system of the given kind, with the
 /// document grid and axes off so only that system draws.
+@MainActor
 private func coordinateSystemPreviewModel(_ kind: CoordinateKind) -> SketchModel {
     let model = SketchModel()
     model.settings.grid = false

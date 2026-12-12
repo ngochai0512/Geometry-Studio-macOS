@@ -11,57 +11,55 @@ enum ScreenshotRunner {
     @MainActor
     static func run(outputPath: String) {
         // Run as an accessory so the check never steals focus.
-        let app = NSApplication.shared
-        app.setActivationPolicy(.accessory)
+        NSApplication.shared.setActivationPolicy(.accessory)
 
-        // Build the sample content at the fixed check size, in light mode.
-        let width: CGFloat = 1280
-        let height: CGFloat = 820
-        let model = SketchModel.sample()
-        let content = ContentView(model: model, presentsOnboarding: false)
-            .frame(width: width, height: height)
-            .environment(\.colorScheme, .light)
+        // Build and settle everything in one main-actor task. A Timer block is a
+        // non-isolated @Sendable closure, so under Swift 6's region checks it
+        // cannot touch the window, the hosted view or the SwiftUI content; a
+        // main-actor task keeps all three in the main-actor region.
+        Task { @MainActor in
+            // Build the sample content at the fixed check size, in light mode.
+            let width: CGFloat = 1280
+            let height: CGFloat = 820
+            let model = SketchModel.sample()
+            let content = ContentView(model: model, presentsOnboarding: false)
+                .frame(width: width, height: height)
+                .environment(\.colorScheme, .light)
 
-        // Host the view in a borderless window that takes no input.
-        let hosting = NSHostingView(rootView: content)
-        hosting.frame = NSRect(x: 0, y: 0, width: width, height: height)
-        hosting.wantsLayer = true
+            // Host the view in a borderless window that takes no input.
+            let hosting = NSHostingView(rootView: content)
+            hosting.frame = NSRect(x: 0, y: 0, width: width, height: height)
+            hosting.wantsLayer = true
 
-        let window = NSWindow(contentRect: hosting.frame,
-                              styleMask: [.borderless],
-                              backing: .buffered,
-                              defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = hosting
-        window.level = .normal
-        window.ignoresMouseEvents = true
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        window.orderFrontRegardless()
+            let window = NSWindow(contentRect: hosting.frame,
+                                  styleMask: [.borderless],
+                                  backing: .buffered,
+                                  defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = hosting
+            window.level = .normal
+            window.ignoresMouseEvents = true
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            window.orderFrontRegardless()
 
-        // Let the view settle for 120 frames, then capture and quit.
-        var frames = 0
-        var finished = false
-        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { timer in
-            // The timer is scheduled on RunLoop.main, so this is already the main
-            // thread; assumeIsolated states that for the main-actor work below.
-            MainActor.assumeIsolated {
-                frames += 1
+            // Let the view settle for 120 frames, then capture and quit.
+            for _ in 0..<120 {
                 hosting.layoutSubtreeIfNeeded()
                 hosting.displayIfNeeded()
-                if frames >= 120 && !finished {
-                    finished = true
-                    timer.invalidate()
-                    let saved = capture(window: window, hosting: hosting, fallbackContent: content,
-                                        width: width, height: height, path: outputPath)
-                    if !saved {
-                        fputs("Could not save the screenshot to \(outputPath)\n", stderr)
-                    }
-                    app.terminate(nil)
-                }
+                // The task is only cancelled as the app exits, so skipping the
+                // sleep's cancellation error is harmless.
+                try? await Task.sleep(for: .seconds(1.0 / 60.0))
             }
+
+            let saved = capture(window: window, hosting: hosting, fallbackContent: content,
+                                width: width, height: height, path: outputPath)
+            if !saved {
+                fputs("Could not save the screenshot to \(outputPath)\n", stderr)
+            }
+            NSApplication.shared.terminate(nil)
         }
-        RunLoop.main.add(timer, forMode: .common)
-        app.run()
+
+        NSApplication.shared.run()
     }
 
     /// Captures the hosted view as PNG and writes it to `path`.
