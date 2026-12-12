@@ -640,7 +640,10 @@ enum SketchTemplate {
 
 /// A one-shot carrier for the starter sample chosen in the welcome sheet.
 /// `DocumentGroup` builds the new document synchronously after the sheet calls
-/// `newDocument`, so the choice only has to survive that call.
+/// `newDocument`, so the choice only has to survive that call. Both the sheet
+/// and the document builder run on the main actor, which is why this state is
+/// isolated there rather than shared unsafely.
+@MainActor
 enum TemplateLibrary {
     static var pending: SketchTemplate?
 }

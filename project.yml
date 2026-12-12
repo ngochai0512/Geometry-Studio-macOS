@@ -10,7 +10,7 @@ options:
 
 settings:
   base:
-    SWIFT_VERSION: "5.0"
+    SWIFT_VERSION: "6.0"
     # Settings Xcode's project upgrade writes at the project level; recorded
     # here so regenerating the project keeps them.
     DEAD_CODE_STRIPPING: YES
