@@ -1,125 +1,127 @@
-# PLAN — Feature Backlog
+# PLAN — Shipped Work and Planned Features
 
-Feature plan for Geometry Studio, written 2026-11-16. Effort is rough: **S** ≤ 1 day, **M** 1–3 days, **L** 1–2 weeks. Nothing here is committed to a date.
+This file records what Geometry Studio ships, how a 3D mathematical-geometry
+sketchpad would be built on top of it, the teaching and sharing features planned
+next, and the one backlog item brought back deliberately: iCloud Drive sync
+(#38). It was first written as a backlog on
+2026-11-16 and pruned on 2026-12-11: every item still listed under the shipped
+tiers is implemented, and the other unfinished backlog work was removed rather
+than carried forward. Item numbers are stable identifiers, so the tables have
+gaps where work was dropped. The file-format section remains the contract for
+`.gso`.
 
-Anyone adding a new **object family** (arc, mark, vector, table, picture, button) must land it in all four places: `ObjectKind` (`Model/Objects/ObjectModel.swift`), `GeometryEval` (`Model/Evaluation/GeometryEval.swift`), drawing plus hit-testing (`View/Canvas/CanvasDrawing.swift`, `Model/Sketch/SketchModel_Geometry.swift`), and the inspector/measure UI (`View/Inspector/InspectorView.swift`, `View/Workspace/ContentView.swift`). See AGENTS.md §3.
+Effort is rough: **S** ≤ 1 day, **M** 1–3 days, **L** 1–2 weeks. Nothing here
+is committed to a date.
+
+Anyone adding a new **object family** (arc, mark, vector, table, 3D primitive)
+must land it in all four places: `ObjectKind` (`Model/Objects/ObjectModel.swift`),
+`GeometryEval` (`Model/Evaluation/GeometryEval.swift`), drawing plus hit-testing
+(`View/Canvas/CanvasDrawing.swift`, `Model/Sketch/SketchModel_Geometry.swift`),
+and the inspector/measure UI (`View/Inspector/InspectorView.swift`,
+`View/Workspace/ContentView.swift`). See AGENTS.md §3.
 
 ## Status snapshot
 
 Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing with fading tails and a configurable length, adaptive loci, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned `.gso` archive save/open (a ZIP holding readable `document.json`), document-based windows with autosave, Versions, Open Recent and tabs, crash-recovery checkpoints that reopen where you left off, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gso` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, hot text in captions, a double-click object action menu and a script view with a floating command bar, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, a Quick Look preview from the stored
-preview image, an evaluation cache and hit-test grid, seeding fuzz tests, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode. GeoGebra `.ggb` remains a secondary import/export format, and Settings can make it the default for new sketches; `.gsp` is no longer read or written.
+preview image, an evaluation cache and hit-test grid, seeded fuzz tests, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode. GeoGebra `.ggb` remains a secondary import/export format, and Settings can make it the default for new sketches; `.gsp` is no longer read or written.
 
-Missing outright: iterations, pictures, pages, parametric plots.
+## Tier 1 — Foundations (shipped)
 
-## Tier 1 — Foundations (unblocks everything else)
-
-| # | Feature | Why it matters | Where it lands | Effort | Done |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Document schema version + migration | `SketchDocument` is unversioned; one new non-optional field breaks every saved sketch, because synthesized `Decodable` requires keys even when the property has a default | `Model/Document.swift` | S | [x] |
-| 2 | Real document app: `DocumentGroup`, autosave, Versions, Open Recent, multiple windows and tabs | A single `WindowGroup` with hand-rolled `NSOpenPanel` gave no autosave, Versions, recents or window tabs | `App/GeometryStudioApp.swift`, `View/Workspace/DocumentWorkspace.swift` | M | [x] |
-| 3 | App bundle, Info.plist, exported `gso` UTType, icon | Without it `UTType(filenameExtension: "gso")` returns `nil`, so panels filter as archives; no Dock identity | `project.yml`, `App/` | S | [x] |
-| 4 | Preferences window: default units, precision, angle unit, canvas defaults | Preferences were hidden inside the inspector, and every new sketch reset to the same defaults | new `Settings` scene | S | [x] |
-| 5 | Printing: `NSPrintOperation`, page setup, print preview | Printing was not implemented at all | `Service/Printing/` | M | [x] |
-| 6 | Export: PDF (vector), SVG, PNG @2x| A geometry tool's output goes into papers and slides; currently there is no way to get a picture out | new `Service/Export/` | M | [x] |
-| 7 | Undo polish: coalesce drags into one step, name actions, history menu | Every `checkpoint()` was one opaque step, and a click without movement pushed a no-op | `Model/Sketch/SketchModel.swift` | S | [x] |
-| 8 | Error handling: alerts for failed open/save, corrupt-file recovery | Errors only reached `statusMessage` and were easy to miss | `Model/SketchFileDocument.swift` | S | [x] |
-| 9 | CI and release: build/test on push, signed and notarized `arm64` `.app` to GitHub Releases | Nothing existed; blocks distributing at all. Sparkle updates need an EdDSA keypair and appcast, deferred | `.github/workflows/` | M | [x] |
-| 10 | Docs truth pass: README/MECHANICS claimed animation, tracing and loci were absent — they had shipped | Misleading for users and for future agents | `README.md`, `MECHANICS.md` | S | [x] |
-
-Deferred within Tier 1: window appearance moved to #45, where the canvas theme lives; the Preferences window covers units, precision, angle unit and new-sketch canvas defaults. Sparkle updates remain a follow-up to #9 until an EdDSA keypair and appcast URL exist.
-
-## Tier 2 — Geometry parity
-
-| # | Feature | Where it lands | Effort | Done |
+| # | Feature | Why it mattered | Where it landed | Effort |
 | --- | --- | --- | --- | --- |
-| 11 | Arcs: arc on circle, arc through 3 points | four places | M | [x] |
-| 12 | Arc interior, sector and segment fills | four places | M | [x] |
-| 13 | Arc angle and arc length measurements | `MeasureKind`, `GeometryEval` | S | [x] |
-| 14 | Persistent marks: mirror, center, angle, ratio, vector (replacing modal dialogs) | `ObjectKind` + inspector | M | [x] |
-| 15 | Circle by center + numeric radius | `SketchModel_Construction` | S | [x] |
-| 16 | Parameter / slider objects | `ObjectKind` | S | [x] |
-| 17 | Tangents (point→circle, circle→circle), perpendicular bisector, radical axis | `GeometryEval`, `SketchModel_Construction` | S/M | [x] |
-| 18 | Polar distance/direction, abscissa/ordinate, coordinate distance | `MeasureKind` | S | [x] |
-| 19 | Vector objects, vector sum and difference | `ObjectKind`, canvas arrows | S | [x] |
-| 20 | Tick marks, angle-marker styles, richer point shapes and sizes | `Model/Geometry/Style.swift`, `CanvasDrawing` | S | [x] |
-| 21 | Construction protocol: ordered list of every construction step | `View/Sheets/SketchSheets.swift` (ProtocolSheet) | S | [x] |
-| 22 | Describe / Information tool: click an object, read its definition | `Model/Evaluation/GeometryEval_Definition.swift` + inspector | S | [x] |
-| 23 | Measure-all, and label placement rules | `GeometryEval.measurement` | S | [x] |
-| 24 | Coordinate systems as objects: multiple axes, polar grid, per-graph units | `ObjectKind` + `CanvasDrawing` | M | [x] |
-| 25 | Graph extras: derivative and integral shading, tangent at x, root/intersection solver, value table | `Model/Geometry/Expression`, model extensions | M | [x] |
+| 1 | Document schema version + migration | `SketchDocument` is unversioned; one new non-optional field breaks every saved sketch, because synthesized `Decodable` requires keys even when the property has a default | `Model/Document.swift` | S |
+| 2 | Real document app: `DocumentGroup`, autosave, Versions, Open Recent, multiple windows and tabs | A single `WindowGroup` with hand-rolled `NSOpenPanel` gave no autosave, Versions, recents or window tabs | `App/GeometryStudioApp.swift`, `View/Workspace/DocumentWorkspace.swift` | M |
+| 3 | App bundle, Info.plist, exported `gso` UTType, icon | Without it `UTType(filenameExtension: "gso")` returns `nil`, so panels filter as archives; no Dock identity | `project.yml`, `App/` | S |
+| 4 | Preferences window: default units, precision, angle unit, canvas defaults | Preferences were hidden inside the inspector, and every new sketch reset to the same defaults | new `Settings` scene | S |
+| 5 | Printing: `NSPrintOperation`, page setup, print preview | Printing was not implemented at all | `Service/Printing/` | M |
+| 6 | Export: PDF (vector), SVG, PNG @2x | A geometry tool's output goes into papers and slides; there was no way to get a picture out | new `Service/Export/` | M |
+| 7 | Undo polish: coalesce drags into one step, name actions, history menu | Every `checkpoint()` was one opaque step, and a click without movement pushed a no-op | `Model/Sketch/SketchModel.swift` | S |
+| 8 | Error handling: alerts for failed open/save, corrupt-file recovery | Errors only reached `statusMessage` and were easy to miss | `Model/SketchFileDocument.swift` | S |
+| 9 | CI and release: build/test on push, signed and notarized `arm64` `.app` to GitHub Releases | Nothing existed; blocks distributing at all | `.github/workflows/` | M |
+| 10 | Docs truth pass: README/MECHANICS claimed animation, tracing and loci were absent — they had shipped | Misleading for users and for future agents | `README.md`, `MECHANICS.md` | S |
+
+The Preferences window covers units, precision, angle unit and new-sketch
+canvas defaults. Window appearance moved to #45, where the canvas theme lives.
+
+## Tier 2 — Geometry parity (shipped)
+
+| # | Feature | Where it landed | Effort |
+| --- | --- | --- | --- |
+| 11 | Arcs: arc on circle, arc through 3 points | four places | M |
+| 12 | Arc interior, sector and segment fills | four places | M |
+| 13 | Arc angle and arc length measurements | `MeasureKind`, `GeometryEval` | S |
+| 14 | Persistent marks: mirror, center, angle, ratio, vector (replacing modal dialogs) | `ObjectKind` + inspector | M |
+| 15 | Circle by center + numeric radius | `SketchModel_Construction` | S |
+| 16 | Parameter / slider objects | `ObjectKind` | S |
+| 17 | Tangents (point→circle, circle→circle), perpendicular bisector, radical axis | `GeometryEval`, `SketchModel_Construction` | S/M |
+| 18 | Polar distance/direction, abscissa/ordinate, coordinate distance | `MeasureKind` | S |
+| 19 | Vector objects, vector sum and difference | `ObjectKind`, canvas arrows | S |
+| 20 | Tick marks, angle-marker styles, richer point shapes and sizes | `Model/Geometry/Style.swift`, `CanvasDrawing` | S |
+| 21 | Construction protocol: ordered list of every construction step | `View/Sheets/SketchSheets.swift` (ProtocolSheet) | S |
+| 22 | Describe / Information tool: click an object, read its definition | `Model/Evaluation/GeometryEval_Definition.swift` + inspector | S |
+| 23 | Measure-all, and label placement rules | `GeometryEval.measurement` | S |
+| 24 | Coordinate systems as objects: multiple axes, polar grid, per-graph units | `ObjectKind` + `CanvasDrawing` | M |
+| 25 | Graph extras: derivative and integral shading, tangent at x, root/intersection solver, value table | `Model/Geometry/Expression`, model extensions | M |
 
 Item 18: abscissa, ordinate, polar distance/direction and coordinate distance are implemented. Coordinate distance uses the origin and unit of a selected coordinate-system object when one is in the selection; otherwise it uses the document axes and unit.
 
 Item 12 ships as two fill modes on the arc object: Sector (centre wedge) and Segment (chord cap). The three command strings do not map to three distinct regions here.
 
-## Tier 3 — Signature features
+## Tier 3 — Signature features (shipped)
 
-| # | Feature | Where it lands | Effort | Done |
-| --- | --- | --- | --- | --- |
-| 26 | Custom tools: save a construction as a reusable tool, toolbox of user tools, persisted in the document | `Model/Document/Document.swift` + `SketchModel_Construction` + Tools sheet | L | [x] |
-| 27 | Script View: textual script of a construction, copy/print script, run script | new `Model/Script.swift` | M/L | [x] |
-| 28 | Iterations: iterate a construction to depth, iterated images, increase/decrease depth, final-orbit view | new `Model/Iteration.swift` | L | [ ] |
-| 29 | Measurement tables: sample a driver point along its path and tabulate the selected measurements | `ObjectKind`, `GeometryEval` | M | [x] |
-| 30 | Object action menu: double-click an object for edit, hide, lock, duplicate, layering, animate, trace and delete | `Controller/CanvasGestures.swift` | S/M | [x] |
-| 31 | Hot text: measurements embedded in prose, live-updating | `GeometryEval`, `SketchSheets` | M | [x] |
-| 32 | Pictures: embed PNG/JPEG, move, scale, rotate, transform | `ObjectKind` + asset storage (needs #1) | M | [ ] |
-| 33 | Multiple pages per document, page thumbnails | `SketchDocument`, document UI | M | [ ] |
-| 34 | Parametric plots and plotted points | `EvalPath`, `Expression` | M | [ ] |
-| 35 | Motion controller: play/pause, speed, direction, animate along a path | `SketchModel_Animation` | S/M | [x] |
-| 36 | Locus upgrades: adaptive sampling, gooseneck handling, trace fade and length | `SketchModel_Animation`, `GeometryEval_Loci` | S/M | [x] |
-| 37 | Hot links and hyperlinks inside text | text object | S | [ ] |
+| # | Feature | Where it landed | Effort |
+| --- | --- | --- | --- |
+| 26 | Custom tools: save a construction as a reusable tool, toolbox of user tools, persisted in the document | `Model/Document/Document.swift` + `SketchModel_Construction` + Tools sheet | L |
+| 27 | Script View: textual script of a construction, copy/print script, run script | new `Model/Script.swift` | M/L |
+| 29 | Measurement tables: sample a driver point along its path and tabulate the selected measurements | `ObjectKind`, `GeometryEval` | M |
+| 30 | Object action menu: double-click an object for edit, hide, lock, duplicate, layering, animate, trace and delete | `Controller/CanvasGestures.swift` | S/M |
+| 31 | Hot text: measurements embedded in prose, live-updating | `GeometryEval`, `SketchSheets` | M |
+| 35 | Motion controller: play/pause, speed, direction, animate along a path | `SketchModel_Animation` | S/M |
+| 36 | Locus upgrades: adaptive sampling, gooseneck handling, trace fade and length | `SketchModel_Animation`, `GeometryEval_Loci` | S/M |
 
 Item 29 ships as a sampled table: six rows across the driver's path, with the driver's coordinates and each selected measurement. Item 30 ships as the object action menu on double-click rather than a canvas button object. Item 31 embeds values with `{{name}}`: the name is a measurement, calculation, parameter or angle's label, or its printed card name plus a short id suffix when it has no label, and Insert Value in the Add Text sheet writes the token. Item 36 samples a locus adaptively around curved and gooseneck intervals, and traces fade with a configurable length in both the Core Graphics and Metal renderers.
 
-## Tier 4 — Modern macOS
+## Tier 4 — Modern macOS (shipped)
 
-| # | Feature | Effort | Done |
-| --- | --- | --- | --- |
-| 38 | iCloud Drive sync (ubiquitous container) | M | [ ] |
-| 39 | Shortcuts and App Intents: New sketch, Open sketch, Export PNG | S | [ ] |
-| 40 | Share sheet (`ShareLink`) for PNG and PDF | S | [x] |
-| 41 | Services menu, and drag and drop in/out (drop an image becomes a picture object) | S | [ ] |
-| 42 | AppleScript / JXA dictionary (`sdef`) | M | [ ] |
-| 43 | Quick Look preview for `.gso` (`QLPreviewProvider`) | M | [x] |
-| 44 | Spotlight indexing of sketch titles | S | [ ] |
-| 45 | Dark-mode-aware canvas, theme presets, custom paper tints | S | [x] |
-| 46 | Full localization via String Catalog; RTL canvas mirroring | M | [ ] |
-| 47 | Accessibility: VoiceOver object descriptions, keyboard-only construction, high contrast | M | [ ] |
-| 48 | Window state restore, tabs, Stage Manager behaviour | S | [x] |
-| 49 | Math labels: superscripts, subscripts, Greek, overline, arc notation | M | [x] |
-| 50 | Presentation mode: hide chrome, full screen, page through | S | [x] |
+| # | Feature | Effort |
+| --- | --- | --- |
+| 40 | Share sheet (`ShareLink`) for PNG and PDF | S |
+| 43 | Quick Look preview for `.gso` (`QLPreviewProvider`) | M |
+| 45 | Dark-mode-aware canvas, theme presets, custom paper tints | S |
+| 48 | Window state restore, tabs, Stage Manager behaviour | S |
+| 49 | Math labels: superscripts, subscripts, Greek, overline, arc notation | M |
+| 50 | Presentation mode: hide chrome, full screen, page through | S |
 
-Item 47 is partial: VoiceOver object descriptions and the Escape/arrow/Space keyboard support are in; high contrast and full keyboard-only construction are not. Item 43's extension is a data-based preview (`QLIsDataBasedPreview`) and is sandboxed, both of which Quick Look requires before it calls the provider.
+Item 43's extension is a data-based preview (`QLIsDataBasedPreview`) and is
+sandboxed, both of which Quick Look requires before it calls the provider.
 
-## Tier 5 — Editing and UX depth
+## Tier 5 — Editing and UX depth (shipped)
 
-| # | Feature | Effort | Done |
-| --- | --- | --- | --- |
-| 51 | Smart guides: snap to midpoints, intersections, parallels, perpendiculars while drawing | M | [x] |
-| 52 | Angle snapping increments, adjustable grid types (square, polar, isometric) | S | [x] |
-| 53 | Object browser: search, filter by kind, groups, lock, layer reorder | M | [x] |
-| 54 | In-place label editing with drag handles | S | [x] |
-| 55 | On-canvas transform handles (rotate, scale) instead of dialogs | M | [x] |
-| 56 | Duplicate (⌘D), copy/paste across documents, paste in place | S | [x] |
-| 57 | Templates and New Document gallery: blank, grid, polar, triangle demo | S | [ ] |
-| 58 | Onboarding, tips, sample gallery | M | [x] |
-| 59 | Command palette (⌘K) for constructions and measurements | S | [x] |
-| 60 | Undo history panel | S | [x] |
-| 61 | Live measurement HUD while dragging | S | [x] |
-| 62 | Selection info bar: area and perimeter of the current selection | S | [x] |
+| # | Feature | Effort |
+| --- | --- | --- |
+| 51 | Smart guides: snap to midpoints, intersections, parallels, perpendiculars while drawing | M |
+| 52 | Angle snapping increments, adjustable grid types (square, polar, isometric) | S |
+| 53 | Object browser: search, filter by kind, groups, lock, layer reorder | M |
+| 54 | In-place label editing with drag handles | S |
+| 55 | On-canvas transform handles (rotate, scale) instead of dialogs | M |
+| 56 | Duplicate (⌘D), copy/paste across documents, paste in place | S |
+| 58 | Onboarding, tips, sample gallery | M |
+| 59 | Command palette (⌘K) for constructions and measurements | S |
+| 60 | Undo history panel | S |
+| 61 | Live measurement HUD while dragging | S |
+| 62 | Selection info bar: area and perimeter of the current selection | S |
 
-Item 55 collects the free-point ancestors of the selection, so a selected polygon, circle or measurement also shows handles; derived geometry follows those points. Item 53 provides front/back layer order rather than free drag-reordering. Item 60 lists named steps and travels through them with the existing undo/redo stack. Item 57's gallery was removed at request; the welcome sheet still offers one built-in triangle sample.
+Item 55 collects the free-point ancestors of the selection, so a selected polygon, circle or measurement also shows handles; derived geometry follows those points. Item 53 provides front/back layer order rather than free drag-reordering. Item 60 lists named steps and travels through them with the existing undo/redo stack.
 
-## Tier 6 — Performance and robustness
+## Tier 6 — Performance and robustness (shipped)
 
-| # | Feature | Effort | Done |
-| --- | --- | --- | --- |
-| 63 | Spatial index for hit-testing (was a linear scan on every drag) | S/M | [x] |
-| 64 | Incremental evaluation cache keyed by object revision (was recomputed per redraw) | M | [x] |
-| 65 | Stress harness: 10k objects, evaluation timing report (`--stress`) | M | [x] |
-| 66 | Fuzz tests for `Expression` and `EvalPath` | S | [x] |
-| 67 | Golden-image rendering tests (the screenshot path already exists) | M | [ ] |
-| 68 | Crash-safe autosave and reopen-last-document | S | [x] |
+| # | Feature | Effort |
+| --- | --- | --- |
+| 63 | Spatial index for hit-testing (was a linear scan on every drag) | S/M |
+| 64 | Incremental evaluation cache keyed by object revision (was recomputed per redraw) | M |
+| 65 | Stress harness: 10k objects, evaluation timing report (`--stress`) | M |
+| 66 | Fuzz tests for `Expression` and `EvalPath` | S |
+| 68 | Crash-safe autosave and reopen-last-document | S |
 
 Items 63 and 64 share one `EvalCacheBox`: it holds the evaluated results and each
 object's conservative extent, keyed by `objectsRevision` and the canvas settings.
@@ -128,9 +130,8 @@ uniform grid built from the finite extents; text, angles, rays and function plot
 have no finite box, so they are always considered rather than risk a missed hit.
 Nothing is skipped until the box holds an extent for every object. Item 65 is a
 debug-only reporter (`--stress [count]`) that prints evaluation timings; it
-asserts no budget, because §8 keeps timing out of the test suite, and item 67
-stays open for the same reason. Item 66's fuzz tests use fixed seeds so a failure
-reproduces exactly.
+asserts no budget, because §8 keeps timing out of the test suite. Item 66's fuzz
+tests use fixed seeds so a failure reproduces exactly.
 
 Item 68 writes a recovery checkpoint in Application Support five seconds after
 the last edit, keyed by a stable hash of the file path (or `untitled`), and
@@ -142,13 +143,345 @@ nothing, using the SwiftUI `openDocument` action and closing its own
 placeholder; a second titled window suppresses that, so a restored session is
 never duplicated.
 
+## Deliberately not building
+
+- **DRM, activation, purchase licensing.** Zero product value for a sketchpad.
+- **Java applet export.** Superseded by the vector and SVG export in #6.
+- **A binary document schema inside `.gso`.** The container is a standard ZIP; the document inside is JSON. `.gso` is not a binary geometry format.
+- **A legacy AppKit bridge.** SwiftUI covers the same surface.
+- **Real-time multi-user editing.** Cost far exceeds the value for a sketchpad.
+
+## Planned — iCloud Drive sync (item 38)
+
+**Goal.** Let a sketch live in the user's iCloud Drive, so the same `.gso` opens
+on every Mac signed into the account with its Quick Look preview and Versions
+intact.
+
+**Why the format already fits.** A `.gso` is one regular ZIP file, not a
+directory package, so iCloud Drive, Finder, document autosave, Versions and the
+bundled Quick Look extension already treat it as an ordinary document. No
+container or preview work is needed for sync itself.
+
+**Blocking prerequisite: signing and entitlements.** An iCloud container needs
+a development team, `com.apple.developer.ubiquity-container-identifiers`, and
+`NSUbiquitousContainers` in `App/Info.plist`. The build is currently ad-hoc
+signed with no team, and item #9 still lacks a signing identity (AGENTS §5), so
+this work cannot be finished by code alone. Decide App Sandbox at the same
+time: enabling it also needs the printing entitlement and changes where the
+recovery checkpoints may write.
+
+**Shape of the feature**
+
+- **Save location.** Settings > Files gains "New sketches save to iCloud
+  Drive", which prefills the standard save panel's directory from the ubiquity
+  container. DocumentGroup keeps owning opening and saving; no hand-rolled
+  panels.
+- **Opening.** The panel's iCloud Drive sidebar and Open Recent cover it. Files
+  are read through normal coordinated document access, so no separate reader.
+- **Offline or evicted files.** Check `isUbiquitousItem` and `isDownloaded`,
+  start a download when the file is a placeholder, and report progress through
+  `statusMessage` instead of failing with a raw `ENOENT`.
+- **Conflicts.** iCloud resolves a single-file conflict by writing a second
+  copy. On open, check `NSFileVersion.unresolvedConflictVersions` and offer
+  Keep This / Use Other / Compare in Versions rather than silently duplicating
+  a file.
+- **Recovery checkpoints stay local.** They describe this device's unsaved
+  work, so they belong in Application Support, not the container.
+- **No new gallery.** Finder and the standard panels are the browser; a
+  metadata-query gallery would need titles read out of every file and is not
+  part of this item.
+
+| Phase | Scope | Effort | Exit criteria |
+| --- | --- | --- | --- |
+| 0 — Entitlements | Team-backed signing, iCloud container entitlement, `NSUbiquitousContainers`, sandbox decision and its printing/recovery consequences | S (blocked on an account) | A signed build launches with the container visible as iCloud Drive/Geometry Studio on two Macs. |
+| 1 — Save and open | Default iCloud location in Settings and the save panel, coordinated reads, status reporting | M | A sketch saved on one Mac opens on the other with its preview and title intact. |
+| 2 — Robustness | Eviction download, conflict detection and the three-way prompt, Versions check | M | Editing the same sketch offline on both Macs produces one clear conflict prompt, and no silent duplicate is left behind. |
+| 3 — Verification | Two-device pass, offline pass, Quick Look and print check, recovery-checkpoint isolation | S | The documented pass succeeded on two Macs and the failure paths report through `statusMessage`. |
+
+**Verification.** This feature cannot be exercised in unit tests: the rules
+keep tests free of windows, filesystems and network. Only pure helpers (a
+container-status mapping, a conflict-choice model) get tests; the rest is a
+two-device manual pass written next to this plan when implementation starts.
+
+**Risks.** The signing identity is external and blocks everything else; App
+Sandbox can break printing and the recovery writer unless the entitlements land
+together; iCloud eviction can look like a missing file; conflict prompts are
+easy to get wrong and easy to test only by hand.
+
+**Open questions.** Opt in per sketch or app-wide default? Use the app's iCloud
+Documents container or let the user pick any iCloud Drive folder? Adopt App
+Sandbox now, or with notarization in #9?
+
+## Planned — Teaching and sharing
+
+**Why.** The construction protocol (#21) already lists every step, the share
+sheet (#40) already hands out PDF and PNG, and presentation mode (#50) already
+hides the chrome. What is missing is the ability to move through a construction
+in time, and a way to hand that experience to a class that does not have the
+app. Both features are read-only over the existing document: nothing is added
+to the schema.
+
+### Construction replay (item 78)
+
+**Goal.** A slider and transport controls that show the sketch only up to step
+*N*, so a class can watch a construction being built and stop to discuss any
+step.
+
+**Design.**
+
+- **One step model.** `ConstructionReplay` derives an ordered step list from the
+  construction protocol, not from raw array order. Custom-tool internals stay
+  collapsed exactly as the protocol already collapses them, and objects created
+  by a script are attributed to the script's step, so the replay never shows a
+  helper the protocol sheet does not.
+- **State lives in the window.** `stepIndex` and playing state belong to the
+  workspace view: they are not saved in the document and not undoable, the same
+  way pan and zoom are not part of history.
+- **Visibility rule.** While replaying, the canvas draws an object only when its
+  step is at or below *N*. Labels, measurement cards and readouts follow the
+  same rule, so a readout never appears before the objects it measures.
+- **Transport.** Slider, play/pause, previous/next, restart; default step
+  interval of one second, adjustable; Home and End jump to the ends; arrow keys
+  step; Escape exits. It works on top of presentation mode, so the chrome can
+  stay hidden during a lesson.
+- **Read-only.** Editing tools, drags and the inspector's editing rows are
+  disabled while replaying, so hidden future steps cannot be changed blindly.
+  Exiting restores the previous tool, selection and panel state.
+- **Teaching affordances.** The current step's protocol description appears as
+  a canvas caption, and the protocol sheet highlights and scrolls to it.
+
+**Effort:** M (about three days).
+
+**Exit criteria:** a twenty-step construction can be played, scrubbed and
+stepped by slider and keyboard at any window size, and leaving replay restores
+the sketch exactly as it was.
+
+### Interactive HTML export (item 79)
+
+**Goal.** One self-contained `.html` file that opens offline in any browser and
+replays the construction, with no account, server, runtime or app install.
+
+**Design.**
+
+- **Inline SVG, no dependencies.** The file carries its geometry as inline SVG
+  and a small embedded player; it makes no network requests.
+- **Tagged, not rasterized.** Extend `SVGExporter` to tag each drawn group with
+  its step and to emit the step descriptions, rather than rendering one image
+  per step. The same `ConstructionReplay` step model feeds both the app and the
+  export.
+- **Player.** Slider, play/pause, step buttons, arrow keys, a `#step=7` fragment
+  that opens mid-construction, and respect for reduced-motion settings. With
+  JavaScript disabled the final construction is shown.
+- **Poster.** The document's stored `preview.png` is embedded as a data URI, so
+  the file shows a thumbnail before the geometry loads.
+- **Safety.** Every label and caption goes through the existing SVG escaping, a
+  content-security-policy meta forbids external sources, and no user text is
+  ever interpreted as markup.
+- **Parity.** The current SVG exporter's limits apply (math labels are
+  approximated), and the export dialog says so rather than implying pixel
+  parity with the canvas.
+
+**Effort:** M/L (about a week).
+
+**Exit criteria:** a replayed sketch opens offline in Safari, Firefox and
+Chrome, its step order matches the app, a `#step=` link opens at that step, and
+the file still shows the finished construction with scripting disabled.
+
+### Sharing the result (item 80)
+
+**Goal.** Hand a replay or a sketch to a class without uploading anything.
+
+**Design.**
+
+- The share sheet gains the HTML replay next to PDF and PNG, and the replay can
+  be dragged out of the window like an export.
+- A `.gso` remains shareable on its own, with its Quick Look preview intact; a
+  recipient with the app can continue the construction rather than only watch
+  it.
+- There are no links, no accounts and nothing that expires; a shared file is
+  the deliverable.
+
+**Effort:** S.
+
+**Exit criteria:** AirDrop or Mail delivers the replay, and a recipient without
+Geometry Studio can open and step through it.
+
+### Risks and open questions
+
+- **Step correctness.** Custom tools, scripts and hidden helpers are where a
+  replay drifts from the protocol. The single step model plus fixture-based
+  unit tests for step attribution is the mitigation.
+- **HTML safety.** Escaping plus a no-external-sources policy; the player adds
+  no evaluator, so a crafted file cannot execute geometry code.
+- **Size.** The player toggles groups rather than images, so the file grows with
+  geometry; it should be checked against the stress sketch.
+- Open: default step interval, and whether it is remembered per document.
+- Open: should the HTML player allow pan and zoom? Recommended yes, construction
+  editing no.
+- Open: a future 3D scene should replay camera moves as steps too; the step
+  model is dimension-agnostic, so this is additive.
+
+---
+
+# 3D Mathematical Geometry — Plan
+
+## Goal
+
+A sketchpad for spatial geometry, in the sense a solid-geometry course or a
+first course in analytic geometry means it: construct objects in three-
+dimensional space, measure the distances, angles, areas and volumes they
+define, and transform them, with a camera-projected viewport as the display.
+The object graph is three-dimensional; projection is only how it is drawn, not
+a flattening of the model.
+
+A 3D sketch is its own document and workspace. It is not a mode of the 2D
+sketchpad, and it does not treat 2D canvas annotations as part of the scene.
+The existing 2D product is untouched; both share the `.gso` container, the
+evaluator infrastructure and the export pipeline.
+
+## Non-goals
+
+- **Not a 2D drawing surface with a depth slider.** Every object lives in
+  space; a planar construction is a 3D object lying in a plane.
+- **Not a CAD or CAS kernel.** No CSG booleans, NURBS, fillets or symbolic
+  algebra. Measurements are numeric, like the 2D sketchpad's.
+- **Not a renderer for its own sake.** No materials, textures, lighting,
+  shadows or post-processing.
+- **No AR/VR, no 3D animation of loci.** Animation of a driver point along a 3D
+  path is a follow-up, not part of this plan.
+- **Hidden-line removal is not in the first release.** Filled faces are
+  painter-sorted by depth; an optional depth-tested pass is Phase 4.
+
+## What the mathematics needs
+
+The scope is the vocabulary a solid-geometry course actually constructs and
+measures. It is deliberately smaller than a CAD feature list and deeper than a
+viewer.
+
+| Family | Objects |
+| --- | --- |
+| Primitives | free point; point on a line, plane, sphere or planar polygon; segment, ray, line through two points; plane through three points, a point and a line, or two intersecting lines; sphere by centre and point or radius; circle as a sphere cut by a plane, or by centre, normal and radius; planar polygon; convex polyhedron |
+| Constructions | midpoint; perpendicular and parallel through a point to a line or plane; foot of a perpendicular; intersection of two lines, a line and a plane, two planes (a line), a line and a sphere, a plane and a sphere (a circle), and a plane with a polyhedron (its section polygon); angle bisector inside a plane; orthogonal projection of a point onto a line or plane; circumcentre and circumsphere in a later phase |
+| Measurements | distance between points; point to line and point to plane; distance between skew lines; angle between two lines, a line and a plane, and two planes (the dihedral angle); area of a planar polygon; surface area and volume of a sphere and a polyhedron; coordinates in the chosen frame |
+| Transforms | reflection in a plane; rotation about a line; translation by a vector; dilation about a point. Images stay live, as the 2D transforms do |
+| Frames | a 3D coordinate frame with axes and a ground grid; the unit and precision come from the document, as they do today |
+
+Sections are a first-class construction, not a display trick: cutting a
+tetrahedron or a cube with a plane must produce a polygon other measurements
+can reference.
+
+## How it fits the current architecture
+
+The reusable half of the app is the evaluator and the object graph, not the 2D
+canvas:
+
+- **`Vec3` and `WorldBox3`** join `Vec2`/`WorldRect` in
+  `Model/Geometry/Vec3.swift`: dot, cross, length, normalize, projections and
+  the plane/line intersection helpers. The 2D types stay exactly as they are.
+- **Evaluation happens in world space.** `GeometryEval` resolves a 3D object to
+  3D geometry (a point, a ray, a plane basis, a sphere, a face list), so the
+  cache keyed by `objectsRevision` still works and orbiting the camera never
+  re-evaluates geometry.
+- **A separate projection pass** turns world results into the existing
+  `EvalResult` that `CanvasDrawing` and the Metal renderer already draw. It
+  runs per frame from the camera, carries a depth for ordering, and clips
+  behind the camera. This is what keeps export, print, Quick Look and the
+  renderer working without a parallel drawing stack.
+- **`Camera3D`** holds azimuth, elevation, distance, target, up vector and an
+  orthographic/perspective flag. It lives in a `scene3D` block on
+  `SketchDocument` and is excluded from undo, like pan and zoom today.
+- **Hit-testing** projects candidates to the screen and compares in screen
+  space; overlapping candidates are resolved by depth, then by the existing
+  priority order. Labels and measurement cards are UI chrome drawn above the
+  scene; they are not selectable geometry.
+- **Measurements** reuse `MeasureKind`, `SketchMetrics` units and the label
+  cards. New kinds cover 3D distance, skew distance, line/plane and dihedral
+  angles, planar area, surface area and volume.
+- **Persistence** adds a `scene` marker (`spatial`), the `scene3D` block and
+  the new object cases at schema revision 2, with a no-op 1→2 migration. A 2D
+  document keeps `scene` unset and decodes unchanged.
+
+### Prerequisite: explicit wire tags
+
+Revision 1 leans on Swift's synthesized enum encoding. Adding a dozen spatial
+cases on that footing is fragile: renaming a case or argument label silently
+breaks files. Phase 0 lands the explicit `kind` wire tags and the raw-tree
+migration ladder first (the work formerly recorded as items 74 and 75 in this
+file), with legacy dual-read for revision 1 and fixture files checked in beside
+the tests.
+
+## Phases
+
+| Phase | Scope | Effort | Exit criteria |
+| --- | --- | --- | --- |
+| 0 — Prerequisites | `Vec3`/`WorldBox3`, plane and line algebra, `Camera3D` and the projection pass, the `scene: spatial` marker, explicit kind tags and the migration ladder, revision 2 fixtures | L (~1.5 weeks) | A revision-1 2D file still opens unchanged; a spatial scene decodes and round-trips; projection and plane/line math are covered by pure tests. |
+| 1 — Points, lines, planes | 3D point/segment/ray/line/plane, orbit and pan, depth-aware picking, labels, save/open and PNG/PDF export | L (~2 weeks) | A tetrahedron and a cube can be drawn from points, lines and planes, orbited, selected, styled, saved, reopened and exported. |
+| 2 — Solids and measurement | Sphere, circle, planar polygon, convex polyhedron, plane sections, painter-sorted faces, distance/angle/area/volume, units | L (~2 weeks) | A cube cut by a plane yields a section polygon whose area is measurable; a sphere reports radius, surface area and volume; a dihedral angle reads live. |
+| 3 — Constructions and transforms | Perpendiculars, parallels, feet, intersections, bisectors, reflections in a plane, rotations about a line, translations, dilations; drag constraints; inspector editors; command palette; undo names; construction protocol | L (~2 weeks) | A full solid-geometry construction can be built, edited, transformed, undone and described, with every object reachable from the inspector. |
+| 4 — Quality and interchange | Optional depth-tested rendering, camera presets (front, top, right, isometric), GeoGebra 3D import/export with lossy-copy warnings, orbit performance with `--stress`, accessibility descriptions | M/L (~1.5 weeks) | A `.ggb` containing 3D elements imports or reports exactly what was skipped; orbit stays interactive on the stress scene; VoiceOver reads 3D definitions. |
+
+Total: roughly 9 weeks of focused work; solid geometry with measurement is
+usable after Phase 2, and the construction/transform depth lands in Phase 3.
+
+## Design decisions to settle before Phase 1
+
+- **Orthographic or perspective default.** Recommended: orthographic, because
+  parallel projection keeps the incidence and parallelism a spatial
+  construction teaches and makes equal lengths look equal. Perspective is a
+  camera option.
+- **Own document type.** Recommended: a spatial document marked
+  `scene: spatial`, not a flag on a 2D sketch. It keeps the 3D vocabulary out
+  of the 2D inspector and makes "3D only" checkable.
+- **What a drag changes.** Recommended: the point moves in the plane through
+  it parallel to the screen; a modifier locks the drag to its defining plane or
+  to one world axis. A drag must never silently change a coordinate the
+  construction does not name.
+- **Depth ordering.** Recommended: painter order for filled faces, nothing
+  reordered for lines and points; labels are always chrome. Hidden-line removal
+  is Phase 4 and opt-in.
+
+## Risks and mitigations
+
+- **Depth ambiguities in picking.** Two points can project to one pixel.
+  Resolution is front-most depth, then the existing priority order; an optional
+  depth indicator in the status bar can name the candidate before selection.
+- **Numeric fragility in spatial constructions.** Skew-line distance, dihedral
+  angles and plane intersections are ill-conditioned near parallelism. The
+  evaluator's epsilon rules apply, and the pure-test suite gets deliberate
+  near-degenerate cases.
+- **Projection cost during orbit.** Evaluation is cached in world space and
+  only projection reruns; the `--stress` harness grows an orbit mode in Phase 4
+  and the plan moves to coarser projection only if the numbers demand it.
+- **Schema growth.** Phase 0's explicit tags, migration ladder and fixtures are
+  the mitigation, as with any new object family.
+- **Scope drift toward CAD.** Sections and constructions are in; booleans and
+  freeform surfaces stay out. A polyhedron is a face list, not a B-rep kernel.
+- **Interchange mismatch.** GeoGebra's 3D vocabulary is wider than this build
+  will support; unknown elements keep being skipped with the existing warning
+  path.
+
+## Open questions
+
+- Convex polyhedra only, or general simple polyhedra from Phase 2? Recommended:
+  convex first, with the face list able to hold general polyhedra later.
+- Are cones and cylinders in scope, or is sphere-plus-polyhedron enough for a
+  first solid-geometry release? Recommended: defer; a cone is a surface and
+  brings a second intersection family.
+- Same app target with a second document type, or a separate 3D app? Recommended:
+  same target, separate document scene, so transforms, units, export and Quick
+  Look stay in one codebase.
+- Should a spatial sketch offer a 2D "unfolded net" export for polyhedra?
+  Recommended: not in this plan; it is a separate projection feature.
+
+---
+
 ## File format — `.gso`
 
 The native document is a deterministic ZIP archive holding a
-`document.json` and a stored `preview.png`; the schema is revisioned and the reader repairs duplicate
-IDs, invalid values and stale marks. GeoGebra `.ggb` is a secondary
-import/export format, and Settings > General > Files chooses which container
-new sketches use.
+`document.json` and a stored `preview.png`; the schema is revisioned and the
+reader repairs duplicate IDs, invalid values and stale marks. GeoGebra `.ggb`
+is a secondary import/export format, and Settings > General > Files chooses
+which container new sketches use.
 
 Status: revision 1, implemented. This section is the contract for the app's
 native document: the container, the JSON schema, compatibility, and the limits
@@ -185,9 +518,8 @@ entries. `preview.png` is rendered on native saves at
 `SketchExportMetrics.previewSize` and read only by the bundled
 `SketchPreviewExtension` Quick Look provider; loading never reads it, so a
 damaged preview cannot refuse the document and archives written before
-previews existed simply preview generically. Future revisions may add
-`assets/<uuid>.<ext>` without changing the document schema; a revision that
-does must state the new entry contract here.
+previews existed simply preview generically. Entries other than these two are
+ignored by this reader.
 
 The archive is **not** a directory package. It is a single regular file, so
 `DocumentGroup`, autosave, Versions, tabs and the Finder all keep working as a
@@ -309,9 +641,8 @@ archive:
 - store and deflate only;
 - CRC-32 verified for every entry read.
 
-These limits are deliberately conservative. Pictures will need a reviewed
-increase, and preferably an incremental archive writer, before large assets
-are stored.
+These limits are deliberately conservative, and the archive stores no large
+assets today.
 
 ### Salvage and repair
 
@@ -356,35 +687,12 @@ unzip -t Sketch.gso
 The archive uses standard DEFLATE (ZIP method 8) and has been checked with
 `unzip -t`, so any ordinary ZIP tool can inspect it.
 
-### Implementation backlog
+### Implementation record
 
-| # | Work | Where | Effort | Done |
-| --- | --- | --- | --- | --- |
-| 69 | Replace `.gsp` with the `.gso` ZIP container, `document.json` entry, format marker and content-based detection | `SketchFileDocument.swift`, `ZipArchive.swift`, `Info.plist` | M | [x] |
-| 70 | Harden the archive reader: names-only index, CRC verification, duplicate/unsafe-name checks, size and entry limits, ZIP64 refusal | `Service/Interchange/ZipArchive.swift` | M | [x] |
-| 71 | Route any ZIP by its entries, so a `.gso` is never mistaken for a `.ggb` | `GeoGebraFile.swift`, `SketchFileDocument.swift` | S | [x] |
-| 72 | Remove duplicate-ID trap, add the load-time repair pass and the one-shot “Sketch Checked” note | `GeometryEval.swift`, `Document.swift`, `DocumentWorkspace.swift` | M | [x] |
-| 73 | Add the default-format preference (`.gso` or `.ggb`) and apply it to new documents and Save As | `AppPreferences.swift`, `SettingsView.swift`, `SketchFileDocument.swift` | S | [x] |
-| 74 | Explicit `kind` wire tags with a legacy dual-read and a revision bump | `ObjectModel.swift`, `Document.swift` | M | [ ] |
-| 75 | Raw-tree migration ladder and embedded revision fixtures | `Document.swift`, `DocumentTests.swift` | M | [ ] |
-| 76 | `assets/`, pictures and pages inside the archive | `SketchFileDocument.swift`, new asset store | L | [ ] |
-| 77 | Quick Look, Spotlight and App Intents over the documented schema | `Service/`, `App/` | S/M | [ ] |
-
-## Deliberately not building
-
-- **DRM, activation, purchase licensing.** Zero product value for a sketchpad.
-- **Java applet export.** Superseded by the vector and SVG export in #6.
-- **A binary document schema inside `.gso`.** The container is a standard ZIP; the document inside is JSON. `.gso` is not a binary geometry format.
-- **A legacy AppKit bridge.** SwiftUI covers the same surface.
-- **Real-time multi-user editing.** Cost far exceeds the value for a sketchpad.
-
-## Recommended sequence
-
-1. **Phase A — shippable (Tier 1, ~2 weeks).** Versioning → document app → bundle and UTType → preferences → printing → export → undo/error handling. Everything else depends on these.
-2. **Phase B — parity (items 11–20, ~2 weeks).** Arcs and their fills, marks, tangents, vectors, missing measurements. Closes the gap in the geometry vocabulary.
-3. **Phase C — signature (items 26–33, ~4 weeks).** Custom tools, scripts, tables, action buttons, pictures, pages. This is what makes it a sketchpad rather than a geometry editor.
-4. **Phase D — differentiators (items 34–50).** iCloud, Shortcuts, Quick Look, accessibility, localization, presentation mode.
-
-## Best value per day of work
-
-#1 versioning · #3 bundle and UTType · #21 construction protocol · #22 describe tool · #26 custom tools · #39 App Intents · #51 smart guides · #56 duplicate and paste · #63 spatial index.
+| # | Work | Where | Effort |
+| --- | --- | --- | --- |
+| 69 | Replace `.gsp` with the `.gso` ZIP container, `document.json` entry, format marker and content-based detection | `SketchFileDocument.swift`, `ZipArchive.swift`, `Info.plist` | M |
+| 70 | Harden the archive reader: names-only index, CRC verification, duplicate/unsafe-name checks, size and entry limits, ZIP64 refusal | `Service/Interchange/ZipArchive.swift` | M |
+| 71 | Route any ZIP by its entries, so a `.gso` is never mistaken for a `.ggb` | `GeoGebraFile.swift`, `SketchFileDocument.swift` | S |
+| 72 | Remove duplicate-ID trap, add the load-time repair pass and the one-shot “Sketch Checked” note | `GeometryEval.swift`, `Document.swift`, `DocumentWorkspace.swift` | M |
+| 73 | Add the default-format preference (`.gso` or `.ggb`) and apply it to new documents and Save As | `AppPreferences.swift`, `SettingsView.swift`, `SketchFileDocument.swift` | S |

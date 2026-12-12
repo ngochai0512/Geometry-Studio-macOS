@@ -91,7 +91,7 @@ open GeometryStudio.xcodeproj
 
 - `AGENTS.md` — how agents (and human) work in this repo
 - `MECHANICS.md` — the geometry rules and values this build implements
-- `PLAN.md` — what's done, what's next, and the `.gso` file-format contract
+- `PLAN.md` — what ships, the 3D geometry plan, and the `.gso` file-format contract
 - `RELEASING.md` — how releases are built
 - `Scripts/check-strings.py` — checks that every programmatic `String(localized:)`
   key in `Strings.swift` is in `App/Localizable.xcstrings` and marked manual;
@@ -100,7 +100,7 @@ open GeometryStudio.xcodeproj
 No third-party dependencies — Xcode command-line tools are enough.
 
 ## Status & roadmap
-- Core sketching, constructions, measurements, transforms, graphing, animation, printing, and export are in. Still to come: tables, iterations, action buttons, pictures, and multiple pages. See `PLAN.md` for the full backlog.
+- Core sketching, constructions, measurements, transforms, graphing, animation, printing, and export are in. Construction replay, interactive HTML export, iCloud Drive sync, and 3D mathematical geometry are the planned next steps; `PLAN.md` records what ships and those designs.
 
 - The app is not signed and notarised by Apple, therefore, Gatekeeper will block it. You will need to do the following steps:
 1. go to System Settings 
