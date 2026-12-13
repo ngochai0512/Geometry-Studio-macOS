@@ -212,7 +212,7 @@
 		DDBD36E07CBC44635B56D81E /* VectorKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VectorKind.swift; sourceTree = "<group>"; };
 		DDCD4B2E247E4B74A2E0805B /* GeometryEval_Graphs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryEval_Graphs.swift; sourceTree = "<group>"; };
 		E7FDC64F19077D154A90EF9C /* EvalPath_Intersections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvalPath_Intersections.swift; sourceTree = "<group>"; };
-		E94BD59BC83A8F9EC6FC9EAE /* GeometryStudio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GeometryStudio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E94BD59BC83A8F9EC6FC9EAE /* Geometry Studio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Geometry Studio.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		EAEA65A1DA1365B44ACBF4AE /* GraphFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphFeature.swift; sourceTree = "<group>"; };
 		EBED27E4FF8CDE8C00DE8732 /* ArcFill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcFill.swift; sourceTree = "<group>"; };
 		F00974386D797ABA5495CACB /* SVGExporter_Grid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGExporter_Grid.swift; sourceTree = "<group>"; };
@@ -314,7 +314,7 @@
 		54943C2C3A14D734B9517891 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				E94BD59BC83A8F9EC6FC9EAE /* GeometryStudio.app */,
+				E94BD59BC83A8F9EC6FC9EAE /* Geometry Studio.app */,
 				09ED1C2F97B6B1BC8053C66F /* SketchPreviewExtension.appex */,
 			);
 			name = Products;
@@ -546,7 +546,7 @@
 			packageProductDependencies = (
 			);
 			productName = GeometryStudio;
-			productReference = E94BD59BC83A8F9EC6FC9EAE /* GeometryStudio.app */;
+			productReference = E94BD59BC83A8F9EC6FC9EAE /* Geometry Studio.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -727,7 +727,11 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
 				LM_FILTER_WARNINGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 0.1.0;
@@ -833,7 +837,11 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
 				LM_FILTER_WARNINGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 0.1.0;
