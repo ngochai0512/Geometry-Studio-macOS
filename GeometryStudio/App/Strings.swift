@@ -184,4 +184,328 @@ enum Strings {
         static var valueTableCreated: String { String(localized: "Value table created") }
         static var vectorCreated: String { String(localized: "Vector created") }
     }
+
+    /// Copy for the Help window: chrome, step-by-step tool pages, every
+    /// construction and the classic recipes.
+    enum Help {
+        // MARK: window and navigation
+
+        static var windowTitle: String { String(localized: "Geometry Studio Help") }
+        static var tipsMenuTitle: String { String(localized: "Geometry Studio Tips") }
+        static var searchPrompt: String { String(localized: "Search help") }
+        static var chooseTopic: String { String(localized: "Choose a topic") }
+        static var chooseTopicDetail: String {
+            String(localized: "Pick a topic from the list to see how to draw it.")
+        }
+        static var noResults: String { String(localized: "No help topics match") }
+        static var noResultsDetail: String {
+            String(localized: "Try a different word, such as line, midpoint or orthocenter.")
+        }
+        static var stepsHeading: String { String(localized: "Steps") }
+        static var shortcutHeading: String { String(localized: "Shortcut") }
+        static var relatedHeading: String { String(localized: "Related") }
+        static var categoryBasics: String { String(localized: "Getting Started") }
+        static var categoryTools: String { String(localized: "Tools") }
+        static var categoryConstructions: String { String(localized: "Constructions") }
+        static var categoryRecipes: String { String(localized: "Classic Constructions") }
+
+        // MARK: getting started
+
+        static var basicsPanTitle: String { String(localized: "Pan and zoom") }
+        static var basicsPanSummary: String {
+            String(localized: "Move around the drawing without changing the sketch.")
+        }
+        static var basicsPanSteps: [String] {
+            [
+                String(localized: "Scroll or pinch to zoom."),
+                String(localized: "Hold Space, or choose the Pan tool (H), and drag to move the view."),
+                String(localized: "Choose View > Fit Sketch (⇧⌘F) to frame everything.")
+            ]
+        }
+
+        static var basicsSelectTitle: String { String(localized: "Select and move") }
+        static var basicsSelectSummary: String {
+            String(localized: "Pick objects, add to the selection and drag free points.")
+        }
+        static var basicsSelectSteps: [String] {
+            [
+                String(localized: "Choose the Select tool (V)."),
+                String(localized: "Click an object to select it. Shift-click adds or removes an object."),
+                String(localized: "Drag a free point to move it; dependent objects update.")
+            ]
+        }
+
+        static var basicsUndoTitle: String { String(localized: "Undo and history") }
+        static var basicsUndoSummary: String {
+            String(localized: "Step backward and forward through your construction.")
+        }
+        static var basicsUndoSteps: [String] {
+            [
+                String(localized: "Press ⌘Z to undo and ⇧⌘Z to redo."),
+                String(localized: "Choose Edit > Undo History… (⌥⌘Z) to jump to any step.")
+            ]
+        }
+
+        static var basicsFilesTitle: String { String(localized: "Save, open and export") }
+        static var basicsFilesSummary: String {
+            String(localized: "Store a sketch, reopen it, or send a picture out.")
+        }
+        static var basicsFilesSteps: [String] {
+            [
+                String(localized: "Press ⌘S to save the document."),
+                String(localized: "Choose File > Open Recent, or ⌘O, to open another sketch."),
+                String(localized: "Choose File > Export to write PDF, SVG or PNG. File > Print prints the page.")
+            ]
+        }
+
+        // MARK: tools
+
+        static func toolSummary(_ tool: SketchTool) -> String {
+            switch tool {
+            case .select:
+                return String(localized: "Pick and edit objects.")
+            case .pan:
+                return String(localized: "Move the canvas without editing.")
+            case .point:
+                return String(localized: "Place a free point, or attach one to a path.")
+            case .segment:
+                return String(localized: "Draw a finite segment between two points.")
+            case .ray:
+                return String(localized: "Draw a ray from a start point through another point.")
+            case .line:
+                return String(localized: "Draw an infinite line through two points.")
+            case .circle:
+                return String(localized: "Draw a circle from a center and a point on it.")
+            case .polygon:
+                return String(localized: "Draw a closed polygon.")
+            case .angle:
+                return String(localized: "Measure and mark an angle.")
+            case .text:
+                return String(localized: "Add a caption to the canvas.")
+            }
+        }
+
+        static func toolSteps(_ tool: SketchTool) -> [String] {
+            switch tool {
+            case .select:
+                return [
+                    String(localized: "Click an object to select it; Shift-click adds to the selection."),
+                    String(localized: "Drag a free point or a construction to move it.")
+                ]
+            case .pan:
+                return [
+                    String(localized: "Drag to move the view."),
+                    String(localized: "Scroll or pinch to zoom.")
+                ]
+            case .point:
+                return [
+                    String(localized: "Click empty space for a free point."),
+                    String(localized: "Click a line, segment, circle or arc to attach a point to it."),
+                    String(localized: "Double-click the point and choose Rename… to change its name.")
+                ]
+            case .segment:
+                return [
+                    String(localized: "Click the first point, then the second."),
+                    String(localized: "Clicking an existing point reuses it; clicking empty space creates one.")
+                ]
+            case .ray:
+                return [
+                    String(localized: "Click the start point, then a point the ray passes through.")
+                ]
+            case .line:
+                return [
+                    String(localized: "Click two points. The line extends past both."),
+                    String(localized: "For a perpendicular line, select a point and a straight object, then choose Construct > Perpendicular Line.")
+                ]
+            case .circle:
+                return [
+                    String(localized: "Click the center, then a point on the circle."),
+                    String(localized: "To type a radius, select a point and choose Construct > Circle by Center + Radius….")
+                ]
+            case .polygon:
+                return [
+                    String(localized: "Click each vertex in order."),
+                    String(localized: "Click the first vertex again, or press Return, to close."),
+                    String(localized: "A polygon needs at least three vertices.")
+                ]
+            case .angle:
+                return [
+                    String(localized: "Click three points: a point on the first side, the vertex, then a point on the second side.")
+                ]
+            case .text:
+                return [
+                    String(localized: "Click where the caption should go, then type."),
+                    String(localized: "Use {{name}} to insert a live measurement.")
+                ]
+            }
+        }
+
+        // MARK: constructions
+
+        static func constructionSummary(_ command: ConstructCommand) -> String {
+            switch command {
+            case .midpoint:
+                return String(localized: "Mark the exact middle of two points or a straight object.")
+            case .perpendicular:
+                return String(localized: "Draw a line through a point at right angles to a straight object.")
+            case .parallel:
+                return String(localized: "Draw a line through a point parallel to a straight object.")
+            case .bisector:
+                return String(localized: "Split an angle into two equal parts.")
+            case .intersection:
+                return String(localized: "Mark where two paths cross.")
+            case .segment:
+                return String(localized: "Join selected points with a chain of segments.")
+            case .circle:
+                return String(localized: "Draw a circle through a selected point.")
+            case .circleRadius:
+                return String(localized: "Draw a circle with a typed radius.")
+            case .arcOnCircle:
+                return String(localized: "Draw an arc between two points on a circle.")
+            case .arcThroughPoints:
+                return String(localized: "Draw an arc through three points.")
+            case .polygon:
+                return String(localized: "Fill a polygon from its vertices.")
+            case .pointOnPath:
+                return String(localized: "Attach a point to a path so it can slide along it.")
+            case .perpendicularBisector:
+                return String(localized: "Cut a segment in half at a right angle.")
+            case .tangents:
+                return String(localized: "Draw tangents from a point to a circle, or between two circles.")
+            case .radicalAxis:
+                return String(localized: "Draw the radical axis of two circles.")
+            case .vector:
+                return String(localized: "Turn two points into a vector.")
+            case .vectorSum:
+                return String(localized: "Add two vectors.")
+            case .vectorDifference:
+                return String(localized: "Subtract one vector from another.")
+            case .parameter:
+                return String(localized: "Add a numeric slider you can drag.")
+            case .coordinateSystem:
+                return String(localized: "Add a Cartesian or polar coordinate system.")
+            case .locus:
+                return String(localized: "Trace the path of a point as another point moves.")
+            case .constructionProtocol:
+                return String(localized: "Review every construction step in order.")
+            }
+        }
+
+        static func constructionInstruction(_ command: ConstructCommand) -> String {
+            switch command {
+            case .midpoint:
+                return String(localized: "Select two points, or one segment or line, then choose Construct > Midpoint.")
+            case .perpendicular:
+                return String(localized: "Select a point and a line or segment, then choose Construct > Perpendicular Line. There is no separate perpendicular tool.")
+            case .parallel:
+                return String(localized: "Select a point and a line or segment, then choose Construct > Parallel Line.")
+            case .bisector:
+                return String(localized: "Select three points in order — first side, vertex, second side — then choose Construct > Angle Bisector.")
+            case .intersection:
+                return String(localized: "Select two lines, segments, circles, arcs or plots, then choose Construct > Intersection.")
+            case .segment:
+                return String(localized: "Select two or more points in order, then choose Construct > Segment.")
+            case .circle:
+                return String(localized: "Select the center and a point on the circle, then choose Construct > Circle by Center + Point.")
+            case .circleRadius:
+                return String(localized: "Select the center point, choose Construct > Circle by Center + Radius…, type the radius and confirm.")
+            case .arcOnCircle:
+                return String(localized: "Select the circle and two points on it, then choose Construct > Arc on Circle. The arc runs counter-clockwise from the first point.")
+            case .arcThroughPoints:
+                return String(localized: "Select the start, a point along the arc, and the end, then choose Construct > Arc Through 3 Points. The points cannot be collinear.")
+            case .polygon:
+                return String(localized: "Select three or more points in order, then choose Construct > Polygon Interior.")
+            case .pointOnPath:
+                return String(localized: "Select a path, move the pointer to the place for the point, then choose Construct > Point on Object.")
+            case .perpendicularBisector:
+                return String(localized: "Select two points, then choose Construct > Perpendicular Bisector.")
+            case .tangents:
+                return String(localized: "Select a point and a circle, or two circles, then choose Construct > Tangents. Only tangents that exist are kept.")
+            case .radicalAxis:
+                return String(localized: "Select two circles, then choose Construct > Radical Axis.")
+            case .vector:
+                return String(localized: "Select the tail point, then the head point, and choose Construct > Vector.")
+            case .vectorSum:
+                return String(localized: "Select two vectors, then choose Construct > Vector Sum.")
+            case .vectorDifference:
+                return String(localized: "Select two vectors, minuend first, then choose Construct > Vector Difference.")
+            case .parameter:
+                return String(localized: "Choose Construct > Parameter. A slider appears at the pointer; select it to edit its value, range and step in the inspector.")
+            case .coordinateSystem:
+                return String(localized: "Select a point to use as the origin, then choose Construct > Coordinate System > Cartesian or Polar. Without a selected point, the origin goes at the pointer.")
+            case .locus:
+                return String(localized: "Select a point on a path (the driver) and the point it drives, then choose Construct > Locus.")
+            case .constructionProtocol:
+                return String(localized: "Choose Construct > Construction Protocol… to list the steps from first to last.")
+            }
+        }
+
+        // MARK: recipes
+
+        static var orthocenterTitle: String { String(localized: "Orthocenter") }
+        static var orthocenterSummary: String {
+            String(localized: "Construct the point where a triangle's three altitudes meet.")
+        }
+        static var orthocenterSteps: [String] {
+            [
+                String(localized: "Point tool (P): place A, B and C."),
+                String(localized: "Segment tool (S): draw AB, BC and CA as three separate segments."),
+                String(localized: "Select tool (V): click BC, then Shift-click A."),
+                String(localized: "Choose Construct > Perpendicular Line. That is the altitude from A."),
+                String(localized: "Click AC, Shift-click B, and choose Construct > Perpendicular Line again."),
+                String(localized: "Select both altitudes and choose Construct > Intersection. The crossing is the orthocenter; label it H in the inspector.")
+            ]
+        }
+
+        static var circumcenterTitle: String { String(localized: "Circumcenter") }
+        static var circumcenterSummary: String {
+            String(localized: "Construct the center of the circle through a triangle's three vertices.")
+        }
+        static var circumcenterSteps: [String] {
+            [
+                String(localized: "Place A, B and C, then draw the three sides."),
+                String(localized: "Select A and B, then choose Construct > Perpendicular Bisector."),
+                String(localized: "Select B and C, then choose Construct > Perpendicular Bisector."),
+                String(localized: "Select both perpendicular bisectors and choose Construct > Intersection. The crossing is the circumcenter.")
+            ]
+        }
+
+        static var centroidTitle: String { String(localized: "Centroid") }
+        static var centroidSummary: String {
+            String(localized: "Construct the point where a triangle's three medians meet.")
+        }
+        static var centroidSteps: [String] {
+            [
+                String(localized: "Place A, B and C, then draw the three sides."),
+                String(localized: "Select A and B, choose Construct > Midpoint. Repeat for B and C."),
+                String(localized: "Select C and the midpoint of AB, then choose Construct > Segment. Repeat from A to the midpoint of BC."),
+                String(localized: "Select the two medians and choose Construct > Intersection. The crossing is the centroid.")
+            ]
+        }
+
+        static var incenterTitle: String { String(localized: "Incenter") }
+        static var incenterSummary: String {
+            String(localized: "Construct the center of a triangle's inscribed circle.")
+        }
+        static var incenterSteps: [String] {
+            [
+                String(localized: "Place A, B and C, then draw the three sides."),
+                String(localized: "To bisect the angle at B, select A, B and C in that order, with B in the middle, then choose Construct > Angle Bisector."),
+                String(localized: "Repeat for another vertex."),
+                String(localized: "Select the two bisectors and choose Construct > Intersection. The crossing is the incenter.")
+            ]
+        }
+
+        static var tangentTitle: String { String(localized: "Tangent from a point") }
+        static var tangentSummary: String {
+            String(localized: "Draw the two tangents from a point outside a circle.")
+        }
+        static var tangentSteps: [String] {
+            [
+                String(localized: "Draw a circle and place a free point outside it."),
+                String(localized: "Select the point and the circle."),
+                String(localized: "Choose Construct > Tangents. Both tangents are created at once.")
+            ]
+        }
+    }
 }

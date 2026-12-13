@@ -97,6 +97,8 @@
 		FAF258BDB2FF006E9A7E1799 /* GridMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06685C59CE2EF9F42EC56997 /* GridMetrics.swift */; };
 		FAFD7ABD2BF5CBFCC7534C60 /* SVGExporter_Objects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D307D1E26765F804EA96E33 /* SVGExporter_Objects.swift */; };
 		FEB5DA28CC31665DF8C7B843 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 087511CF3A007C803CBFC5DC /* AboutView.swift */; };
+		C0FFEE00112233445566AABE /* HelpTopic.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00112233445566AABC /* HelpTopic.swift */; };
+		C0FFEE00112233445566AABF /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00112233445566AABD /* HelpView.swift */; };
 		FF3F7FE0CB18EF083FA1786B /* MeasureKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 968A99A688205178658FDCD1 /* MeasureKind.swift */; };
 		FF602C7877DFE41D31FAE529 /* VectorKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDBD36E07CBC44635B56D81E /* VectorKind.swift */; };
 /* End PBXBuildFile section */
@@ -133,6 +135,8 @@
 		06B1BC14491C6FE99759EC98 /* SketchModel_Measurement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Measurement.swift; sourceTree = "<group>"; };
 		07A9B014A8086F4250A78466 /* FocusedSketchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusedSketchModel.swift; sourceTree = "<group>"; };
 		087511CF3A007C803CBFC5DC /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		C0FFEE00112233445566AABC /* HelpTopic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpTopic.swift; sourceTree = "<group>"; };
+		C0FFEE00112233445566AABD /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		089420BEC1945A6A55FDA036 /* GeoGebraFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraFile.swift; sourceTree = "<group>"; };
 		091FFBDD95A01F66B0DD484D /* CanvasDrawing_Objects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDrawing_Objects.swift; sourceTree = "<group>"; };
 		0952B9449CB887E68405CBE0 /* SketchPreviewProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchPreviewProvider.swift; sourceTree = "<group>"; };
@@ -266,6 +270,7 @@
 			isa = PBXGroup;
 			children = (
 				09DEBDA19E0B23F293A8C9FA /* Canvas */,
+				C0FFEE00112233445566AABB /* Help */,
 				A0E86EAB027DB044EBA2F0C4 /* Inspector */,
 				B00BE08F0AB16B627CF33149 /* Sheets */,
 				46316CBE385E134E195BD9FD /* Workspace */,
@@ -403,6 +408,15 @@
 				3ED2A72ACB1996D1C6BC7FF2 /* SketchSheets.swift */,
 			);
 			path = Sheets;
+			sourceTree = "<group>";
+		};
+		C0FFEE00112233445566AABB /* Help */ = {
+			isa = PBXGroup;
+			children = (
+				C0FFEE00112233445566AABC /* HelpTopic.swift */,
+				C0FFEE00112233445566AABD /* HelpView.swift */,
+			);
+			path = Help;
 			sourceTree = "<group>";
 		};
 		B929DE9AAF6C9C344609F246 /* Printing */ = {
@@ -600,6 +614,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				FEB5DA28CC31665DF8C7B843 /* AboutView.swift in Sources */,
+				C0FFEE00112233445566AABE /* HelpTopic.swift in Sources */,
+				C0FFEE00112233445566AABF /* HelpView.swift in Sources */,
 				D0433D248E0B2B5BB51DD3DB /* AppPreferences.swift in Sources */,
 				80EB49AE566C1BB316B33C09 /* ArcFill.swift in Sources */,
 				8E034744830E3246CE6F291F /* CanvasDrawing.swift in Sources */,

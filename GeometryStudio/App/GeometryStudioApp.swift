@@ -52,5 +52,11 @@ struct GeometryStudioApp: App {
         Settings {
             SettingsView()
         }
+
+        Window(Strings.Help.windowTitle, id: "help") {
+            HelpView()
+        }
+        .defaultSize(width: 980, height: 680)
+        .windowResizability(.contentMinSize)
     }
 }

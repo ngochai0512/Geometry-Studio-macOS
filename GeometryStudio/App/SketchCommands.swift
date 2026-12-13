@@ -5,6 +5,7 @@ import SwiftUI
 
 struct SketchCommands: Commands {
     @FocusedValue(\.sketchModel) private var model
+    @Environment(\.openWindow) private var openWindow
 
     private var isEditingText: Bool {
         guard let responder = NSApp.keyWindow?.firstResponder else {
@@ -204,7 +205,12 @@ struct SketchCommands: Commands {
         }
 
         CommandGroup(replacing: .help) {
-            Button("Geometry Studio Tips") {
+            Button(Strings.Help.windowTitle) {
+                openWindow(id: "help")
+            }
+            .keyboardShortcut("?", modifiers: .command)
+            Divider()
+            Button(Strings.Help.tipsMenuTitle) {
                 NotificationCenter.default.post(name: .openTips, object: nil)
             }
         }
