@@ -10,7 +10,8 @@ enum DocumentError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unsupportedVersion(let version):
-            return "This sketch uses document revision \(version). This version of Geometry Studio reads revision \(SketchDocument.currentVersion)."
+            return String(format: String(localized: "This sketch uses document revision %lld. This version of Geometry Studio reads revision %lld."),
+                          version, SketchDocument.currentVersion)
         }
     }
 }
@@ -30,15 +31,15 @@ enum GridType: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .orthogonal:
-            return "Orthogonal"
+            return String(localized: "Orthogonal")
         case .orthogonalDense:
-            return "Orthogonal (dense)"
+            return String(localized: "Orthogonal (dense)")
         case .triangular:
-            return "Triangular"
+            return String(localized: "Triangular")
         case .polar:
-            return "Polar"
+            return String(localized: "Polar")
         case .isometric:
-            return "Isometric"
+            return String(localized: "Isometric")
         }
     }
 }
@@ -186,7 +187,7 @@ struct SketchDocument: Codable, Equatable {
     var objects: [SketchObject] = []
     var settings: CanvasSettings = CanvasSettings()
     var marks: TransformMarks = TransformMarks()
-    var title: String = "Untitled Sketch"
+    var title: String = String(localized: "Untitled Sketch")
     /// User tools saved with this sketch; older files decode as empty.
     var customTools: [CustomTool] = []
 
@@ -211,7 +212,8 @@ struct SketchDocument: Codable, Equatable {
         objects = try c.decodeIfPresent([SketchObject].self, forKey: .objects) ?? []
         settings = try c.decodeIfPresent(CanvasSettings.self, forKey: .settings) ?? CanvasSettings()
         marks = try c.decodeIfPresent(TransformMarks.self, forKey: .marks) ?? TransformMarks()
-        title = try c.decodeIfPresent(String.self, forKey: .title) ?? "Untitled Sketch"
+        title = try c.decodeIfPresent(String.self, forKey: .title)
+            ?? String(localized: "Untitled Sketch")
         customTools = try c.decodeIfPresent([CustomTool].self, forKey: .customTools) ?? []
         try migrateToCurrent()
     }
@@ -576,7 +578,7 @@ enum SketchTemplate {
     func document(settings: CanvasSettings) -> SketchDocument {
         var document = SketchDocument()
         document.settings = settings
-        document.title = "Triangle Sketch"
+        document.title = String(localized: "Triangle Sketch")
         document.objects = SketchTemplate.triangleObjects()
         return document
     }

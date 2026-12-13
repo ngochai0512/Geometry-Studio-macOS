@@ -176,7 +176,7 @@ extension SketchModel {
         // Two selected points give the midpoint directly.
         let pts = selectedPoints()
         if pts.count >= 2 {
-            checkpoint("Construct Midpoint")
+            checkpoint(String(localized: "Construct Midpoint"))
             let id = commit(kind: .midpoint(a: pts[0], b: pts[1]), label: labelForNewPoint())
             selection = [id]
             statusMessage = Strings.Status.midpointCreated
@@ -185,7 +185,7 @@ extension SketchModel {
         // A single straight uses points inserted silently at its two ends.
         var e = evaluator()
         if let pathID = selectedPaths().first, let s = e.path(pathID)?.straight {
-            checkpoint("Construct Midpoint")
+            checkpoint(String(localized: "Construct Midpoint"))
             let a = ensureSilentPoint(at: s.a)
             let b = ensureSilentPoint(at: s.b)
             let id = commit(kind: .midpoint(a: a, b: b), label: labelForNewPoint())
@@ -205,7 +205,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectAPointAndAStraightObject
             return
         }
-        checkpoint("Construct Perpendicular")
+        checkpoint(String(localized: "Construct Perpendicular"))
         let id = commit(kind: .perpendicular(line: line, point: point), label: "")
         selection = [id]
         statusMessage = Strings.Status.perpendicularCreated
@@ -220,7 +220,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectAPointAndAStraightObject
             return
         }
-        checkpoint("Construct Parallel")
+        checkpoint(String(localized: "Construct Parallel"))
         let id = commit(kind: .parallel(line: line, point: point), label: "")
         selection = [id]
         statusMessage = Strings.Status.parallelCreated
@@ -234,7 +234,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectBisectorPoints
             return
         }
-        checkpoint("Construct Angle Bisector")
+        checkpoint(String(localized: "Construct Angle Bisector"))
         let id = commit(kind: .angleBisector(a: pts[0], vertex: pts[1], c: pts[2]), label: "")
         selection = [id]
         statusMessage = Strings.Status.angleBisectorCreated
@@ -271,7 +271,7 @@ extension SketchModel {
             statusMessage = Strings.Status.noIntersectionInView
             return
         }
-        checkpoint("Construct Intersection")
+        checkpoint(String(localized: "Construct Intersection"))
         // Commit one point per surviving crossing, stored at the hit position.
         var created: [UUID] = []
         for (index, hit) in chosen {
@@ -303,7 +303,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectAtLeastTwoPoints
             return
         }
-        checkpoint("Construct Segment")
+        checkpoint(String(localized: "Construct Segment"))
         var created: [UUID] = []
         for i in 0..<(pts.count - 1) {
             created.append(commit(kind: .segment(a: pts[i], b: pts[i + 1]), label: ""))
@@ -320,7 +320,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectCenterAndCirclePoint
             return
         }
-        checkpoint("Construct Circle")
+        checkpoint(String(localized: "Construct Circle"))
         let id = commit(kind: .circle(center: pts[0], through: pts[1]), label: "")
         selection = [id]
         statusMessage = Strings.Status.circleCreated
@@ -339,7 +339,7 @@ extension SketchModel {
             statusMessage = Strings.Status.enterPositiveRadius
             return
         }
-        checkpoint("Construct Circle by Radius")
+        checkpoint(String(localized: "Construct Circle by Radius"))
         let id = commit(kind: .circleRadius(center: center, radius: radius), label: "")
         selection = [id]
         statusMessage = Strings.Status.circleCreated
@@ -382,7 +382,7 @@ extension SketchModel {
             statusMessage = Strings.Status.chooseDifferentPointsOnCircle
             return
         }
-        checkpoint("Construct Arc")
+        checkpoint(String(localized: "Construct Arc"))
         let id = commit(kind: .arcOnCircle(circle: circle.id, start: pts[0], end: pts[1]),
                         label: "")
         selection = [id]
@@ -406,7 +406,7 @@ extension SketchModel {
             statusMessage = Strings.Status.thosePointsAreCollinear
             return
         }
-        checkpoint("Construct Arc")
+        checkpoint(String(localized: "Construct Arc"))
         let id = commit(kind: .arcThroughPoints(a: pts[0], b: pts[1], c: pts[2]), label: "")
         selection = [id]
         statusMessage = Strings.Status.arcCreated
@@ -419,7 +419,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectAtLeastThreePoints
             return
         }
-        checkpoint("Construct Polygon")
+        checkpoint(String(localized: "Construct Polygon"))
         let id = commit(kind: .polygon(vertices: pts), label: "")
         selection = [id]
         statusMessage = Strings.Status.polygonCreated
@@ -465,7 +465,7 @@ extension SketchModel {
         } else {
             param = path.nearestParam(to: location)
         }
-        checkpoint("Construct Point on Path")
+        checkpoint(String(localized: "Construct Point on Path"))
         // Record the point at the resolved parameter.
         let newID = commit(kind: .pointOnPath(path: id, param: param),
                             label: labelForNewPoint())
@@ -504,7 +504,7 @@ extension SketchModel {
     /// places it at the pointer and selects it.
     func addParameter() {
         let name = nextParameterName()
-        checkpoint("Add Parameter")
+        checkpoint(String(localized: "Add Parameter"))
         var object = makeObject(kind: .parameter(value: 1, minimum: 0, maximum: 10))
         object.label = name
         object.position = hoverWorld ?? lastPointerWorld ?? settings.center
@@ -547,7 +547,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectTwoPoints
             return
         }
-        checkpoint("Construct Perpendicular Bisector")
+        checkpoint(String(localized: "Construct Perpendicular Bisector"))
         let id = commit(kind: .construction(.perpendicularBisector(a: points[0], b: points[1])),
                         label: "")
         selection = [id]
@@ -569,7 +569,7 @@ extension SketchModel {
         let points = selectedPoints()
         // Two circles share four common tangents; keep only the resolvable ones.
         if circles.count >= 2 {
-            checkpoint("Construct Common Tangents")
+            checkpoint(String(localized: "Construct Common Tangents"))
             var created: [UUID] = []
             for index in 0..<4 {
                 created.append(commit(
@@ -588,7 +588,7 @@ extension SketchModel {
         }
         // A point and a circle give two tangents through that point.
         if let point = points.first, let circle = circles.first {
-            checkpoint("Construct Tangents")
+            checkpoint(String(localized: "Construct Tangents"))
             var created: [UUID] = []
             for index in 0..<2 {
                 created.append(commit(
@@ -622,7 +622,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectTwoCircles
             return
         }
-        checkpoint("Construct Radical Axis")
+        checkpoint(String(localized: "Construct Radical Axis"))
         let id = commit(kind: .construction(.radicalAxis(a: circles[0], b: circles[1])), label: "")
         selection = [id]
         statusMessage = Strings.Status.radicalAxisCreated
@@ -636,7 +636,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectATailAndAHeadPoint
             return
         }
-        checkpoint("Construct Vector")
+        checkpoint(String(localized: "Construct Vector"))
         let id = commit(kind: .vector(.fromPoints(from: points[0], to: points[1])), label: "")
         selection = [id]
         statusMessage = Strings.Status.vectorCreated
@@ -666,7 +666,7 @@ extension SketchModel {
     /// point under the pointer.
     /// Sizes its cell with `GridMetrics.spacing` for the current scale and length unit.
     func constructCoordinateSystem(_ kind: CoordinateKind) {
-        checkpoint("Add Coordinate System")
+        checkpoint(String(localized: "Add Coordinate System"))
         // Anchor at the selected point, or insert one at the pointer or view centre.
         let origin = selectedPoints().first
             ?? ensureSilentPoint(at: hoverWorld ?? lastPointerWorld ?? settings.center)
@@ -678,7 +678,7 @@ extension SketchModel {
                                                 step: step, unit: settings.lengthUnit),
                         label: "")
         selection = [id]
-        statusMessage = "\(kind.title) coordinate system created"
+        statusMessage = String(format: String(localized: "%@ coordinate system created"), kind.title)
     }
 
     /// Graph extras need a function plot in the selection or a current one.
@@ -697,7 +697,7 @@ extension SketchModel {
             statusMessage = Strings.Status.expressionUnreadable
             return
         }
-        checkpoint("Plot Function")
+        checkpoint(String(localized: "Plot Function"))
         let id = commit(kind: .functionPlot(trimmed), label: "")
         selection = [id]
         statusMessage = Strings.Status.functionPlotted
@@ -744,7 +744,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectOrPlotAFunctionFirst
             return
         }
-        checkpoint("Plot Derivative")
+        checkpoint(String(localized: "Plot Derivative"))
         let id = commit(kind: .graph(.derivative(source)), label: "")
         selection = [id]
         statusMessage = Strings.Status.derivativePlotted
@@ -761,7 +761,7 @@ extension SketchModel {
             statusMessage = Strings.Status.chooseAValidInterval
             return
         }
-        checkpoint("Shade Integral")
+        checkpoint(String(localized: "Shade Integral"))
         let id = commit(kind: .graph(.integral(source, from: from, to: to)), label: "")
         selection = [id]
         statusMessage = Strings.Status.integralShaded
@@ -780,7 +780,7 @@ extension SketchModel {
             statusMessage = Strings.Status.chooseAValidX
             return
         }
-        checkpoint("Plot Tangent")
+        checkpoint(String(localized: "Plot Tangent"))
         let id = commit(kind: .graph(.tangent(source, x: at)), label: "")
         selection = [id]
         statusMessage = Strings.Status.tangentPlotted
@@ -797,7 +797,7 @@ extension SketchModel {
             statusMessage = Strings.Status.chooseAValidStep
             return
         }
-        checkpoint("Add Value Table")
+        checkpoint(String(localized: "Add Value Table"))
         let id = commit(kind: .graph(.table(source, from: from, to: to, step: step)), label: "")
         selection = [id]
         statusMessage = Strings.Status.valueTableCreated
@@ -817,7 +817,7 @@ extension SketchModel {
             statusMessage = Strings.Status.noRootsFoundInTheVisibleRange
             return
         }
-        checkpoint("Find Roots")
+        checkpoint(String(localized: "Find Roots"))
         // Attach a point to the plot at each surviving root.
         let created = roots.map {
             commit(kind: .pointOnPath(path: plot.id, param: $0), label: labelForNewPoint())
@@ -852,7 +852,7 @@ extension SketchModel {
             statusMessage = Strings.Status.noIntersectionsFoundInTheVisibleRange
             return
         }
-        checkpoint("Find Intersections")
+        checkpoint(String(localized: "Find Intersections"))
         // Attach a point to the first plot at each crossing.
         let created = roots.map { x in
             commit(kind: .pointOnPath(path: plots[0].id, param: x),
@@ -1005,7 +1005,7 @@ extension SketchModel {
             template: template,
             outputs: outputs
         )
-        checkpoint("Create Tool")
+        checkpoint(String(localized: "Create Tool"))
         customTools.append(tool)
         statusMessage = "Created tool \(name)"
         return true
@@ -1016,7 +1016,7 @@ extension SketchModel {
         guard customTools.contains(where: { $0.id == id }) else {
             return
         }
-        checkpoint("Delete Tool")
+        checkpoint(String(localized: "Delete Tool"))
         customTools.removeAll { $0.id == id }
         statusMessage = Strings.Status.toolDeleted
     }
@@ -1047,7 +1047,7 @@ extension SketchModel {
             statusMessage = "Select \(count) point\(count == 1 ? "" : "s") for \(tool.name)"
             return false
         }
-        checkpoint("Apply \(tool.name)")
+        checkpoint(String(format: String(localized: "Apply %@"), tool.name))
         // Map placeholders to the selected points and template ids to copies.
         var mapping: [UUID: UUID] = [:]
         for (index, input) in tool.inputs.enumerated() {

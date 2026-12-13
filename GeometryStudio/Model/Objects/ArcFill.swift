@@ -13,11 +13,11 @@ enum ArcFill: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .none:
-            return "None"
+            return String(localized: "None")
         case .sector:
-            return "Sector"
+            return String(localized: "Sector")
         case .segment:
-            return "Segment"
+            return String(localized: "Circular segment")
         }
     }
 }

@@ -610,7 +610,7 @@ extension SketchCanvas {
 
     /// Renders label markup with math scripts at the requested fonts.
     func mathLabelText(_ source: String, base: Font, script: Font) -> Text {
-        Text(MathLabel.attributed(source,
+        Text.init(MathLabel.attributed(source,
                                   base: base,
                                   script: script,
                                   superscriptOffset: 5,

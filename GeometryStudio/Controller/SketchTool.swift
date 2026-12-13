@@ -19,25 +19,25 @@ enum SketchTool: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .select:
-            return "Select"
+            return String(localized: "Select")
         case .pan:
-            return "Pan"
+            return String(localized: "Pan")
         case .point:
-            return "Point"
+            return String(localized: "Point")
         case .segment:
-            return "Segment"
+            return String(localized: "Segment")
         case .ray:
-            return "Ray"
+            return String(localized: "Ray")
         case .line:
-            return "Line"
+            return String(localized: "Line")
         case .circle:
-            return "Circle"
+            return String(localized: "Circle")
         case .polygon:
-            return "Polygon"
+            return String(localized: "Polygon")
         case .angle:
-            return "Angle"
+            return String(localized: "Angle")
         case .text:
-            return "Text"
+            return String(localized: "Text")
         }
     }
     var symbol: String {
@@ -91,25 +91,25 @@ enum SketchTool: String, CaseIterable, Identifiable {
     var hint: String {
         switch self {
         case .select:
-            return "Click to select. Drag a point or a construction to move it. Shift-click adds to the selection."
+            return String(localized: "Click to select. Drag a point or a construction to move it. Shift-click adds to the selection.")
         case .pan:
-            return "Drag the canvas to move the view. Scroll or pinch to zoom."
+            return String(localized: "Drag the canvas to move the view. Scroll or pinch to zoom.")
         case .point:
-            return "Click empty space for a free point, or click a line or circle to attach a point to it."
+            return String(localized: "Click empty space for a free point, or click a line or circle to attach a point to it.")
         case .segment:
-            return "Click two points to draw a segment."
+            return String(localized: "Click two points to draw a segment.")
         case .ray:
-            return "Click a start point, then a point the ray passes through."
+            return String(localized: "Click a start point, then a point the ray passes through.")
         case .line:
-            return "Click two points to draw an infinite line."
+            return String(localized: "Click two points to draw an infinite line.")
         case .circle:
-            return "Click the center, then a point on the circle."
+            return String(localized: "Click the center, then a point on the circle.")
         case .polygon:
-            return "Click the vertices. Click the first point again or press Return to close."
+            return String(localized: "Click the vertices. Click the first point again or press Return to close.")
         case .angle:
-            return "Click three points: first side, vertex, second side."
+            return String(localized: "Click three points: first side, vertex, second side.")
         case .text:
-            return "Click the canvas to add a caption."
+            return String(localized: "Click the canvas to add a caption.")
         }
     }
 }

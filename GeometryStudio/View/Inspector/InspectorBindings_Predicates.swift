@@ -173,7 +173,7 @@ extension InspectorView {
         case .angle:
             return "Angle marker"
         case .measurement(let kind, _):
-            return "\(kind.title) measurement"
+            return String(format: String(localized: "%@ measurement"), kind.title)
         case .calculation:
             return "Calculation"
         case .caption:
@@ -181,7 +181,7 @@ extension InspectorView {
         case .functionPlot:
             return "Function plot"
         case .transformed(_, let spec):
-            return "\(spec.kind.title) image"
+            return String(format: String(localized: "%@ image"), spec.kind.title)
         case .locus:
             return "Locus"
         case .parameter:
@@ -207,7 +207,7 @@ extension InspectorView {
                 return subtract ? "Vector difference" : "Vector sum"
             }
         case .coordinateSystem(let kind, _, _, _):
-            return "\(kind.title) coordinate system"
+            return String(format: String(localized: "%@ coordinate system"), kind.title)
         case .graph(let feature):
             switch feature {
             case .derivative:

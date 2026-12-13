@@ -221,7 +221,7 @@ extension SketchModel {
             return
         }
         // Record the undo step, then add the locus object on top of the stack.
-        checkpoint("Construct Locus")
+        checkpoint(String(localized: "Construct Locus"))
         var object = makeObject(kind: .locus(driver: driver.id, target: target.id))
         object.order = (objects.map(\.order).max() ?? 0) + 1
         object.style.color = .violet

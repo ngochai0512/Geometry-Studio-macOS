@@ -90,7 +90,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectObjectsToGroup
             return
         }
-        checkpoint("Group Selection")
+        checkpoint(String(localized: "Group Selection"))
         let group = UUID()
         for i in objects.indices where ids.contains(objects[i].id) {
             objects[i].groupID = group
@@ -107,7 +107,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectAGroupToUngroup
             return
         }
-        checkpoint("Ungroup Selection")
+        checkpoint(String(localized: "Ungroup Selection"))
         let members = Set(objects.filter { object in
             guard let group = object.groupID else { return false }
             return groups.contains(group)
@@ -303,7 +303,7 @@ extension SketchModel {
 
     /// Makes every hidden object visible again, in one undo step.
     func showAll() {
-        checkpoint("Show All Objects")
+        checkpoint(String(localized: "Show All Objects"))
         for i in objects.indices {
             objects[i].visible = true
         }
@@ -315,7 +315,7 @@ extension SketchModel {
         guard !ids.isEmpty else {
             return
         }
-        checkpoint("Toggle Labels")
+        checkpoint(String(localized: "Toggle Labels"))
         for id in ids {
             if let i = index(of: id), !objects[i].isLocked {
                 objects[i].showLabel.toggle()
@@ -385,7 +385,7 @@ extension SketchModel {
         guard let i = index(of: id), !objects[i].isLocked else {
             return
         }
-        checkpoint("Edit Label", coalescing: "label-\(id)")
+        checkpoint(String(localized: "Edit Label"), coalescing: "label-\(id)")
         if case .caption = objects[i].kind {
             objects[i].kind = .caption(text)
         } else {
@@ -740,7 +740,7 @@ extension SketchModel {
               p.x.isFinite, p.y.isFinite else {
             return
         }
-        checkpoint("Move Point", coalescing: key)
+        checkpoint(String(localized: "Move Point"), coalescing: key)
         objects[i].position = p
         recordTraceSamples()
     }

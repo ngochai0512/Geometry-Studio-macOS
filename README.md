@@ -67,6 +67,10 @@ Sketches save as `.gso` — a ZIP archive containing readable `document.json` an
 
 Shortcuts you'll use daily: `⌘Z` undo, `⌘D` duplicate, `⌘G` group, `⇧⌘G` ungroup, `⌘K` commands, `Space-drag` to pan, pinch to zoom, `⌘0` actual size, double-click a point to type its coordinates. The scope button returns the world origin to the centre without changing zoom.
 
+Press `⌘?` or choose Help > Geometry Studio Help for a searchable guide. Every tool and construction has a page, and the classic recipes walk through the orthocenter, circumcenter, centroid, incenter and a tangent from an external point step by step. The guide's text is localized in English and Vietnamese.
+
+Settings > General > Language switches between System (English fallback), English and Tiếng Việt. The app relaunches to apply the choice, and the full interface, Help window and error messages follow it.
+
 ## Requirements
 
 - macOS 27 or newer

@@ -299,7 +299,7 @@ extension SketchCanvas {
             guard screen.isFinite else {
                 continue
             }
-            let text = Text(GridMetrics.formatLabel(worldValue: value,
+            let text = Text(verbatim: GridMetrics.formatLabel(worldValue: value,
                                                     worldUnitsPerDisplayUnit: perUnit))
                 .font(font)
                 .foregroundStyle(color)
@@ -330,7 +330,7 @@ extension SketchCanvas {
             guard screen.isFinite else {
                 continue
             }
-            let text = Text(GridMetrics.formatLabel(worldValue: value,
+            let text = Text(verbatim: GridMetrics.formatLabel(worldValue: value,
                                                     worldUnitsPerDisplayUnit: perUnit))
                 .font(font)
                 .foregroundStyle(color)
@@ -363,7 +363,7 @@ extension SketchCanvas {
     /// Draws one axis name and returns its reserved box, clamped inside the view.
     func drawAxisName(_ name: String, at point: CGPoint, anchor: UnitPoint, font: Font,
                       color: Color, context: inout GraphicsContext, size: CGSize) -> CGRect {
-        let text = Text(name)
+        let text = Text(verbatim: name)
             .font(font)
             .foregroundStyle(color.opacity(0.8))
         let box = labelBox(text, context: context, center: point, anchor: anchor,
@@ -590,7 +590,7 @@ extension SketchCanvas {
                 guard x >= 10, x <= size.width - 10 else {
                     continue
                 }
-                let text = Text(GridMetrics.cleanNumber(Double(index) * step / perUnit))
+                let text = Text(verbatim: GridMetrics.cleanNumber(Double(index) * step / perUnit))
                     .font(labelFont)
                     .foregroundStyle(color.opacity(0.7))
                 context.draw(text, at: CGPoint(x: x, y: min(max(center.y + 12, 10), size.height - 10)),
@@ -601,7 +601,7 @@ extension SketchCanvas {
                 guard y >= 10, y <= size.height - 10 else {
                     continue
                 }
-                let text = Text(GridMetrics.cleanNumber(Double(index) * step / perUnit))
+                let text = Text(verbatim: GridMetrics.cleanNumber(Double(index) * step / perUnit))
                     .font(labelFont)
                     .foregroundStyle(color.opacity(0.7))
                 context.draw(text, at: CGPoint(x: min(max(center.x - 8, 10), size.width - 10), y: y),

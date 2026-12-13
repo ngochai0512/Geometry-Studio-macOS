@@ -270,7 +270,7 @@ extension SketchCanvas {
                 } else if let id = dragLabelID, didMove {
                     // Convert the screen travel to world units, flipped for the canvas y axis.
                     if !dragCheckpointed {
-                        model.checkpoint("Move Label")
+                        model.checkpoint(String(localized: "Move Label"))
                         dragCheckpointed = true
                     }
                     let total = Vec2((value.location.x - value.startLocation.x) / model.settings.scale,
@@ -380,7 +380,7 @@ extension SketchCanvas {
                     // A drag with a segment, ray or line tool draws between its two ends.
                     if [.segment, .ray, .line].contains(model.tool) {
                         let tool = model.tool
-                        model.perform("Draw \(tool.title)") {
+                        model.perform(String(format: String(localized: "Draw %@"), tool.title)) {
                             model.draft = []
                             let a = model.ensurePoint(at: start, tolerance: tol)
                             var e = model.evaluator()
@@ -395,13 +395,13 @@ extension SketchCanvas {
                             object.order = (model.objects.map(\.order).max() ?? 0) + 1
                             model.objects.append(object)
                             model.selection = [object.id]
-                            model.statusMessage = "\(tool.title) created"
+                            model.statusMessage = String(format: String(localized: "%@ created"), tool.title)
                         }
                         return
                     }
                     if model.tool == .circle {
                         // Centre at the press, radius out to the release point.
-                        model.perform("Draw Circle") {
+                        model.perform(String(localized: "Draw Circle")) {
                             model.draft = []
                             let center = model.ensurePoint(at: start, tolerance: tol)
                             var e = model.evaluator()
@@ -634,36 +634,40 @@ extension SketchCanvas {
         if !object.isLocked {
             switch object.kind {
             case .freePoint:
-                add("Edit Coordinates…") { beginCoordinateEditing(id) }
-                add("Rename…") { beginLabelEditing(id) }
+                add(String(localized: "Edit Coordinates…")) { beginCoordinateEditing(id) }
+                add(String(localized: "Rename…")) { beginLabelEditing(id) }
             case .caption:
-                add("Edit Text…") { beginLabelEditing(id) }
+                add(String(localized: "Edit Text…")) { beginLabelEditing(id) }
             case .measurement, .calculation, .functionPlot, .graph, .table:
                 break
             default:
                 if model.labelAnchor(for: object) != nil {
-                    add("Rename…") { beginLabelEditing(id) }
+                    add(String(localized: "Rename…")) { beginLabelEditing(id) }
                 }
             }
         }
 
-        add(object.isLocked ? "Unlock" : "Lock") { model.toggleLockSelection() }
+        add(object.isLocked
+            ? String(localized: "Unlock")
+            : String(localized: "Lock")) { model.toggleLockSelection() }
         if object.visible {
-            add("Hide") { model.hideSelection() }
+            add(String(localized: "Hide")) { model.hideSelection() }
         }
-        add("Duplicate") { model.duplicateSelection() }
-        add("Bring to Front") { model.bringSelectionToFront() }
-        add("Send to Back") { model.sendSelectionToBack() }
+        add(String(localized: "Duplicate")) { model.duplicateSelection() }
+        add(String(localized: "Bring to Front")) { model.bringSelectionToFront() }
+        add(String(localized: "Send to Back")) { model.sendSelectionToBack() }
         if model.animatablePoint != nil {
             if model.animationPointID == nil {
-                add("Animate") { model.toggleAnimation() }
+                add(String(localized: "Animate")) { model.toggleAnimation() }
             } else {
-                add("Pause Animation") { model.toggleAnimation() }
+                add(String(localized: "Pause Animation")) { model.toggleAnimation() }
             }
-            add(model.tracedIDs.contains(id) ? "Untrace" : "Trace") { model.toggleTrace() }
+            add(model.tracedIDs.contains(id)
+                ? String(localized: "Untrace")
+                : String(localized: "Trace")) { model.toggleTrace() }
         }
         menu.addItem(.separator())
-        add("Delete") { model.deleteSelection() }
+        add(String(localized: "Delete")) { model.deleteSelection() }
 
         menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }

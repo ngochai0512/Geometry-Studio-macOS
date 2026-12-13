@@ -41,7 +41,7 @@ extension SketchModel {
         // parents, not a point glued to one of them.
         if smart.guides.contains(where: { $0.kind == .intersection }),
            let crossing = crossing(near: target, tolerance: tolerance) {
-            checkpoint("Add Intersection")
+            checkpoint(String(localized: "Add Intersection"))
             var object = makeObject(kind: .intersection(a: crossing.first,
                                                        b: crossing.second,
                                                        index: crossing.index))
@@ -67,7 +67,7 @@ extension SketchModel {
         }
         if let (id, _) = bestPath, let path = e.evaluate(id).path {
             // Store the nearest position along the path as its parameter.
-            checkpoint("Add Point")
+            checkpoint(String(localized: "Add Point"))
             let param = path.nearestParam(to: target)
             var object = makeObject(kind: .pointOnPath(path: id, param: param))
             object.label = labelForNewPoint()
@@ -82,7 +82,7 @@ extension SketchModel {
             smartGuides = smart.guides
             return existing
         }
-        checkpoint("Add Point")
+        checkpoint(String(localized: "Add Point"))
         var object = makeObject(kind: .freePoint)
         object.position = target
         object.label = labelForNewPoint()
@@ -144,7 +144,7 @@ extension SketchModel {
             } else if draft.count == 1 {
                 let first = draft[0]
                 let anchor = draftAnchor
-                perform("Draw \(tool.title)") {
+                perform(String(format: String(localized: "Draw %@"), tool.title)) {
                     let id = ensurePoint(at: p, tolerance: tolerance, anchor: anchor)
                     if id == first {
                         statusMessage = Strings.Status.chooseADifferentSecondPoint
@@ -165,7 +165,7 @@ extension SketchModel {
                     objects.append(object)
                     selection = [object.id]
                     draft = []
-                    statusMessage = "\(tool.title) created"
+                    statusMessage = String(format: String(localized: "%@ created"), tool.title)
                 }
             }
 
@@ -178,7 +178,7 @@ extension SketchModel {
                 let center = draft[0]
                 var centerEvaluator = evaluator()
                 let anchor = centerEvaluator.evaluate(center).point
-                perform("Draw Circle") {
+                perform(String(localized: "Draw Circle")) {
                     let id = ensurePoint(at: p, tolerance: tolerance, anchor: anchor)
                     guard id != center else {
                         return
@@ -229,7 +229,7 @@ extension SketchModel {
                    existing == draft[0] || existing == draft[1] {
                     return
                 }
-                perform("Mark Angle") {
+                perform(String(localized: "Mark Angle")) {
                     let id = ensurePoint(at: p, tolerance: tolerance, anchor: draftAnchor)
                     if id == draft[0] || id == draft[1] {
                         return
@@ -260,7 +260,7 @@ extension SketchModel {
             statusMessage = Strings.Status.polygonNeedsThreePoints
             return
         }
-        checkpoint("Draw Polygon")
+        checkpoint(String(localized: "Draw Polygon"))
         var object = makeObject(kind: .polygon(vertices: draft))
         object.order = (objects.map(\.order).max() ?? 0) + 1
         objects.append(object)

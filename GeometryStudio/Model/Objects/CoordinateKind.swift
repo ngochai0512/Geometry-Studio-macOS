@@ -13,9 +13,9 @@ enum CoordinateKind: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .cartesian:
-            return "Cartesian"
+            return String(localized: "Cartesian")
         case .polar:
-            return "Polar"
+            return String(localized: "Polar")
         }
     }
 }

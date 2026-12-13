@@ -29,10 +29,10 @@ extension SketchModel {
         case .refused(let message):
             statusMessage = message
         case .ready(let refs):
-            checkpoint("Measure \(kind.title)")
+            checkpoint(String(format: String(localized: "Measure %@"), kind.title))
             let id = commit(kind: .measurement(kind, refs: refs), label: "")
             selection = [id]
-            statusMessage = "\(kind.title) measured"
+            statusMessage = String(format: String(localized: "%@ measured"), kind.title)
         }
     }
 
@@ -181,7 +181,7 @@ extension SketchModel {
             }
         }
         guard measurementFits(kind, refs: refs, evaluator: &evaluator) else {
-            return .refused("That selection cannot be measured as \(kind.title)")
+            return .refused(String(format: String(localized: "That selection cannot be measured as %@"), kind.title))
         }
         return .ready(refs)
     }
@@ -281,7 +281,7 @@ extension SketchModel {
         guard !trimmed.isEmpty else {
             return
         }
-        checkpoint("Add Calculation")
+        checkpoint(String(localized: "Add Calculation"))
         let id = commit(kind: .calculation(trimmed), label: "")
         selection = [id]
         statusMessage = Strings.Status.calculationAdded
@@ -361,7 +361,7 @@ extension SketchModel {
             return
         }
         // Record one undo step, then create every card and select them all.
-        checkpoint("Measure All")
+        checkpoint(String(localized: "Measure All"))
         var created: [UUID] = []
         for (kind, refs) in validPlans {
             created.append(commit(kind: .measurement(kind, refs: refs), label: ""))
@@ -430,7 +430,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectPathPointAndMeasurement
             return
         }
-        checkpoint("Add Table")
+        checkpoint(String(localized: "Add Table"))
         var object = makeObject(kind: .table(driver: plan.driver, measures: plan.measures))
         object.order = (objects.map(\.order).max() ?? 0) + 1
         object.offset = Vec2(0.7, 0.7)
@@ -457,7 +457,7 @@ extension SketchModel {
         let x = formatter.formatNumber(point.x / unit.perUnit, precision: settings.precision)
         let y = formatter.formatNumber(point.y / unit.perUnit, precision: settings.precision)
         var rows: [(String, String)] = [
-            (object.label.isEmpty ? "Point" : object.label, "(\(x),\(y))")
+            (object.label.isEmpty ? String(localized: "Point") : object.label, "(\(x),\(y))")
         ]
         // Append the measurements that reference this point, at most three.
         for measurement in objects {

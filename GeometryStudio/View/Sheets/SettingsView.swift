@@ -17,6 +17,8 @@ struct SettingsView: View {
     @State private var appearance = AppPreferences.appearance()
     @State private var launchAtLogin = LaunchAtLogin()
     @State private var defaultFormat = AppPreferences.defaultDocumentFormat()
+    @State private var language = AppPreferences.language()
+    @State private var showsLanguageRestart = false
     @State private var tab: SettingsTab = .general
     @AppStorage(AppPreferences.Keys.haptics) private var hapticsEnabled = true
 
@@ -55,6 +57,7 @@ struct SettingsView: View {
             settings = ActiveSketch.model?.settings ?? AppPreferences.canvasSettings()
             appearance = AppPreferences.appearance()
             defaultFormat = AppPreferences.defaultDocumentFormat()
+            language = AppPreferences.language()
             launchAtLogin.refresh()
         }
         .onChange(of: settings) { _, newValue in
@@ -76,10 +79,35 @@ struct SettingsView: View {
         .onDisappear {
             AppPreferences.saveAppearance(appearance)
         }
+        .alert("Relaunch to Change Language", isPresented: $showsLanguageRestart) {
+            Button("Relaunch") {
+                relaunch()
+            }
+            Button("Later", role: .cancel) {}
+        } message: {
+            Text("Geometry Studio needs to relaunch to apply the language.")
+        }
     }
 
     private var generalTab: some View {
         Form {
+            Section {
+                Picker("Language", selection: $language) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(verbatim: option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .onChange(of: language) { _, newValue in
+                    AppPreferences.saveLanguage(newValue)
+                    showsLanguageRestart = true
+                }
+            } header: {
+                Text("Language")
+            } footer: {
+                Text("Takes effect after relaunch. System follows the Mac's language and falls back to English.")
+            }
+
             Section {
                 Toggle("Start at login", isOn: launchAtLoginBinding)
 
@@ -90,7 +118,7 @@ struct SettingsView: View {
                 }
 
                 if let message = launchAtLogin.errorMessage {
-                    Text(message)
+                    Text(verbatim: message)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -129,7 +157,7 @@ struct SettingsView: View {
             Section {
                 Picker("Default format", selection: $defaultFormat) {
                     ForEach(DefaultDocumentFormat.allCases) { format in
-                        Text(format.title).tag(format)
+                        Text(verbatim: format.title).tag(format)
                     }
                 }
                 .pickerStyle(.menu)
@@ -157,7 +185,7 @@ struct SettingsView: View {
                 LabeledContent("Point shape") {
                     Picker("Point shape", selection: $appearance.pointShape) {
                         ForEach(PointShape.allCases) { shape in
-                            Text(shape.name).tag(shape)
+                            Text(verbatim: shape.name).tag(shape)
                         }
                     }
                     .labelsHidden()
@@ -173,7 +201,7 @@ struct SettingsView: View {
                 LabeledContent("Thickness") {
                     Picker("Thickness", selection: $appearance.graphLineWidth) {
                         ForEach(LineWeight.allCases) { weight in
-                            Text(weight.title).tag(weight.width)
+                            Text(verbatim: weight.title).tag(weight.width)
                         }
                     }
                     .labelsHidden()
@@ -182,7 +210,7 @@ struct SettingsView: View {
                 LabeledContent("Style") {
                     Picker("Style", selection: $appearance.graphDash) {
                         ForEach(DashStyle.allCases) { dash in
-                            Text(dash.name).tag(dash)
+                            Text(verbatim: dash.name).tag(dash)
                         }
                     }
                     .labelsHidden()
@@ -228,14 +256,14 @@ struct SettingsView: View {
             Section {
                 Picker("Length unit", selection: $settings.lengthUnit) {
                     ForEach(LengthUnit.allCases) { unit in
-                        Text(unit.name).tag(unit)
+                        Text(verbatim: unit.name).tag(unit)
                     }
                 }
                 .pickerStyle(.menu)
 
                 Picker("Angle unit", selection: $settings.angleUnit) {
                     ForEach(AngleUnit.allCases) { unit in
-                        Text(unit.name).tag(unit)
+                        Text(verbatim: unit.name).tag(unit)
                     }
                 }
                 .pickerStyle(.menu)
@@ -261,7 +289,7 @@ struct SettingsView: View {
             Section {
                 Picker("Theme", selection: themeBinding) {
                     ForEach(CanvasTheme.allCases) { theme in
-                        Text(theme.title).tag(theme)
+                        Text(verbatim: theme.title).tag(theme)
                     }
                 }
                 .pickerStyle(.menu)
@@ -276,7 +304,7 @@ struct SettingsView: View {
                 Toggle("Show grid", isOn: $settings.grid)
                 Picker("Grid style", selection: gridTypeBinding) {
                     ForEach(GridType.allCases) { type in
-                        Text(type.title).tag(type)
+                        Text(verbatim: type.title).tag(type)
                     }
                 }
                 .pickerStyle(.menu)
@@ -287,7 +315,7 @@ struct SettingsView: View {
                                 Circle()
                                     .fill(color.color)
                                     .frame(width: 10, height: 10)
-                                Text(name)
+                                Text(verbatim: name)
                             }
                             .tag(color)
                         }
@@ -306,7 +334,7 @@ struct SettingsView: View {
                 LabeledContent("Label style") {
                     Picker("Label style", selection: $settings.axesLabelStyle) {
                         ForEach(AxisLabelStyle.presets, id: \.self) { style in
-                            Text(style.title).tag(style)
+                            Text(verbatim: style.title).tag(style)
                         }
                     }
                     .labelsHidden()
@@ -324,7 +352,7 @@ struct SettingsView: View {
                 LabeledContent("Angle snap") {
                     Picker("Angle snap", selection: $settings.angleSnap) {
                         ForEach(CanvasSettings.angleSnapChoices, id: \.self) { angle in
-                            Text(angleSnapTitle(angle)).tag(angle)
+                            Text(verbatim: angleSnapTitle(angle)).tag(angle)
                         }
                     }
                     .labelsHidden()
@@ -399,6 +427,22 @@ struct SettingsView: View {
         )
     }
 
+    /// Opens a fresh copy of the app and quits this one, so the `AppleLanguages`
+    /// override chosen in Settings is read at launch.
+    private func relaunch() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
+                                           configuration: configuration) { _, error in
+            guard error == nil else {
+                return
+            }
+            Task { @MainActor in
+                NSApp.terminate(nil)
+            }
+        }
+    }
+
     /// Saves canvas settings as the default for new sketches and applies them to
     /// the active sketch, so the open canvas follows at once.
     private func persist(_ value: CanvasSettings) {
@@ -408,7 +452,7 @@ struct SettingsView: View {
 
     /// Labels one angle-snap choice: zero reads as off, anything else as whole degrees.
     private func angleSnapTitle(_ value: Double) -> String {
-        value == 0 ? "Off" : "\(Int(value))°"
+        value == 0 ? String(localized: "Off") : "\(Int(value))°"
     }
 
     private var themeBinding: Binding<CanvasTheme> {

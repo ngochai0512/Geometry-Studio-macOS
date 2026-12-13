@@ -27,41 +27,41 @@ enum MeasureKind: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .distance:
-            return "Distance"
+            return String(localized: "Distance")
         case .length:
-            return "Length"
+            return String(localized: "Length")
         case .perimeter:
-            return "Perimeter"
+            return String(localized: "Perimeter")
         case .circumference:
-            return "Circumference"
+            return String(localized: "Circumference")
         case .angle:
-            return "Angle"
+            return String(localized: "Angle")
         case .arcAngle:
-            return "Arc Angle"
+            return String(localized: "Arc Angle")
         case .arcLength:
-            return "Arc Length"
+            return String(localized: "Arc Length")
         case .area:
-            return "Area"
+            return String(localized: "Area")
         case .radius:
-            return "Radius"
+            return String(localized: "Radius")
         case .ratio:
-            return "Ratio"
+            return String(localized: "Ratio")
         case .coordinates:
-            return "Coordinates"
+            return String(localized: "Coordinates")
         case .abscissa:
-            return "Abscissa"
+            return String(localized: "Abscissa")
         case .ordinate:
-            return "Ordinate"
+            return String(localized: "Ordinate")
         case .polarDistance:
-            return "Polar Distance"
+            return String(localized: "Polar Distance")
         case .polarDirection:
-            return "Polar Direction"
+            return String(localized: "Polar Direction")
         case .coordinateDistance:
-            return "Coordinate Distance"
+            return String(localized: "Coordinate Distance")
         case .equation:
-            return "Equation"
+            return String(localized: "Equation")
         case .slope:
-            return "Slope"
+            return String(localized: "Slope")
         }
     }
 }

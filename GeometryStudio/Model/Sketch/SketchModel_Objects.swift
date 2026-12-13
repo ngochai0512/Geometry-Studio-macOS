@@ -76,7 +76,7 @@ extension SketchModel {
             return
         }
         // Checkpoint before the write so one undo takes the whole restyle back.
-        checkpoint("Change Graph Style", coalescing: "graph-style")
+        checkpoint(String(localized: "Change Graph Style"), coalescing: "graph-style")
         objects = updated
         statusMessage = Strings.Status.graphStyleUpdated
     }
@@ -102,9 +102,9 @@ extension SketchModel {
         if !silent {
             let name = label ?? kindLabel
             if let name, !name.isEmpty {
-                checkpoint("Add \(name)")
+                checkpoint(String(format: String(localized: "Add %@"), name))
             } else {
-                checkpoint("Add Object")
+                checkpoint(String(localized: "Add Object"))
             }
         }
         // Build the object with its label, position and stacking order.
@@ -262,7 +262,7 @@ extension SketchModel {
                 return subtract ? "Vector Difference" : "Vector Sum"
             }
         case .coordinateSystem(let kind, _, _, _):
-            return "\(kind.title) Coordinate System"
+            return String(format: String(localized: "%@ coordinate system"), kind.title)
         case .graph(let feature):
             switch feature {
             case .derivative:

@@ -12,11 +12,11 @@ enum LengthUnit: String, Codable, CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .cm:
-            return "Centimeters"
+            return String(localized: "Centimeters")
         case .inches:
-            return "Inches"
+            return String(localized: "Inches")
         case .pixels:
-            return "Pixels"
+            return String(localized: "Pixels")
         }
     }
     var short: String {
@@ -98,11 +98,11 @@ enum AngleUnit: String, Codable, CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .degrees:
-            return "Degrees"
+            return String(localized: "Degrees")
         case .directedDegrees:
-            return "Directed degrees"
+            return String(localized: "Directed degrees")
         case .radians:
-            return "Radians"
+            return String(localized: "Radians")
         }
     }
     var short: String {

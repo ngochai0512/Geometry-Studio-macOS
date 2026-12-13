@@ -36,10 +36,10 @@ extension SketchCanvas {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(rows.indices, id: \.self) { index in
                     HStack(spacing: 6) {
-                        Text(rows[index].0)
+                        Text(verbatim: rows[index].0)
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 8)
-                        Text(rows[index].1)
+                        Text(verbatim: rows[index].1)
                             .monospacedDigit()
                     }
                     .font(.caption)
@@ -422,7 +422,7 @@ extension SketchCanvas {
     func drawDraftReadout(_ text: String, at point: CGPoint,
                                   context: inout GraphicsContext, size: CGSize) {
         let resolved = context.resolve(
-            Text(text)
+            Text(verbatim: text)
                 .font(.system(.caption, design: .monospaced, weight: .medium))
                 .foregroundStyle(palette.ink.color)
         )

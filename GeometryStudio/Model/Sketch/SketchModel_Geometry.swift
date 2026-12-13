@@ -559,7 +559,7 @@ extension SketchModel {
         guard !positions.isEmpty else {
             return
         }
-        checkpoint("Nudge Selection", coalescing: "nudge-selection")
+        checkpoint(String(localized: "Nudge Selection"), coalescing: "nudge-selection")
         translateMovablePoints(positions, by: delta)
     }
 

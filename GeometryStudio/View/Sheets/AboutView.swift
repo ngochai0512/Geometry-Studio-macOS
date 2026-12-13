@@ -30,7 +30,7 @@ struct AboutContent: View {
             VStack(spacing: 4) {
                 Text("Geometry Studio")
                     .font(.system(.title, design: .rounded, weight: .bold))
-                Text(versionText)
+                Text(verbatim: versionText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
@@ -59,11 +59,11 @@ struct AboutContent: View {
         let build = info?["CFBundleVersion"] as? String
         switch (short, build) {
         case let (short?, build?):
-            return "Version \(short) (\(build))"
+            return String(format: String(localized: "Version %@ (%@)"), short, build)
         case let (short?, nil):
-            return "Version \(short)"
+            return String(format: String(localized: "Version %@"), short)
         default:
-            return "Development build"
+            return String(localized: "Development build")
         }
     }
 }

@@ -164,6 +164,10 @@ enum Strings {
         }
         static var selectTwoVectors: String { String(localized: "Select two vectors") }
         static var selectVectorPoints: String { String(localized: "Select two points to mark the vector") }
+        static var selectionDilated: String { String(localized: "Selection dilated") }
+        static var selectionReflected: String { String(localized: "Selection reflected") }
+        static var selectionRotated: String { String(localized: "Selection rotated") }
+        static var selectionTranslated: String { String(localized: "Selection translated") }
         static var tableAdded: String { String(localized: "Table added") }
         static var tangentPlotted: String { String(localized: "Tangent plotted") }
         static var thoseObjectsDoNotMeet: String { String(localized: "Those objects do not meet") }

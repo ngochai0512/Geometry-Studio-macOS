@@ -17,15 +17,15 @@ enum AppearanceFamily: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .point:
-            return "Points"
+            return String(localized: "Points")
         case .line:
-            return "Lines & Segments"
+            return String(localized: "Lines & Segments")
         case .circle:
-            return "Circles & Arcs"
+            return String(localized: "Circles & Arcs")
         case .region:
-            return "Polygons"
+            return String(localized: "Polygons")
         case .measure:
-            return "Measurements"
+            return String(localized: "Measurements")
         }
     }
 
@@ -141,9 +141,32 @@ enum DefaultDocumentFormat: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .geometryStudio:
-            return "A Geometry Studio archive with readable JSON inside."
+            return String(localized: "A Geometry Studio archive with readable JSON inside.")
         case .geoGebra:
-            return "A GeoGebra construction. Some Geometry Studio objects cannot be carried."
+            return String(localized: "A GeoGebra construction. Some Geometry Studio objects cannot be carried.")
+        }
+    }
+}
+
+/// The app's language override. System follows the Mac's language list and
+/// falls back to English when the app has no matching localization.
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system
+    case english
+    case vietnamese
+
+    var id: String {
+        rawValue
+    }
+
+    var title: String {
+        switch self {
+        case .system:
+            return String(localized: "System (English fallback)")
+        case .english:
+            return String(localized: "English")
+        case .vietnamese:
+            return String(localized: "Tiếng Việt")
         }
     }
 }
@@ -186,6 +209,7 @@ enum AppPreferences {
         static let haptics = "interaction.haptics"
         static let defaultDocumentFormat = "documents.defaultFormat"
         static let lastDocumentPath = "documents.lastPath"
+        static let language = "app.language"
     }
 
     /// Builds the canvas settings a new sketch starts from, filling each preference from
@@ -361,6 +385,32 @@ enum AppPreferences {
     /// turns it off in Settings.
     static func hapticsEnabled(from defaults: UserDefaults = .standard) -> Bool {
         defaults.object(forKey: Keys.haptics) == nil ? true : defaults.bool(forKey: Keys.haptics)
+    }
+
+    /// Reads the language override, defaulting to the system choice.
+    static func language(from defaults: UserDefaults = .standard) -> AppLanguage {
+        guard let raw = defaults.string(forKey: Keys.language),
+              let language = AppLanguage(rawValue: raw) else {
+            return .system
+        }
+        return language
+    }
+
+    /// Stores the language choice and applies it to the app's `AppleLanguages`
+    /// list, which macOS reads at the next launch. System removes the override so
+    /// the Mac's language order decides, falling back to English.
+    static func saveLanguage(_ language: AppLanguage, to defaults: UserDefaults = .standard) {
+        defaults.set(language.rawValue, forKey: Keys.language)
+        switch language {
+        case .system:
+            defaults.removeObject(forKey: "AppleLanguages")
+        case .english:
+            defaults.set(["en"], forKey: "AppleLanguages")
+        case .vietnamese:
+            defaults.set(["vi"], forKey: "AppleLanguages")
+        }
+        // Flush before the relaunching instance reads the language list.
+        _ = defaults.synchronize()
     }
 
     /// Reports whether the welcome sheet has already run for this install; Help > Tips

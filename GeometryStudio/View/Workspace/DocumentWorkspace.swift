@@ -80,8 +80,9 @@ struct DocumentWorkspace: View {
                     RecoveryStore.discard(for: identity)
                 }
             } message: { checkpoint in
-                Text("Geometry Studio closed before saving “\(checkpoint.title)” "
-                    + "at \(checkpoint.savedAt.formatted(date: .abbreviated, time: .shortened)).")
+                Text(verbatim: String(format: String(localized: "Geometry Studio closed before saving “%@” at %@."),
+                            checkpoint.title,
+                            checkpoint.savedAt.formatted(date: .abbreviated, time: .shortened)))
             }
             .alert(
                 "Recovered Damaged Sketch",
@@ -92,7 +93,7 @@ struct DocumentWorkspace: View {
                     document.recoveryNote = nil
                 }
             } message: { note in
-                Text(note)
+                Text(verbatim: note)
             }
             .alert(
                 "Imported Sketch",
@@ -103,7 +104,7 @@ struct DocumentWorkspace: View {
                     document.importNote = nil
                 }
             } message: { note in
-                Text(note)
+                Text(verbatim: note)
             }
             .alert(
                 "Sketch Checked",
@@ -114,7 +115,7 @@ struct DocumentWorkspace: View {
                     document.repairNote = nil
                 }
             } message: { note in
-                Text(note)
+                Text(verbatim: note)
             }
     }
 

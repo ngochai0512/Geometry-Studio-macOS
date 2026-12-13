@@ -72,17 +72,17 @@ extension InspectorView {
                                 .frame(minWidth: 48, maxWidth: 180, alignment: .leading)
                                 .help("Math: ^{2}, _{1}, \\alpha, \\overline{AB}, \\widehat{AB}")
                         } else {
-                            Text(objectName.isEmpty ? type : objectName)
+                            Text(verbatim: objectName.isEmpty ? type : objectName)
                                 .font(.callout.weight(.semibold))
                         }
                         if definitionRepeatsHeader {
                             if !objectName.isEmpty {
-                                Text(type)
+                                Text(verbatim: type)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         } else {
-                            Text(definition)
+                            Text(verbatim: definition)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
@@ -98,7 +98,7 @@ extension InspectorView {
 
                 let measurement = model.evaluated(id).text
                 if let measurement, !measurement.isEmpty, isMeasurement(object) {
-                    Text(measurement)
+                    Text(verbatim: measurement)
                         .font(.system(.callout, design: .rounded, weight: .medium))
                         .textSelection(.enabled)
                 }
@@ -113,13 +113,15 @@ extension InspectorView {
                     graphControls(id, feature: feature)
                 }
             } else if model.selection.count > 1 {
-                Text(model.selectionIsSingleGroup
-                     ? "Group"
-                     : "\(model.selection.count) objects selected")
+                Text(verbatim: model.selectionIsSingleGroup
+                     ? String(localized: "Group")
+                     : String(format: String(localized: "%lld objects selected"),
+                              model.selection.count))
                     .font(.callout.weight(.medium))
-                Text(model.selectionIsSingleGroup
-                     ? "\(model.selection.count) objects select and move as one."
-                     : "Change their colour, line style or visibility together, or use Construct to build from them.")
+                Text(verbatim: model.selectionIsSingleGroup
+                     ? String(format: String(localized: "%lld objects select and move as one."),
+                              model.selection.count)
+                     : String(localized: "Change their colour, line style or visibility together, or use Construct to build from them."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -154,7 +156,9 @@ extension InspectorView {
                             TextField("Angle", value: angleBinding(id), format: .number)
                                 .textFieldStyle(.roundedBorder)
                                 .frame(minWidth: 72)
-                            Text(model.settings.angleUnit == .radians ? "rad" : "°")
+                            Text(verbatim: model.settings.angleUnit == .radians
+                                 ? String(localized: "rad")
+                                 : "°")
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -171,7 +175,7 @@ extension InspectorView {
                 TextField(title, value: value, format: .number)
                     .textFieldStyle(.roundedBorder)
                     .frame(minWidth: 72)
-                Text(model.settings.lengthUnit.short)
+                Text(verbatim: model.settings.lengthUnit.short)
                     .foregroundStyle(.secondary)
             }
         }
@@ -217,7 +221,7 @@ extension InspectorView {
         LabeledContent("Type") {
             Picker("Type", selection: coordinateKindBinding(id)) {
                 ForEach(CoordinateKind.allCases) { kind in
-                    Text(kind.title).tag(kind)
+                    Text(verbatim: kind.title).tag(kind)
                 }
             }
             .labelsHidden()
@@ -226,7 +230,7 @@ extension InspectorView {
         LabeledContent("Unit") {
             Picker("Unit", selection: coordinateUnitBinding(id)) {
                 ForEach(LengthUnit.allCases) { unit in
-                    Text(unit.name).tag(unit)
+                    Text(verbatim: unit.name).tag(unit)
                 }
             }
             .labelsHidden()
@@ -237,7 +241,7 @@ extension InspectorView {
                 TextField("Step", value: coordinateStepBinding(id), format: .number)
                     .textFieldStyle(.roundedBorder)
                     .frame(minWidth: 64)
-                Text(unit.short)
+                Text(verbatim: unit.short)
                     .foregroundStyle(.secondary)
             }
         }
@@ -406,7 +410,7 @@ extension InspectorView {
                 LabeledContent("Speed") {
                     Picker("Speed", selection: animationSpeedBinding) {
                         ForEach(AnimationMetrics.speedChoices, id: \.self) { speed in
-                            Text(AnimationMetrics.speedTitle(speed)).tag(speed)
+                            Text(verbatim: AnimationMetrics.speedTitle(speed)).tag(speed)
                         }
                     }
                     .labelsHidden()
@@ -433,7 +437,7 @@ extension InspectorView {
                 LabeledContent("Line") {
                     Picker("Line", selection: lineWidthBinding) {
                         ForEach(LineWeight.allCases) { weight in
-                            Text(weight.title).tag(weight.width)
+                            Text(verbatim: weight.title).tag(weight.width)
                         }
                     }
                     .labelsHidden()
@@ -442,7 +446,7 @@ extension InspectorView {
                 LabeledContent("Dash") {
                     Picker("Dash", selection: dashBinding) {
                         ForEach(DashStyle.allCases) { style in
-                            Text(style.name).tag(style)
+                            Text(verbatim: style.name).tag(style)
                         }
                     }
                     .labelsHidden()
@@ -452,7 +456,7 @@ extension InspectorView {
                     LabeledContent("Point") {
                         Picker("Point", selection: pointShapeBinding) {
                             ForEach(PointShape.allCases) { shape in
-                                Text(shape.name).tag(shape)
+                                Text(verbatim: shape.name).tag(shape)
                             }
                         }
                         .labelsHidden()
@@ -486,7 +490,7 @@ extension InspectorView {
                     LabeledContent("Marker") {
                         Picker("Marker", selection: angleMarkerBinding) {
                             ForEach(AngleMarkerStyle.allCases) { style in
-                                Text(style.title).tag(style)
+                                Text(verbatim: style.title).tag(style)
                             }
                         }
                         .labelsHidden()
@@ -503,7 +507,7 @@ extension InspectorView {
                     LabeledContent("Arc fill") {
                         Picker("Arc fill", selection: arcFillBinding) {
                             ForEach(ArcFill.allCases) { fill in
-                                Text(fill.title).tag(fill)
+                                Text(verbatim: fill.title).tag(fill)
                             }
                         }
                         .labelsHidden()
@@ -523,7 +527,7 @@ extension InspectorView {
             LabeledContent("Filter") {
                 Picker("Filter", selection: $browserFilter) {
                     ForEach(ObjectBrowserFilter.allCases) { filter in
-                        Text(filter.title).tag(filter)
+                        Text(verbatim: filter.title).tag(filter)
                     }
                 }
                 .labelsHidden()
@@ -544,7 +548,7 @@ extension InspectorView {
                             .tag(object.id)
                     }
                 } label: {
-                    Text(title)
+                    Text(verbatim: title)
                         .font(.caption.weight(.semibold))
                 }
             }
@@ -632,7 +636,7 @@ extension InspectorView {
         ]
     }
 
-    private var traceLabel: String {
+    private var traceLabel: LocalizedStringKey {
         !model.selection.isEmpty && model.selection.allSatisfy { model.tracedIDs.contains($0) }
             ? "Untrace" : "Trace"
     }
@@ -641,7 +645,7 @@ extension InspectorView {
         !model.selection.isEmpty && model.selectedObjects.allSatisfy(\.isLocked)
     }
 
-    private var lockLabel: String {
+    private var lockLabel: LocalizedStringKey {
         selectionIsLocked ? "Unlock" : "Lock"
     }
 
@@ -674,7 +678,7 @@ extension InspectorView {
     private func objectRow(_ object: SketchObject) -> some View {
         HStack(spacing: 7) {
             Label {
-                Text(model.displayName(for: object))
+                Text(verbatim: model.displayName(for: object))
                     .foregroundStyle(object.visible ? .primary : .secondary)
                     .lineLimit(1)
             } icon: {
@@ -719,7 +723,7 @@ extension InspectorView {
 
     /// Builds a leading-aligned button with a symbol and a short label that
     /// shrinks to 75% instead of truncating in the narrow inspector.
-    private func actionButton(_ title: String, _ symbol: String,
+    private func actionButton(_ title: LocalizedStringKey, _ symbol: String,
                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)

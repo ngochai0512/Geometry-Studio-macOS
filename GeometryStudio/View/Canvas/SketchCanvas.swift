@@ -233,7 +233,7 @@ private struct CanvasAccessibilityChildren: View {
 
     var body: some View {
         ForEach(model.objects.filter(\.visible)) { object in
-            Text(MathLabel.plainText(model.displayName(for: object)))
+            Text(verbatim: MathLabel.plainText(model.displayName(for: object)))
                 .accessibilityLabel(MathLabel.plainText(spokenName(for: object)))
                 .accessibilityValue(MathLabel.plainText(value(for: object)))
                 .accessibilityAddTraits(.isButton)

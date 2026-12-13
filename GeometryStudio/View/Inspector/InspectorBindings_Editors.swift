@@ -27,7 +27,7 @@ extension InspectorView {
                 if case .angle = model.objects[i].kind, cleaned.hasPrefix("m∠") {
                     cleaned = String(cleaned.dropFirst(2))
                 }
-                model.checkpoint("Edit Label", coalescing: "label-\(id)")
+                model.checkpoint(String(localized: "Edit Label"), coalescing: "label-\(id)")
                 model.objects[i].label = cleaned
             }
         )
@@ -47,7 +47,7 @@ extension InspectorView {
                       case .parameter(_, let minimum, let maximum) = model.objects[i].kind else {
                     return
                 }
-                model.checkpoint("Change Parameter", coalescing: "parameter-\(id)")
+                model.checkpoint(String(localized: "Change Parameter"), coalescing: "parameter-\(id)")
                 model.objects[i].kind = .parameter(value: min(max(value, minimum), maximum),
                                                    minimum: minimum, maximum: maximum)
             }
@@ -69,7 +69,7 @@ extension InspectorView {
                       case .parameter(let current, _, let maximum) = model.objects[i].kind else {
                     return
                 }
-                model.checkpoint("Change Parameter Range")
+                model.checkpoint(String(localized: "Change Parameter Range"))
                 let minimum = min(value, maximum - 1e-6)
                 model.objects[i].kind = .parameter(value: max(current, minimum),
                                                    minimum: minimum, maximum: maximum)
@@ -92,7 +92,7 @@ extension InspectorView {
                       case .parameter(let current, let minimum, _) = model.objects[i].kind else {
                     return
                 }
-                model.checkpoint("Change Parameter Range")
+                model.checkpoint(String(localized: "Change Parameter Range"))
                 let maximum = max(value, minimum + 1e-6)
                 model.objects[i].kind = .parameter(value: min(current, maximum),
                                                    minimum: minimum, maximum: maximum)
@@ -116,7 +116,7 @@ extension InspectorView {
                       case .coordinateSystem(_, let origin, let step, let unit) = model.objects[i].kind else {
                     return
                 }
-                model.checkpoint("Change Coordinate System")
+                model.checkpoint(String(localized: "Change Coordinate System"))
                 model.objects[i].kind = .coordinateSystem(kind: value, origin: origin,
                                                           step: step, unit: unit)
             }
@@ -139,7 +139,7 @@ extension InspectorView {
                       case .coordinateSystem(let kind, let origin, let step, _) = model.objects[i].kind else {
                     return
                 }
-                model.checkpoint("Change Coordinate Unit")
+                model.checkpoint(String(localized: "Change Coordinate Unit"))
                 model.objects[i].kind = .coordinateSystem(kind: kind, origin: origin,
                                                           step: step, unit: value)
             }
@@ -164,7 +164,7 @@ extension InspectorView {
                       value.isFinite, value > 0 else {
                     return
                 }
-                model.checkpoint("Change Coordinate Step", coalescing: "coordinate-step-\(id)")
+                model.checkpoint(String(localized: "Change Coordinate Step"), coalescing: "coordinate-step-\(id)")
                 model.objects[i].kind = .coordinateSystem(kind: kind, origin: origin,
                                                           step: value * unit.perUnit, unit: unit)
             }
@@ -188,7 +188,7 @@ extension InspectorView {
                       value.isFinite else {
                     return
                 }
-                model.checkpoint("Change Tangent", coalescing: "graph-\(id)")
+                model.checkpoint(String(localized: "Change Tangent"), coalescing: "graph-\(id)")
                 model.objects[i].kind = .graph(.tangent(source, x: value))
             }
         )
@@ -217,10 +217,10 @@ extension InspectorView {
                 }
                 switch model.objects[i].kind {
                 case .graph(.integral(let source, _, let to)):
-                    model.checkpoint("Change Integral Range", coalescing: "graph-\(id)")
+                    model.checkpoint(String(localized: "Change Integral Range"), coalescing: "graph-\(id)")
                     model.objects[i].kind = .graph(.integral(source, from: value, to: to))
                 case .graph(.table(let source, _, let to, let step)):
-                    model.checkpoint("Change Table Range", coalescing: "graph-\(id)")
+                    model.checkpoint(String(localized: "Change Table Range"), coalescing: "graph-\(id)")
                     model.objects[i].kind = .graph(.table(source, from: value, to: to, step: step))
                 default:
                     break
@@ -252,10 +252,10 @@ extension InspectorView {
                 }
                 switch model.objects[i].kind {
                 case .graph(.integral(let source, let from, _)):
-                    model.checkpoint("Change Integral Range", coalescing: "graph-\(id)")
+                    model.checkpoint(String(localized: "Change Integral Range"), coalescing: "graph-\(id)")
                     model.objects[i].kind = .graph(.integral(source, from: from, to: value))
                 case .graph(.table(let source, let from, _, let step)):
-                    model.checkpoint("Change Table Range", coalescing: "graph-\(id)")
+                    model.checkpoint(String(localized: "Change Table Range"), coalescing: "graph-\(id)")
                     model.objects[i].kind = .graph(.table(source, from: from, to: value, step: step))
                 default:
                     break
@@ -281,7 +281,7 @@ extension InspectorView {
                       value.isFinite, abs(value) > 1e-6 else {
                     return
                 }
-                model.checkpoint("Change Table Step", coalescing: "graph-\(id)")
+                model.checkpoint(String(localized: "Change Table Step"), coalescing: "graph-\(id)")
                 model.objects[i].kind = .graph(.table(source, from: from, to: to, step: value))
             }
         )
@@ -301,7 +301,7 @@ extension InspectorView {
                     return
                 }
                 if case .caption = model.objects[i].kind {
-                    model.checkpoint("Edit Text", coalescing: "caption-\(id)")
+                    model.checkpoint(String(localized: "Edit Text"), coalescing: "caption-\(id)")
                     model.objects[i].kind = .caption(value)
                 }
             }

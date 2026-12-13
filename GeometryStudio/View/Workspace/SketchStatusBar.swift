@@ -16,7 +16,7 @@ struct SketchStatusBar: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-            Text(model.tool.hint)
+            Text(verbatim: model.tool.hint)
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
@@ -49,7 +49,7 @@ struct SketchStatusBar: View {
                     .font(.system(.caption, design: .rounded, weight: .semibold))
                     .foregroundStyle(Color.accentColor)
                 if let metrics = model.selectionMetrics() {
-                    Text(selectionMetricsText(metrics))
+                    Text(verbatim: selectionMetricsText(metrics))
                         .font(.system(.caption, design: .monospaced, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
@@ -61,7 +61,7 @@ struct SketchStatusBar: View {
 
             if !fadingStatus.isEmpty {
                 Divider().frame(height: 14)
-                Text(fadingStatus)
+                Text(verbatim: fadingStatus)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

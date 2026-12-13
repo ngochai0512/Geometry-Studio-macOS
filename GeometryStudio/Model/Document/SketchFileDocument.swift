@@ -15,11 +15,11 @@ enum SketchArchiveError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .foreignDocument:
-            return "This archive belongs to another app."
+            return String(localized: "This archive belongs to another app.")
         case .unrecognisedArchive:
-            return "This archive is neither a Geometry Studio sketch nor a GeoGebra construction."
+            return String(localized: "This archive is neither a Geometry Studio sketch nor a GeoGebra construction.")
         case .notASketch:
-            return "This file is not a Geometry Studio sketch or a GeoGebra construction."
+            return String(localized: "This file is not a Geometry Studio sketch or a GeoGebra construction.")
         }
     }
 }
@@ -32,8 +32,8 @@ enum SketchSaveError: LocalizedError {
         switch self {
         case .lossyConstruction(let warnings):
             let shown = warnings.prefix(3).joined(separator: " ")
-            return "GeoGebra cannot represent every object in this sketch. \(shown) "
-                + "Save as .gso to keep them, or use File > Export GeoGebra… for a warned lossy copy."
+            return String(format: String(localized: "GeoGebra cannot represent every object in this sketch. %@ Save as .gso to keep them, or use File > Export GeoGebra… for a warned lossy copy."),
+                          shown)
         }
     }
 }

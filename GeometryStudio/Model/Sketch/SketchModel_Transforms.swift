@@ -14,7 +14,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectAStraightObjectToMarkAsTheMirror
             return
         }
-        checkpoint("Mark Mirror")
+        checkpoint(String(localized: "Mark Mirror"))
         marks.mirror = mirror
         statusMessage = "Mirror marked: \(displayName(for: object))"
     }
@@ -27,7 +27,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectAPointToMarkAsTheCenter
             return
         }
-        checkpoint("Mark Center")
+        checkpoint(String(localized: "Mark Center"))
         marks.center = center
         statusMessage = "Center marked: \(displayName(for: object))"
     }
@@ -40,7 +40,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectAnglePoints
             return
         }
-        checkpoint("Mark Angle")
+        checkpoint(String(localized: "Mark Angle"))
         marks.angle = AngleMark(a: points[0], vertex: points[1], c: points[2])
         statusMessage = "Angle marked: \(markName(points[0])) \(markName(points[1])) \(markName(points[2]))"
     }
@@ -61,7 +61,7 @@ extension SketchModel {
             statusMessage = Strings.Status.markedObjectsNeedLength
             return
         }
-        checkpoint("Mark Ratio")
+        checkpoint(String(localized: "Mark Ratio"))
         marks.ratio = RatioMark(first: paths[0], second: paths[1])
         statusMessage = "Ratio marked: \(markName(paths[0])) / \(markName(paths[1]))"
     }
@@ -74,7 +74,7 @@ extension SketchModel {
             statusMessage = Strings.Status.selectVectorPoints
             return
         }
-        checkpoint("Mark Vector")
+        checkpoint(String(localized: "Mark Vector"))
         marks.vector = VectorMark(from: points[0], to: points[1])
         statusMessage = "Vector marked: \(markName(points[0])) → \(markName(points[1]))"
     }
@@ -86,7 +86,7 @@ extension SketchModel {
             statusMessage = Strings.Status.noMarksToClear
             return
         }
-        checkpoint("Clear Marks")
+        checkpoint(String(localized: "Clear Marks"))
         marks = TransformMarks()
         statusMessage = Strings.Status.marksCleared
     }
@@ -169,14 +169,15 @@ extension SketchModel {
 
     /// Copies `sources` as `.transformed` objects under a new undo step, selects the copies
     /// and reports the action name; the originals stay in place.
-    private func applied(_ name: String, sources: [UUID], spec: TransformSpec) {
+    private func applied(_ name: String, status: String,
+                         sources: [UUID], spec: TransformSpec) {
         checkpoint(name)
         var created: [UUID] = []
         for source in sources {
             created.append(commit(kind: .transformed(source: source, spec: spec), label: ""))
         }
         selection = created
-        statusMessage = "\(name) created"
+        statusMessage = status
     }
 
     // MARK: transform commands
@@ -198,7 +199,7 @@ extension SketchModel {
             return
         }
         // Apply the reflection.
-        applied("Reflect", sources: sources,
+        applied(TransformKind.reflect.title, status: Strings.Status.selectionReflected, sources: sources,
                 spec: TransformSpec(kind: .reflect, reference: mirror))
     }
 
@@ -226,7 +227,7 @@ extension SketchModel {
             return
         }
         // Apply the rotation.
-        applied("Rotate", sources: sources,
+        applied(TransformKind.rotate.title, status: Strings.Status.selectionRotated, sources: sources,
                 spec: TransformSpec(kind: .rotate, reference: center,
                                     angle: radians * 180 / .pi,
                                     angleMark: marks.angle))
@@ -256,7 +257,7 @@ extension SketchModel {
             return
         }
         // Apply the dilation.
-        applied("Dilate", sources: sources,
+        applied(TransformKind.dilate.title, status: Strings.Status.selectionDilated, sources: sources,
                 spec: TransformSpec(kind: .dilate, reference: center, factor: factor,
                                     ratioMark: marks.ratio))
     }
@@ -279,7 +280,7 @@ extension SketchModel {
             return
         }
         // Apply the translation.
-        applied("Translate", sources: sources,
+        applied(TransformKind.translate.title, status: Strings.Status.selectionTranslated, sources: sources,
                 spec: TransformSpec(kind: .translate, reference: vector.from,
                                     secondReference: vector.to))
     }

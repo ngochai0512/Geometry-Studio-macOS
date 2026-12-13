@@ -100,7 +100,14 @@ enum DashStyle: String, Codable, CaseIterable, Identifiable {
         rawValue
     }
     var name: String {
-        rawValue.capitalized
+        switch self {
+        case .solid:
+            return String(localized: "Solid")
+        case .dashed:
+            return String(localized: "Dashed")
+        case .dotted:
+            return String(localized: "Dotted")
+        }
     }
 
     /// The on/off lengths a stroke walks, in points; empty for a solid line.
@@ -133,15 +140,15 @@ enum LineWeight: CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .hairline:
-            return "Hairline"
+            return String(localized: "Hairline")
         case .thin:
-            return "Thin"
+            return String(localized: "Thin")
         case .regular:
-            return "Regular"
+            return String(localized: "Regular")
         case .bold:
-            return "Bold"
+            return String(localized: "Bold")
         case .heavy:
-            return "Heavy"
+            return String(localized: "Heavy")
         }
     }
 
@@ -177,7 +184,28 @@ enum PointShape: String, Codable, CaseIterable, Identifiable {
         rawValue
     }
     var name: String {
-        rawValue.capitalized
+        switch self {
+        case .filled:
+            return String(localized: "Filled")
+        case .hollow:
+            return String(localized: "Hollow")
+        case .square:
+            return String(localized: "Square")
+        case .cross:
+            return String(localized: "Cross")
+        case .diamond:
+            return String(localized: "Diamond")
+        case .triangle:
+            return String(localized: "Triangle")
+        case .plus:
+            return String(localized: "Plus")
+        case .star:
+            return String(localized: "Star")
+        case .pentagon:
+            return String(localized: "Pentagon")
+        case .hexagon:
+            return String(localized: "Hexagon")
+        }
     }
 }
 
@@ -194,13 +222,13 @@ enum AngleMarkerStyle: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .arc:
-            return "Arc"
+            return String(localized: "Arc")
         case .doubleArc:
-            return "Double arc"
+            return String(localized: "Double arc")
         case .rightAngle:
-            return "Right angle"
+            return String(localized: "Right angle")
         case .none:
-            return "None"
+            return String(localized: "None")
         }
     }
 }
@@ -230,13 +258,13 @@ struct AxisLabelStyle: Codable, Hashable {
     var title: String {
         switch (bold, serif) {
         case (false, false):
-            return "Regular"
+            return String(localized: "Regular")
         case (true, false):
-            return "Bold"
+            return String(localized: "Bold")
         case (false, true):
-            return "Serif"
+            return String(localized: "Serif")
         default:
-            return "Custom"
+            return String(localized: "Custom")
         }
     }
 
@@ -297,15 +325,15 @@ enum CanvasTheme: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .automatic:
-            return "Automatic"
+            return String(localized: "Automatic")
         case .light:
-            return "Light"
+            return String(localized: "Light")
         case .dark:
-            return "Dark"
+            return String(localized: "Dark")
         case .paper:
-            return "Paper"
+            return String(localized: "Paper")
         case .custom:
-            return "Colour"
+            return String(localized: "Colour")
         }
     }
 

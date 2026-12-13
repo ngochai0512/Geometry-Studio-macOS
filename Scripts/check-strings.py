@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Verifies that every programmatic localized string is in the catalog.
 
-`Strings.swift` declares copy with `String(localized:)`. Xcode's String
-Catalog editor rescans the project when it opens or saves the catalog and
-only sees SwiftUI literals, so those programmatic entries disappear unless
-they carry `"extractionState": "manual"`. This check fails when one is
-missing or editable, and `--fix` restores them without touching anything
-else, preserving the file's Xcode formatting.
+App sources declare copy with `String(localized:)`, both in `Strings.swift`
+and in the model's user-facing titles. Xcode's String Catalog editor rescans
+the project when it opens or saves the catalog and only sees SwiftUI
+literals, so those programmatic entries disappear unless they carry
+`"extractionState": "manual"`. SwiftUI-literal entries carry it too: the
+editor's rescan marks extracted entries it does not find as stale, losing
+their translations. This check fails when a programmatic key is missing or
+editable, and `--fix` restores them without touching anything else,
+preserving the file's Xcode formatting.
 
 Exit status: 0 when covered, 1 when the catalog differs, 2 on unreadable
 input.
@@ -22,14 +25,37 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "App" / "Localizable.xcstrings"
-SOURCE = ROOT / "GeometryStudio" / "App" / "Strings.swift"
+SOURCE = ROOT / "GeometryStudio"
 LITERAL = re.compile(r'String\(localized:\s*"((?:[^"\\]|\\.)*)"')
+STRING_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
+INTERPOLATION = re.compile(r"\\\(.*?\)")
 EMPTY_ENTRY = re.compile(r'(?m)^([ ]*)"((?:[^"\\]|\\.)*)" : \{\}(,?)$')
 
 
-def read_keys(path):
-    """Returns the distinct literal keys passed to String(localized:)."""
-    return sorted(set(LITERAL.findall(path.read_text(encoding="utf-8"))))
+def swift_files(source):
+    """Returns every Swift file under a directory, or the file itself."""
+    return sorted(source.rglob("*.swift")) if source.is_dir() else [source]
+
+
+def read_keys(source):
+    """Returns the distinct literal keys passed to `String(localized:)` in a
+    file or in every Swift file under a directory."""
+    keys = set()
+    for path in swift_files(source):
+        keys.update(LITERAL.findall(path.read_text(encoding="utf-8")))
+    return sorted(keys)
+
+
+def read_literals(source):
+    """Returns every string-literal content in the source under `source`,
+    with interpolations written as `%@`, the catalog spelling."""
+    literals = set()
+    for path in swift_files(source):
+        for raw in STRING_LITERAL.findall(path.read_text(encoding="utf-8")):
+            content = INTERPOLATION.sub("%@", raw)
+            content = content.replace('\\"', '"').replace("\\\\", "\\")
+            literals.add(content)
+    return literals
 
 
 def load_catalog(path):
@@ -82,6 +108,7 @@ def main():
     try:
         catalog = load_catalog(args.catalog)
         keys = read_keys(args.source)
+        literals = read_literals(args.source)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -102,20 +129,23 @@ def main():
     ]
 
     # Report manual entries the source no longer declares, but keep them:
-    # they may be deliberate or about to be translated.
+    # they may be deliberate or about to be translated. SwiftUI-literal
+    # entries are manual too, so a key quoted anywhere in source counts as
+    # declared even when it is not passed to `String(localized:)`.
     manual = {
         key
         for key, entry in strings.items()
         if entry.get("extractionState") == "manual"
     }
-    stale = sorted(manual - set(keys))
+
+    stale = sorted(manual - set(keys) - literals)
 
     for key in missing:
         print(f"missing from catalog: {key}")
     for key in editable:
         print(f"not marked manual: {key}")
     if stale:
-        print(f"note: {len(stale)} manual entries have no String(localized:) literal")
+        print(f"note: {len(stale)} manual entries have no literal in source")
 
     if not missing and not editable:
         print(

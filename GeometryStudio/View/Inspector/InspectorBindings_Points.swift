@@ -68,7 +68,7 @@ extension InspectorView {
                       case .circleRadius(let center, _) = model.objects[i].kind else {
                     return
                 }
-                model.checkpoint("Change Radius", coalescing: "radius-\(id)")
+                model.checkpoint(String(localized: "Change Radius"), coalescing: "radius-\(id)")
                 model.objects[i].kind = .circleRadius(center: center,
                                                       radius: value * displayUnit)
             }

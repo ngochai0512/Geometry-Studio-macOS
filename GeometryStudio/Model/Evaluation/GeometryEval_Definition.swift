@@ -8,7 +8,7 @@ extension GeometryEval {
     /// from the canvas precision, and an unknown id reads "Unknown object".
     func definition(of id: UUID) -> String {
         guard let object = objects[id] else {
-            return "Unknown object"
+            return String(localized: "Unknown object")
         }
         switch object.kind {
         case .freePoint:
@@ -52,8 +52,8 @@ extension GeometryEval {
             return "Angle"
         case .measurement(let kind, let refs):
             let name = object.label.isEmpty
-                ? "\(kind.title) measurement"
-                : "\(kind.title) measurement \(object.label)"
+                ? String(format: String(localized: "%@ measurement"), kind.title)
+                : String(format: String(localized: "%@ measurement %@"), kind.title, object.label)
             return "\(name) of \(references(refs))"
         case .calculation(let expression):
             let name = object.label.isEmpty ? "Calculation" : "Calculation \(object.label)"
@@ -91,7 +91,8 @@ extension GeometryEval {
             }
         case .coordinateSystem(let kind, let origin, let step, let unit):
             let stepText = formatNumber(step / max(unit.perUnit, 1e-6), precision: 2)
-            return "\(kind.title) coordinate system at \(reference(origin)) · \(stepText) \(unit.short) step"
+            return String(format: String(localized: "%@ coordinate system at %@ · %@ %@ step"),
+                          kind.title, reference(origin), stepText, unit.short)
         case .table(let driver, let measures):
             let columns = measures.map { reference($0) }.joined(separator: ", ")
             return "Table of \(columns) as \(reference(driver)) moves"

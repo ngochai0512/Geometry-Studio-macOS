@@ -140,7 +140,7 @@ struct CircleRadiusSheet: View {
                 Section {
                     if let centerName {
                         LabeledContent("Center") {
-                            Text(centerName)
+                            Text(verbatim: centerName)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -150,7 +150,7 @@ struct CircleRadiusSheet: View {
                                 .labelsHidden()
                                 .multilineTextAlignment(.trailing)
                                 .frame(minWidth: 80)
-                            Text(unit)
+                            Text(verbatim: unit)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -176,11 +176,11 @@ struct CircleRadiusSheet: View {
 // MARK: - Onboarding, palette and history
 
 private let welcomeTips: [(String, String)] = [
-    ("hand.draw", "Drag a free point and every construction follows"),
-    ("cursorarrow.click.2", "Shift-click adds to the selection; drag on empty space to marquee"),
-    ("character.cursor.ibeam", "Double-click a free point to type its coordinates, or a label to rename it"),
-    ("command", "⌘K opens the command palette; ⌘D duplicates the selection"),
-    ("ruler", "Select regions and paths to see area and perimeter in the status bar")
+    ("hand.draw", String(localized: "Drag a free point and every construction follows")),
+    ("cursorarrow.click.2", String(localized: "Shift-click adds to the selection; drag on empty space to marquee")),
+    ("character.cursor.ibeam", String(localized: "Double-click a free point to type its coordinates, or a label to rename it")),
+    ("command", String(localized: "⌘K opens the command palette; ⌘D duplicates the selection")),
+    ("ruler", String(localized: "Select regions and paths to see area and perimeter in the status bar"))
 ]
 
 struct WelcomeSheet: View {
@@ -196,7 +196,9 @@ struct WelcomeSheet: View {
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
 
-            Text(isFirstRun ? "Welcome to Geometry Studio" : "Tips and Shortcuts")
+            Text(verbatim: isFirstRun
+                 ? String(localized: "Welcome to Geometry Studio")
+                 : String(localized: "Tips and Shortcuts"))
                 .font(.system(.title2, design: .rounded, weight: .semibold))
             Text("Construct points, lines, circles and polygons, then drag a free point to see the whole construction update.")
                 .font(.callout)
@@ -207,7 +209,7 @@ struct WelcomeSheet: View {
             VStack(alignment: .leading, spacing: 9) {
                 ForEach(welcomeTips.indices, id: \.self) { index in
                     Label {
-                        Text(welcomeTips[index].1)
+                        Text(verbatim: welcomeTips[index].1)
                     } icon: {
                         Image(systemName: welcomeTips[index].0)
                             .foregroundStyle(.tint)
@@ -346,7 +348,7 @@ struct CommandPalettePanel: View {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(Array(visible.enumerated()), id: \.element.id) { index, row in
                                 if index == 0 || visible[index - 1].section != row.section {
-                                    Text(row.section)
+                                    Text(verbatim: row.section)
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(.secondary)
                                         .padding(.horizontal, 10)
@@ -415,15 +417,15 @@ struct CommandPalettePanel: View {
                 Image(systemName: row.command.symbol)
                     .foregroundStyle(.tint)
                     .frame(width: 18)
-                Text(row.command.title)
+                Text(verbatim: row.command.title)
                     .foregroundStyle(.primary)
                 Spacer(minLength: 12)
                 if !row.command.shortcut.isEmpty {
-                    Text(row.command.shortcut)
+                    Text(verbatim: row.command.shortcut)
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
                 }
-                Text(row.command.category)
+                Text(verbatim: row.command.category)
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -581,7 +583,7 @@ struct UndoHistorySheet: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .frame(width: 22, alignment: .trailing)
-                Text(title)
+                Text(verbatim: title)
                     .foregroundStyle(current ? Color.primary : Color.secondary)
                 Spacer()
                 if current {
@@ -615,7 +617,7 @@ struct ProtocolSheet: View {
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                             .frame(width: 24, alignment: .trailing)
-                        Text(step)
+                        Text(verbatim: step)
                             .textSelection(.enabled)
                     }
                 }
@@ -700,9 +702,15 @@ struct CustomToolsSheet: View {
 
             Divider()
             HStack {
-                Text("\(model.customTools.count) tool\(model.customTools.count == 1 ? "" : "s")")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Group {
+                    if model.customTools.count == 1 {
+                        Text("1 tool")
+                    } else {
+                        Text("\(model.customTools.count) tools")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 Spacer()
                 Button("Done") {
                     dismiss()
@@ -720,9 +728,9 @@ struct CustomToolsSheet: View {
     private func toolRow(_ tool: CustomTool) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(tool.name)
+                Text(verbatim: tool.name)
                     .font(.headline)
-                Text(inputSummary(tool))
+                Text(verbatim: inputSummary(tool))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -826,7 +834,7 @@ struct ScriptSheet: View {
 
             Spacer(minLength: 8)
 
-            Text(status.message)
+            Text(verbatim: status.message)
                 .font(.caption)
                 .foregroundStyle(status.isError ? Color.red : Color.secondary)
                 .lineLimit(1)
@@ -995,7 +1003,7 @@ struct ScriptInputPanel: View {
     /// the panel window from resizing as a message changes.
     private var statusRow: some View {
         HStack(spacing: 6) {
-            Text(statusText)
+            Text(verbatim: statusText)
                 .font(.caption)
                 .foregroundStyle(failed ? Color.red : Color.secondary)
                 .lineLimit(2)

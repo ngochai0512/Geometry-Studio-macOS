@@ -100,11 +100,11 @@ extension ContentView {
 
         ToolbarItem(id: "zoomMenu", placement: .primaryAction, showsByDefault: true) {
             Menu {
-                Button("50%") { model.setZoom(31) }
-                Button("75%") { model.setZoom(46.5) }
-                Button("100%") { model.setZoom(SketchMetrics.pixelsPerCentimetre) }
-                Button("150%") { model.setZoom(93) }
-                Button("200%") { model.setZoom(124) }
+                Button(zoomPercent(50)) { model.setZoom(31) }
+                Button(zoomPercent(75)) { model.setZoom(46.5) }
+                Button(zoomPercent(100)) { model.setZoom(SketchMetrics.pixelsPerCentimetre) }
+                Button(zoomPercent(150)) { model.setZoom(93) }
+                Button(zoomPercent(200)) { model.setZoom(124) }
                 Divider()
                 Button("Fit Sketch") { model.fitCanvas(size: model.canvasSize) }
                 Button("Zoom to Selection") { model.zoomToSelection(size: model.canvasSize) }
@@ -201,7 +201,7 @@ extension ContentView {
                 Image(systemName: notice.url == nil
                       ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .foregroundStyle(notice.url == nil ? .orange : .green)
-                Text(notice.message)
+                Text(verbatim: notice.message)
                     .font(.callout)
                     .lineLimit(1)
                 if let url = notice.url {
@@ -245,7 +245,7 @@ extension ContentView {
 
             Picker("Grid Style", selection: $model.settings.gridType) {
                 ForEach(GridType.allCases) { type in
-                    Text(type.title).tag(type)
+                    Text(verbatim: type.title).tag(type)
                 }
             }
 
@@ -255,7 +255,7 @@ extension ContentView {
                         Circle()
                             .fill(color.color)
                             .frame(width: 10, height: 10)
-                        Text(name)
+                        Text(verbatim: name)
                     }
                     .tag(color)
                 }
@@ -270,7 +270,7 @@ extension ContentView {
 
             Picker("Axis Label Style", selection: $model.settings.axesLabelStyle) {
                 ForEach(AxisLabelStyle.presets, id: \.self) { style in
-                    Text(style.title).tag(style)
+                    Text(verbatim: style.title).tag(style)
                 }
             }
 
@@ -283,7 +283,8 @@ extension ContentView {
 
             Picker("Angle Snap", selection: $model.settings.angleSnap) {
                 ForEach(CanvasSettings.angleSnapChoices, id: \.self) { angle in
-                    Text(angle == 0 ? "Off" : "\(Int(angle))°").tag(angle)
+                    Text(verbatim: angle == 0 ? String(localized: "Off") : "\(Int(angle))°")
+                        .tag(angle)
                 }
             }
 
@@ -334,6 +335,12 @@ extension ContentView {
         }
         .help("Measure the selection")
     }
+
+    /// Formats a zoom preset for the current locale, so languages that place a
+    /// space before the percent sign still read correctly.
+    private func zoomPercent(_ percent: Double) -> String {
+        (percent / 100).formatted(.percent.precision(.fractionLength(0)))
+    }
 }
 
 // MARK: - Shared command tables
@@ -371,49 +378,49 @@ enum ConstructCommand: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .midpoint:
-            return "Midpoint"
+            return String(localized: "Midpoint")
         case .perpendicular:
-            return "Perpendicular Line"
+            return String(localized: "Perpendicular Line")
         case .parallel:
-            return "Parallel Line"
+            return String(localized: "Parallel Line")
         case .bisector:
-            return "Angle Bisector"
+            return String(localized: "Angle Bisector")
         case .intersection:
-            return "Intersection"
+            return String(localized: "Intersection")
         case .segment:
-            return "Segment"
+            return String(localized: "Segment")
         case .circle:
-            return "Circle by Center + Point"
+            return String(localized: "Circle by Center + Point")
         case .circleRadius:
-            return "Circle by Center + Radius…"
+            return String(localized: "Circle by Center + Radius…")
         case .arcOnCircle:
-            return "Arc on Circle"
+            return String(localized: "Arc on Circle")
         case .arcThroughPoints:
-            return "Arc Through 3 Points"
+            return String(localized: "Arc Through 3 Points")
         case .polygon:
-            return "Polygon Interior"
+            return String(localized: "Polygon Interior")
         case .pointOnPath:
-            return "Point on Object"
+            return String(localized: "Point on Object")
         case .perpendicularBisector:
-            return "Perpendicular Bisector"
+            return String(localized: "Perpendicular Bisector")
         case .tangents:
-            return "Tangents"
+            return String(localized: "Tangents")
         case .radicalAxis:
-            return "Radical Axis"
+            return String(localized: "Radical Axis")
         case .vector:
-            return "Vector"
+            return String(localized: "Vector")
         case .vectorSum:
-            return "Vector Sum"
+            return String(localized: "Vector Sum")
         case .vectorDifference:
-            return "Vector Difference"
+            return String(localized: "Vector Difference")
         case .parameter:
-            return "Parameter"
+            return String(localized: "Parameter")
         case .coordinateSystem:
-            return "Coordinate System"
+            return String(localized: "Coordinate System")
         case .locus:
-            return "Locus"
+            return String(localized: "Locus")
         case .constructionProtocol:
-            return "Construction Protocol…"
+            return String(localized: "Construction Protocol…")
         }
     }
 

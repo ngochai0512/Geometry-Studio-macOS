@@ -1292,7 +1292,7 @@ private struct ScriptRunner {
         }
         if !checkpointed {
             checkpointed = true
-            model.checkpoint("Run Script")
+            model.checkpoint(String(localized: "Run Script"))
         }
         var object = model.makeObject(kind: kind)
         object.label = label

@@ -241,7 +241,7 @@ struct SketchCommands: Commands {
     /// Animation and trace commands, grouped under Transform.
     @ViewBuilder
     private var animationCommands: some View {
-        Button(model?.animationPointID == nil ? "Animate" : "Pause Animation") {
+        Button(model?.animationPointID == nil ? String(localized: "Animate") : String(localized: "Pause Animation")) {
             model?.toggleAnimation()
         }
         .keyboardShortcut("p", modifiers: [.command, .option])
@@ -301,11 +301,17 @@ struct SketchCommands: Commands {
                 Button {
                     model?.setVerticalScale(choice)
                 } label: {
+                    let title = choice == 1
+                        ? String(localized: "Equalised (1×)")
+                        : String(format: String(localized: "Vertical %@×"), choice.formatted())
                     if model?.verticalScale == choice {
-                        Label(choice == 1 ? "Equalised (1×)" : "Vertical \(choice.formatted())×",
-                              systemImage: "checkmark")
+                        Label {
+                            Text(verbatim: title)
+                        } icon: {
+                            Image(systemName: "checkmark")
+                        }
                     } else {
-                        Text(choice == 1 ? "Equalised (1×)" : "Vertical \(choice.formatted())×")
+                        Text(verbatim: title)
                     }
                 }
             }
@@ -351,7 +357,7 @@ struct SketchCommands: Commands {
             Divider()
             Menu("Angle Snap") {
                 ForEach(CanvasSettings.angleSnapChoices, id: \.self) { angle in
-                    Button(angle == 0 ? "Off" : "\(Int(angle))°") {
+                    Button(angle == 0 ? String(localized: "Off") : "\(Int(angle))°") {
                         model?.settings.angleSnap = angle
                     }
                 }
@@ -365,13 +371,13 @@ struct SketchCommands: Commands {
         Button("Show All Hidden") { model?.showAll() }
             .disabled(model == nil)
         Divider()
-        Button(model?.inspectorVisible == true ? "Hide Inspector" : "Show Inspector") {
+        Button(model?.inspectorVisible == true ? String(localized: "Hide Inspector") : String(localized: "Show Inspector")) {
             model?.inspectorVisible.toggle()
         }
         .keyboardShortcut("i", modifiers: [.command, .option])
         .disabled(model == nil)
         Divider()
-        Button(model?.presentationMode == true ? "Exit Presentation" : "Enter Presentation") {
+        Button(model?.presentationMode == true ? String(localized: "Exit Presentation") : String(localized: "Enter Presentation")) {
             model?.presentationMode.toggle()
         }
         .keyboardShortcut(.return, modifiers: [.command, .option])
