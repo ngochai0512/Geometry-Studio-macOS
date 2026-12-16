@@ -233,18 +233,21 @@ struct ScriptTests {
     /// selection flag, and skips labels that are not script identifiers.
     @Test("completion snapshots labelled objects and their kinds")
     func completionObjectSnapshot() throws {
-        let model = SketchModel.sample()
-        let a = try #require(model.objects.first { $0.label == "A" })
-        model.select(a.id)
+        let model = SketchModel()
+        let a = model.add(kind: .freePoint, label: "A",
+                          position: Vec2(0, 0), silent: true)
+        let b = model.add(kind: .freePoint, label: "B",
+                          position: Vec2(2, 0), silent: true)
+        _ = model.add(kind: .segment(a: a, b: b), label: "s", silent: true)
+        _ = model.add(kind: .circle(center: a, through: b), label: "c", silent: true)
+        _ = model.add(kind: .caption("note"), label: "with space", silent: true)
+        model.select(a)
         let summaries = model.scriptCompletionObjects()
         let summary = try #require(summaries.first { $0.label == "A" })
         #expect(summary.product == .point)
         #expect(summary.isSelected)
         #expect(summaries.contains { $0.product == .straight })
         #expect(summaries.contains { $0.product == .circle })
-
-        let labelled = SketchModel()
-        _ = labelled.add(kind: .caption("note"), label: "with space", position: .zero)
-        #expect(labelled.scriptCompletionObjects().isEmpty)
+        #expect(!summaries.contains { $0.label == "with space" })
     }
 }
