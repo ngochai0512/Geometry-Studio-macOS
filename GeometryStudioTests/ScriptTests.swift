@@ -229,4 +229,22 @@ struct ScriptTests {
         #expect(ScriptCatalog.command(named: "Tangent")?.optionalCount == 1)
     }
 
+    /// Verifies that completion sees valid labels with their product and the
+    /// selection flag, and skips labels that are not script identifiers.
+    @Test("completion snapshots labelled objects and their kinds")
+    func completionObjectSnapshot() throws {
+        let model = SketchModel.sample()
+        let a = try #require(model.objects.first { $0.label == "A" })
+        model.select(a.id)
+        let summaries = model.scriptCompletionObjects()
+        let summary = try #require(summaries.first { $0.label == "A" })
+        #expect(summary.product == .point)
+        #expect(summary.isSelected)
+        #expect(summaries.contains { $0.product == .straight })
+        #expect(summaries.contains { $0.product == .circle })
+
+        let labelled = SketchModel()
+        _ = labelled.add(kind: .caption("note"), label: "with space", position: .zero)
+        #expect(labelled.scriptCompletionObjects().isEmpty)
+    }
 }
