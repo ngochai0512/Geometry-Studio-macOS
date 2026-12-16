@@ -19,10 +19,10 @@ struct ScriptCompletionTests {
                           objects: [ScriptObjectSummary] = [],
                           bindings: [ScriptObjectSummary] = [],
                           recent: [ScriptCommandID] = []) -> [ScriptCompletionSuggestion] {
-        guard let context = context(source, at: offset) else {
+        guard let resolved = context(source, at: offset) else {
             return []
         }
-        return ScriptCompletion.suggestions(for: context, objects: objects,
+        return ScriptCompletion.suggestions(for: resolved, objects: objects,
                                             bindings: bindings, recent: recent)
     }
 
@@ -369,10 +369,10 @@ struct ScriptCompletionTests {
     @Test("accepting a command replaces the token and selects the first slot")
     func applyingCommand() throws {
         let source = "se"
-        let context = try #require(context(source))
+        let tokenContext = try #require(context(source))
         let suggestion = try #require(complete(source).first)
         let edit = ScriptCompletion.applying(suggestion, to: source,
-                                             replacing: context.replacementRange)
+                                             replacing: tokenContext.replacementRange)
         #expect(edit.text == "Segment(<#point#>, <#point#>)")
         #expect(edit.slots.count == 2)
         #expect(String(edit.text[edit.slots[0]]) == "<#point#>")
@@ -385,10 +385,10 @@ struct ScriptCompletionTests {
     @Test("accepting a text command selects inside the quotes")
     func applyingTextCommand() throws {
         let source = "fu"
-        let context = try #require(context(source))
+        let tokenContext = try #require(context(source))
         let suggestion = try #require(complete(source).first)
         let edit = ScriptCompletion.applying(suggestion, to: source,
-                                             replacing: context.replacementRange)
+                                             replacing: tokenContext.replacementRange)
         #expect(edit.text == "Function(\"<#expression#>\")")
         #expect(edit.slots.count == 1)
         #expect(edit.caret == edit.slots[0].lowerBound)
@@ -400,11 +400,11 @@ struct ScriptCompletionTests {
     func applyingObject() throws {
         let source = "Segment("
         let objects = [ScriptObjectSummary(label: "A", product: .point)]
-        let context = try #require(context(source))
+        let tokenContext = try #require(context(source))
         let suggestion = try #require(complete(source, objects: objects).first)
         #expect(suggestion.title == "A")
         let edit = ScriptCompletion.applying(suggestion, to: source,
-                                             replacing: context.replacementRange)
+                                             replacing: tokenContext.replacementRange)
         #expect(edit.text == "Segment(A")
         #expect(edit.slots.isEmpty)
         #expect(edit.caret == edit.text.endIndex)
@@ -415,10 +415,10 @@ struct ScriptCompletionTests {
     @Test("accepting keeps the surrounding line text")
     func applyingMidLine() throws {
         let source = "s = Seg"
-        let context = try #require(context(source))
+        let tokenContext = try #require(context(source))
         let suggestion = try #require(complete(source).first)
         let edit = ScriptCompletion.applying(suggestion, to: source,
-                                             replacing: context.replacementRange)
+                                             replacing: tokenContext.replacementRange)
         #expect(edit.text == "s = Segment(<#point#>, <#point#>)")
         #expect(edit.caret == edit.slots[0].lowerBound)
     }
@@ -428,11 +428,11 @@ struct ScriptCompletionTests {
     @Test("empty parentheses are reused for the template")
     func mergingEmptyParens() throws {
         let source = "Segment()"
-        let context = try #require(context(source, at: 7))
+        let tokenContext = try #require(context(source, at: 7))
         let suggestion = try #require(complete(source, at: 7).first)
         #expect(suggestion.title == "Segment")
         let edit = ScriptCompletion.applying(suggestion, to: source,
-                                             replacing: context.replacementRange)
+                                             replacing: tokenContext.replacementRange)
         #expect(edit.text == "Segment(<#point#>, <#point#>)")
         #expect(edit.slots.count == 2)
         #expect(edit.caret == edit.slots[0].lowerBound)
@@ -442,10 +442,10 @@ struct ScriptCompletionTests {
     @Test("existing arguments are kept when the name is completed")
     func mergingExistingArguments() throws {
         let source = "Segment(A, B)"
-        let context = try #require(context(source, at: 7))
+        let tokenContext = try #require(context(source, at: 7))
         let suggestion = try #require(complete(source, at: 7).first)
         let edit = ScriptCompletion.applying(suggestion, to: source,
-                                             replacing: context.replacementRange)
+                                             replacing: tokenContext.replacementRange)
         #expect(edit.text == "Segment(A, B)")
         #expect(edit.slots.isEmpty)
         #expect(edit.text.distance(from: edit.text.startIndex, to: edit.caret) == 7)
@@ -456,10 +456,10 @@ struct ScriptCompletionTests {
     @Test("merging tolerates spaces and partial names")
     func mergingSpacedParens() throws {
         let spaced = "Segment ( )"
-        let context = try #require(context(spaced, at: 7))
+        let tokenContext = try #require(context(spaced, at: 7))
         let suggestion = try #require(complete(spaced, at: 7).first)
         let edit = ScriptCompletion.applying(suggestion, to: spaced,
-                                             replacing: context.replacementRange)
+                                             replacing: tokenContext.replacementRange)
         #expect(edit.text == "Segment(<#point#>, <#point#>)")
         #expect(edit.slots.count == 2)
 
@@ -496,5 +496,53 @@ struct ScriptCompletionTests {
         #expect(String(text[line]) == "Text(1, 2, \"<#caption#>\")")
         #expect(ScriptSnippet.placeholderRanges(in: "Segment(<#point").isEmpty)
         #expect(ScriptSnippet.placeholderRanges(in: "").isEmpty)
+    }
+
+    /// Verifies the pure Tab/Shift-Tab and Escape selection rules used by the
+    /// editor, without needing a text view.
+    @Test("snippet selection helpers step and finish")
+    func snippetSelectionHelpers() {
+        let text = "Segment(<#point#>, <#point#>)"
+        let first = ScriptSnippet.nextPlaceholderSelection(
+            in: text,
+            selection: NSRange(location: 0, length: 0),
+            forward: true
+        )
+        #expect(first == NSRange(location: 8, length: 9))
+        let second = ScriptSnippet.nextPlaceholderSelection(
+            in: text,
+            selection: NSRange(location: 8, length: 9),
+            forward: true
+        )
+        #expect(second == NSRange(location: 19, length: 9))
+        let end = ScriptSnippet.nextPlaceholderSelection(
+            in: text,
+            selection: NSRange(location: 19, length: 9),
+            forward: true
+        )
+        #expect(end == NSRange(location: 29, length: 0))
+        #expect(ScriptSnippet.nextPlaceholderSelection(
+            in: text,
+            selection: NSRange(location: 29, length: 0),
+            forward: true
+        ) == nil)
+        #expect(ScriptSnippet.nextPlaceholderSelection(
+            in: text,
+            selection: NSRange(location: 29, length: 0),
+            forward: false
+        ) == NSRange(location: 19, length: 9))
+        #expect(ScriptSnippet.snippetEndSelection(
+            in: text,
+            selection: NSRange(location: 8, length: 9)
+        ) == NSRange(location: 29, length: 0))
+        #expect(ScriptSnippet.snippetEndSelection(
+            in: text,
+            selection: NSRange(location: 29, length: 0)
+        ) == nil)
+        #expect(ScriptSnippet.nextPlaceholderSelection(
+            in: "Segment(A, B)",
+            selection: NSRange(location: 3, length: 0),
+            forward: true
+        ) == nil)
     }
 }
