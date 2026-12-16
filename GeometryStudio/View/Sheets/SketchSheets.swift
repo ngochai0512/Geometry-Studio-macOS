@@ -768,6 +768,7 @@ struct ScriptSheet: View {
     @State private var text = ""
     @State private var loaded = false
     @State private var report: String?
+    @State private var reportIsError = false
 
     /// Creates the sheet for one sketch model.
     init(model: SketchModel) {
@@ -788,10 +789,10 @@ struct ScriptSheet: View {
 
             Divider()
 
-            TextEditor(text: $text)
-                .font(.system(.body, design: .monospaced))
-                .padding(6)
-                .accessibilityLabel("Sketch script")
+            ScriptEditor(text: $text, onCancel: { dismiss() }) { source, caret in
+                completionSuggestions(in: source, caret: caret)
+            }
+            .frame(maxWidth: .infinity, minHeight: 320, maxHeight: .infinity)
 
             Divider()
 
@@ -806,7 +807,19 @@ struct ScriptSheet: View {
         }
         .onChange(of: text) { _, _ in
             report = nil
+            reportIsError = false
         }
+    }
+
+    /// Returns ranked completion suggestions for the script text at a caret.
+    private func completionSuggestions(in source: String,
+                                       caret: String.Index) -> [ScriptCompletionSuggestion] {
+        guard let context = ScriptCompletion.context(in: source, caret: caret) else {
+            return []
+        }
+        let objects = model.scriptCompletionObjects()
+        let bindings = ScriptCompletion.bindings(in: source, before: caret)
+        return ScriptCompletion.suggestions(for: context, objects: objects, bindings: bindings)
     }
 
     /// The action row: Generate, Copy, Print, the parse status, Run and Done.
@@ -815,6 +828,7 @@ struct ScriptSheet: View {
             Button {
                 text = model.scriptText()
                 report = "Script generated from the sketch"
+                reportIsError = false
             } label: {
                 Label("Generate", systemImage: "wand.and.stars")
             }
@@ -854,11 +868,14 @@ struct ScriptSheet: View {
         .padding(12)
     }
 
-    /// The last run's report, or the parse result and statement count while the
-    /// text changes.
+    /// The last run's report, the snippet hint while placeholders remain, or
+    /// the parse result and statement count while the text changes.
     private var status: (message: String, isError: Bool) {
         if let report {
-            return (report, report.hasPrefix("Line "))
+            return (report, reportIsError)
+        }
+        if ScriptSnippet.hasPlaceholder(text) {
+            return (String(localized: "Tab: next argument · Esc: finish"), false)
         }
         do {
             let count = try SketchScript.statements(in: text).count
@@ -872,11 +889,18 @@ struct ScriptSheet: View {
 
     /// Runs the script, leaving the report in the footer and the status bar.
     private func runScript() {
+        if ScriptSnippet.hasPlaceholder(text) {
+            report = String(localized: "Fill the highlighted arguments first")
+            reportIsError = true
+            return
+        }
         let result = model.runScript(text)
         if let error = result.error {
             report = error.localizedDescription
+            reportIsError = true
             return
         }
+        reportIsError = false
         if result.created.isEmpty {
             report = result.skipped > 0
                 ? "Already built · \(result.skipped) skipped"
@@ -893,6 +917,7 @@ struct ScriptSheet: View {
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
         report = "Copied the script"
+        reportIsError = false
     }
 
     /// Prints the script through the standard print panel. The print panel is
@@ -902,6 +927,7 @@ struct ScriptSheet: View {
             SketchPrinter.printScript(text)
         }
         report = printed ? "Printed the script" : "Printing cancelled"
+        reportIsError = false
     }
 }
 
@@ -916,7 +942,6 @@ struct ScriptInputPanel: View {
     @State private var report: String?
     @State private var failed = false
     @State private var keyMonitor: Any?
-    @FocusState private var fieldFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -933,11 +958,6 @@ struct ScriptInputPanel: View {
         }
         .onAppear {
             installKeyMonitor()
-            // The panel becomes key after the content appears, so focus the
-            // field on the next run-loop turn.
-            DispatchQueue.main.async {
-                fieldFocused = true
-            }
         }
         .onDisappear {
             removeKeyMonitor()
@@ -984,12 +1004,23 @@ struct ScriptInputPanel: View {
         HStack(spacing: 8) {
             Image(systemName: "chevron.left.forwardslash.chevron.right")
                 .foregroundStyle(.tint)
-            TextField("A = (1, 2) · Line(A, B) · Circle(A, B)", text: $text)
-                .textFieldStyle(.plain)
-                .font(.system(.body, design: .monospaced))
-                .focused($fieldFocused)
-                .onSubmit { runScript() }
-                .accessibilityLabel("Script command")
+            ZStack(alignment: .leading) {
+                if text.isEmpty {
+                    Text("A = (1, 2) · Line(A, B) · Circle(A, B)")
+                        .font(.system(.body, design: .monospaced))
+                        .foregroundStyle(.tertiary)
+                        .padding(.leading, 6)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                ScriptEditor(text: $text, mode: .singleLine,
+                             onSubmit: { runScript() },
+                             onCancel: { onClose() },
+                             accessibilityLabel: String(localized: "Script command")) { source, caret in
+                    completionSuggestions(in: source, caret: caret)
+                }
+            }
+            .frame(height: 24)
             Button("Run") {
                 runScript()
             }
@@ -997,6 +1028,17 @@ struct ScriptInputPanel: View {
             .controlSize(.small)
             .disabled(trimmed.isEmpty)
         }
+    }
+
+    /// Returns ranked completion suggestions for the bar text at a caret.
+    private func completionSuggestions(in source: String,
+                                       caret: String.Index) -> [ScriptCompletionSuggestion] {
+        guard let context = ScriptCompletion.context(in: source, caret: caret) else {
+            return []
+        }
+        let objects = model.scriptCompletionObjects()
+        let bindings = ScriptCompletion.bindings(in: source, before: caret)
+        return ScriptCompletion.suggestions(for: context, objects: objects, bindings: bindings)
     }
 
     /// The status line and the link to the full editor. The fixed height keeps
@@ -1022,15 +1064,27 @@ struct ScriptInputPanel: View {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The last run's report, or the key hint while the bar is fresh.
+    /// The last run's report, the snippet hint while placeholders remain, or
+    /// the key hint while the bar is fresh.
     private var statusText: String {
-        report ?? "Return runs · Esc closes"
+        if let report {
+            return report
+        }
+        if ScriptSnippet.hasPlaceholder(text) {
+            return String(localized: "Tab: next argument · Esc: finish")
+        }
+        return "Return runs · Esc closes"
     }
 
     /// Runs the typed text, clearing the field after it builds something so the
     /// next command can be typed at once; a failure keeps the text for fixing.
     private func runScript() {
         guard !trimmed.isEmpty else {
+            return
+        }
+        if ScriptSnippet.hasPlaceholder(text) {
+            report = String(localized: "Fill the highlighted arguments first")
+            failed = true
             return
         }
         let result = model.runScript(text)
@@ -1057,6 +1111,11 @@ struct ScriptInputPanel: View {
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard event.keyCode == 53, NSApp.keyWindow?.isFloatingPanel == true else {
+                return event
+            }
+            // The editor handles Escape itself so an open suggestion list
+            // closes first and only the next Escape closes the bar.
+            if NSApp.keyWindow?.firstResponder is ScriptCompletionTextView {
                 return event
             }
             onClose()

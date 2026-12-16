@@ -3294,6 +3294,17 @@
         }
       }
     },
+    "Fill the highlighted arguments first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điền các đối số được đánh dấu trước"
+          }
+        }
+      }
+    },
     "Filled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5756,6 +5767,17 @@
         }
       }
     },
+    "Script suggestions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gợi ý script"
+          }
+        }
+      }
+    },
     "Script View" : {
       "localizations" : {
         "vi" : {
@@ -7275,6 +7297,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hệ thống (dự phòng tiếng Anh)"
+          }
+        }
+      }
+    },
+    "Tab: next argument · Esc: finish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab: đối số tiếp theo · Esc: hoàn tất"
           }
         }
       }
