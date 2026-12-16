@@ -54,6 +54,7 @@
 		9011AB36381DCE37D3C0522B /* ContentView_Input.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9C80105AB8CB3EF3E0D1EF /* ContentView_Input.swift */; };
 		954F6F6FD18B944840D1A57D /* GeoGebraFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 089420BEC1945A6A55FDA036 /* GeoGebraFile.swift */; };
 		97187B7181DAA305D2B558ED /* Script.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18143FEAC520A2424C7F500C /* Script.swift */; };
+		C0FFEE00112233445566AAC3 /* ScriptCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00112233445566AAC2 /* ScriptCatalog.swift */; };
 		978939C66420579087FED7BC /* GeometryEval_Measurements.swift in Sources */ = {isa = PBXBuildFile; fileRef = A568BF13A37FFFC5B995D640 /* GeometryEval_Measurements.swift */; };
 		9C745A89309EA3C1772A8E6D /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88DA5C17130A38A7305EE99A /* Strings.swift */; };
 		9EE8CEE82FC0465DA11AD86A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 727F065C238FED4F7D4752EF /* Assets.xcassets */; };
@@ -149,6 +150,7 @@
 		11BAF614D7FED2170452AD07 /* SketchTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchTool.swift; sourceTree = "<group>"; };
 		12C86C77E0A0F16A83C89C2F /* ContentView_Toolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView_Toolbar.swift; sourceTree = "<group>"; };
 		18143FEAC520A2424C7F500C /* Script.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Script.swift; sourceTree = "<group>"; };
+		C0FFEE00112233445566AAC2 /* ScriptCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptCatalog.swift; sourceTree = "<group>"; };
 		18B5EF2E544A48A5E449443C /* InspectorBindings_Editors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorBindings_Editors.swift; sourceTree = "<group>"; };
 		1C9C80105AB8CB3EF3E0D1EF /* ContentView_Input.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView_Input.swift; sourceTree = "<group>"; };
 		1ECEAB1F8389F0A5F7DD3424 /* Document.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Document.swift; sourceTree = "<group>"; };
@@ -441,6 +443,7 @@
 			isa = PBXGroup;
 			children = (
 				18143FEAC520A2424C7F500C /* Script.swift */,
+				C0FFEE00112233445566AAC2 /* ScriptCatalog.swift */,
 				EF9991E50FE95A76B4AECB6A /* Document */,
 				A2A23813A5D87F2AC59113DE /* Evaluation */,
 				CFBCCE4B2F51D7DAFABE92B1 /* Geometry */,
@@ -669,6 +672,7 @@
 				FAFD7ABD2BF5CBFCC7534C60 /* SVGExporter_Objects.swift in Sources */,
 				8FFD3D8302FA35AF9E5548AD /* Screenshot.swift in Sources */,
 				97187B7181DAA305D2B558ED /* Script.swift in Sources */,
+				C0FFEE00112233445566AAC3 /* ScriptCatalog.swift in Sources */,
 				1465507F207260B38B32296B /* SettingsView.swift in Sources */,
 				A019F6D531FDC87164869059 /* SketchCanvas.swift in Sources */,
 				67D19938E4DAE806E7FB5863 /* SketchCommands.swift in Sources */,

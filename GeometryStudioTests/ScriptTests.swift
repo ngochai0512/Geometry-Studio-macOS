@@ -181,4 +181,52 @@ struct ScriptTests {
         }
         #expect(text == "a \"quoted\" path \\ end")
     }
+
+    /// Verifies that every canonical spelling and alias resolves to its
+    /// command, whatever the case, and that no two share a spelling.
+    @Test("the command registry resolves every spelling once")
+    func commandRegistryIsUnique() {
+        var seen: [String: ScriptCommandID] = [:]
+        for command in ScriptCatalog.commands {
+            for spelling in [command.name] + command.aliases {
+                let key = spelling.lowercased()
+                #expect(seen[key] == nil, "Duplicate spelling \(spelling)")
+                seen[key] = command.id
+                #expect(ScriptCatalog.command(named: spelling)?.id == command.id)
+                #expect(ScriptCatalog.command(named: spelling.uppercased())?.id == command.id)
+            }
+        }
+    }
+
+    /// Verifies that every command id has one description and one lookup.
+    @Test("every command id is described once")
+    func commandIDsAreUnique() {
+        let ids = ScriptCatalog.commands.map(\.id)
+        #expect(Set(ids).count == ids.count)
+        for id in ScriptCommandID.allCases {
+            #expect(ScriptCatalog.command(id: id) != nil)
+        }
+    }
+
+    /// Verifies that every measurement kind has a command, and that every
+    /// measurement command names its kind.
+    @Test("every measurement kind has a command")
+    func measurementKindsAreCovered() {
+        for kind in MeasureKind.allCases {
+            #expect(ScriptCatalog.commands.contains { $0.measureKind == kind })
+        }
+        for command in ScriptCatalog.commands where command.produces == .measurement {
+            #expect(command.measureKind != nil)
+        }
+    }
+
+    /// Verifies the one variadic command and the optional argument tails.
+    @Test("the registry records variadic and optional arguments")
+    func registryArgumentShapes() {
+        #expect(ScriptCatalog.command(named: "polygon")?.variadic == true)
+        #expect(ScriptCatalog.command(named: "Polygon")?.minimumArgumentCount == 3)
+        #expect(ScriptCatalog.command(named: "intersect")?.optionalCount == 1)
+        #expect(ScriptCatalog.command(named: "Tangent")?.optionalCount == 1)
+    }
+
 }

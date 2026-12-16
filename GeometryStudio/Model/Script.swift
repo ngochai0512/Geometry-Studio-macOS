@@ -742,30 +742,33 @@ private struct ScriptRunner {
                                     arguments list: [SketchScript.Expression],
                                     line: Int,
                                     label: String?) throws -> UUID {
-        let command = name.lowercased()
+        guard let spec = ScriptCatalog.command(named: name) else {
+            throw SketchScript.ScriptError(line: line,
+                                            message: "Unknown command \(name)")
+        }
         let signature = name
-        switch command {
-        case "point":
+        switch spec.id {
+        case .point:
             let pair = try argumentCount(list, 2, signature, line)
             let x = try numberArgument(pair, 0, signature, line: line)
             let y = try numberArgument(pair, 1, signature, line: line)
             return try newPoint(x: x, y: y, label: label)
 
-        case "segment", "ray", "line":
+        case .segment, .ray, .line:
             let pair = try argumentCount(list, 2, signature, line)
             let a = try pointArgument(pair, 0, signature, line: line)
             let b = try pointArgument(pair, 1, signature, line: line)
-            let kind: ObjectKind = command == "segment" ? .segment(a: a, b: b)
-                : command == "ray" ? .ray(a: a, b: b) : .line(a: a, b: b)
+            let kind: ObjectKind = spec.id == .segment ? .segment(a: a, b: b)
+                : spec.id == .ray ? .ray(a: a, b: b) : .line(a: a, b: b)
             return append(kind: kind, label: label ?? "")
 
-        case "midpoint":
+        case .midpoint:
             let pair = try argumentCount(list, 2, signature, line)
             let a = try pointArgument(pair, 0, signature, line: line)
             let b = try pointArgument(pair, 1, signature, line: line)
             return append(kind: .midpoint(a: a, b: b), label: label ?? "")
 
-        case "intersect", "intersection":
+        case .intersection:
             guard list.count == 2 || list.count == 3 else {
                 throw SketchScript.ScriptError(
                     line: line,
@@ -788,7 +791,7 @@ private struct ScriptRunner {
             return append(kind: .intersection(a: first, b: second, index: index),
                           label: label ?? "")
 
-        case "perpendicularline", "perpendicular":
+        case .perpendicularLine:
             let pair = try argumentCount(list, 2, signature, line)
             let first = try objectArgument(pair, 0, signature, line: line)
             let second = try objectArgument(pair, 1, signature, line: line)
@@ -805,7 +808,7 @@ private struct ScriptRunner {
                 message: "\(signature) needs a point and a straight object"
             )
 
-        case "parallelline", "parallel":
+        case .parallelLine:
             let pair = try argumentCount(list, 2, signature, line)
             let first = try objectArgument(pair, 0, signature, line: line)
             let second = try objectArgument(pair, 1, signature, line: line)
@@ -822,7 +825,7 @@ private struct ScriptRunner {
                 message: "\(signature) needs a point and a straight object"
             )
 
-        case "anglebisector":
+        case .angleBisector:
             let triple = try argumentCount(list, 3, signature, line)
             let a = try pointArgument(triple, 0, signature, line: line)
             let vertex = try pointArgument(triple, 1, signature, line: line)
@@ -830,14 +833,14 @@ private struct ScriptRunner {
             return append(kind: .angleBisector(a: a, vertex: vertex, c: c),
                           label: label ?? "")
 
-        case "perpendicularbisector":
+        case .perpendicularBisector:
             let pair = try argumentCount(list, 2, signature, line)
             let a = try pointArgument(pair, 0, signature, line: line)
             let b = try pointArgument(pair, 1, signature, line: line)
             return append(kind: .construction(.perpendicularBisector(a: a, b: b)),
                           label: label ?? "")
 
-        case "circle":
+        case .circle:
             let pair = try argumentCount(list, 2, signature, line)
             let center = try pointArgument(pair, 0, signature, line: line)
             // A numeric second argument is a radius; a point sets the rim.
@@ -857,7 +860,7 @@ private struct ScriptRunner {
             return append(kind: .circle(center: center, through: through),
                           label: label ?? "")
 
-        case "arc":
+        case .arc:
             let triple = try argumentCount(list, 3, signature, line)
             let circle = try circleArgument(triple, 0, signature, line: line)
             let start = try pointArgument(triple, 1, signature, line: line)
@@ -865,7 +868,7 @@ private struct ScriptRunner {
             return append(kind: .arcOnCircle(circle: circle, start: start, end: end),
                           label: label ?? "")
 
-        case "arcthrough", "arcthroughpoints":
+        case .arcThrough:
             let triple = try argumentCount(list, 3, signature, line)
             let a = try pointArgument(triple, 0, signature, line: line)
             let b = try pointArgument(triple, 1, signature, line: line)
@@ -873,7 +876,7 @@ private struct ScriptRunner {
             return append(kind: .arcThroughPoints(a: a, b: b, c: c),
                           label: label ?? "")
 
-        case "polygon":
+        case .polygon:
             guard list.count >= 3 else {
                 throw SketchScript.ScriptError(
                     line: line,
@@ -886,7 +889,7 @@ private struct ScriptRunner {
             }
             return append(kind: .polygon(vertices: vertices), label: label ?? "")
 
-        case "angle":
+        case .angle:
             let triple = try argumentCount(list, 3, signature, line)
             let a = try pointArgument(triple, 0, signature, line: line)
             let vertex = try pointArgument(triple, 1, signature, line: line)
@@ -899,14 +902,14 @@ private struct ScriptRunner {
                           label: label ?? derived,
                           dedupe: label == nil)
 
-        case "vector":
+        case .vector:
             let pair = try argumentCount(list, 2, signature, line)
             let from = try pointArgument(pair, 0, signature, line: line)
             let to = try pointArgument(pair, 1, signature, line: line)
             return append(kind: .vector(.fromPoints(from: from, to: to)),
                           label: label ?? "")
 
-        case "tangent", "tangents":
+        case .tangent:
             guard list.count == 2 || list.count == 3 else {
                 throw SketchScript.ScriptError(
                     line: line,
@@ -942,21 +945,27 @@ private struct ScriptRunner {
                 message: "\(signature) needs a point and a circle, or two circles"
             )
 
-        case "radicalaxis":
+        case .radicalAxis:
             let pair = try argumentCount(list, 2, signature, line)
             let first = try circleArgument(pair, 0, signature, line: line)
             let second = try circleArgument(pair, 1, signature, line: line)
             return append(kind: .construction(.radicalAxis(a: first, b: second)),
                           label: label ?? "")
 
-        case "distance", "length", "perimeter", "circumference", "anglemeasure",
-             "arcangle", "arclength", "area", "radius", "ratio", "coordinates",
-             "abscissa", "ordinate", "polardistance", "polardirection",
-             "coordinatedistance", "equation", "slope":
-            return try newMeasurement(command: command, signature: signature,
+        case .distance, .length, .perimeter, .circumference, .angleMeasure,
+             .arcAngle, .arcLength, .area, .radius, .ratio, .coordinates,
+             .abscissa, .ordinate, .polarDistance, .polarDirection,
+             .coordinateDistance, .equation, .slope:
+            guard let kind = spec.measureKind else {
+                throw SketchScript.ScriptError(
+                    line: line,
+                    message: "\(signature) is not a measurement"
+                )
+            }
+            return try newMeasurement(kind: kind, signature: signature,
                                       arguments: list, line: line, label: label)
 
-        case "function", "plot":
+        case .function:
             let single = try argumentCount(list, 1, signature, line)
             let expression = try textArgument(single, 0, signature, line: line)
             guard Expression(expression) != nil else {
@@ -967,7 +976,7 @@ private struct ScriptRunner {
             }
             return append(kind: .functionPlot(expression), label: label ?? "")
 
-        case "text", "caption":
+        case .text:
             let triple = try argumentCount(list, 3, signature, line)
             let x = try numberArgument(triple, 0, signature, line: line)
             let y = try numberArgument(triple, 1, signature, line: line)
@@ -975,29 +984,23 @@ private struct ScriptRunner {
             let unit = max(model.settings.lengthUnit.perUnit, 1e-6)
             return append(kind: .caption(content), label: label ?? "",
                           position: Vec2(x * unit, y * unit))
-
-        default:
-            throw SketchScript.ScriptError(line: line, message: "Unknown command \(name)")
         }
     }
 
-    /// Builds one measurement from its command name and the objects it refers to.
-    private mutating func newMeasurement(command: String, signature: String,
+    /// Builds one measurement from its kind and the objects it refers to.
+    private mutating func newMeasurement(kind: MeasureKind, signature: String,
                                          arguments list: [SketchScript.Expression],
                                          line: Int, label: String?) throws -> UUID {
-        var kind: MeasureKind
         var refs: [UUID] = []
-        switch command {
-        case "distance":
+        switch kind {
+        case .distance:
             let pair = try argumentCount(list, 2, signature, line)
             refs = [try pointArgument(pair, 0, signature, line: line),
                     try pointArgument(pair, 1, signature, line: line)]
-            kind = .distance
-        case "length":
+        case .length:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pathArgument(single, 0, signature, line: line)]
-            kind = .length
-        case "perimeter":
+        case .perimeter:
             let single = try argumentCount(list, 1, signature, line)
             let id = try pathArgument(single, 0, signature, line: line)
             guard isPolygon(id) else {
@@ -1005,71 +1008,55 @@ private struct ScriptRunner {
                                                message: "\(signature) needs a polygon")
             }
             refs = [id]
-            kind = .perimeter
-        case "circumference":
+        case .circumference:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try circleArgument(single, 0, signature, line: line)]
-            kind = .circumference
-        case "anglemeasure":
+        case .angle:
             let triple = try argumentCount(list, 3, signature, line)
             refs = [try pointArgument(triple, 0, signature, line: line),
                     try pointArgument(triple, 1, signature, line: line),
                     try pointArgument(triple, 2, signature, line: line)]
-            kind = .angle
-        case "arcangle":
+        case .arcAngle:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try arcArgument(single, 0, signature, line: line)]
-            kind = .arcAngle
-        case "arclength":
+        case .arcLength:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try arcArgument(single, 0, signature, line: line)]
-            kind = .arcLength
-        case "area":
+        case .area:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pathArgument(single, 0, signature, line: line)]
-            kind = .area
-        case "radius":
+        case .radius:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try circleArgument(single, 0, signature, line: line)]
-            kind = .radius
-        case "ratio":
+        case .ratio:
             let pair = try argumentCount(list, 2, signature, line)
             refs = [try pathArgument(pair, 0, signature, line: line),
                     try pathArgument(pair, 1, signature, line: line)]
-            kind = .ratio
-        case "coordinates":
+        case .coordinates:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .coordinates
-        case "abscissa":
+        case .abscissa:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .abscissa
-        case "ordinate":
+        case .ordinate:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .ordinate
-        case "polardistance":
+        case .polarDistance:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .polarDistance
-        case "polardirection":
+        case .polarDirection:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .polarDirection
-        case "coordinatedistance":
+        case .coordinateDistance:
             let pair = try argumentCount(list, 2, signature, line)
             refs = [try pointArgument(pair, 0, signature, line: line),
                     try pointArgument(pair, 1, signature, line: line)]
-            kind = .coordinateDistance
-        case "equation":
+        case .equation:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pathArgument(single, 0, signature, line: line)]
-            kind = .equation
-        default:
+        case .slope:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try straightArgument(single, 0, signature, line: line)]
-            kind = .slope
         }
         return append(kind: .measurement(kind, refs: refs), label: label ?? "")
     }
