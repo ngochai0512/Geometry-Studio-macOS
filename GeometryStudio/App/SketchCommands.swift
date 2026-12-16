@@ -388,14 +388,10 @@ struct SketchCommands: Commands {
         }
         .keyboardShortcut("k", modifiers: .command)
         .disabled(model == nil)
-        Button("Script Input…") {
-            NotificationCenter.default.post(name: .openScriptInput, object: nil)
-        }
-        .keyboardShortcut("s", modifiers: [.command, .option])
-        .disabled(model == nil)
-        Button("Script View…") {
+        Button("Script View") {
             NotificationCenter.default.post(name: .openScript, object: nil)
         }
+        .keyboardShortcut("s", modifiers: [.command, .option])
         .disabled(model == nil)
         Divider()
         Button("Customize Toolbar…") {

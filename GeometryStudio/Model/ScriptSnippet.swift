@@ -31,6 +31,28 @@ enum ScriptSnippet {
         return start..<end
     }
 
+    /// Returns the UTF-16 offset just after the leading `#` comment lines,
+    /// where a new command can be typed when the editor first opens.
+    static func offsetAfterLeadingComments(in text: String) -> Int {
+        var offset = 0
+        var index = text.startIndex
+        while index < text.endIndex {
+            let lineEnd = text[index...].firstIndex(of: "\n") ?? text.endIndex
+            let line = text[index..<lineEnd]
+                .trimmingCharacters(in: .whitespaces)
+            guard line.hasPrefix("#") else {
+                break
+            }
+            if lineEnd < text.endIndex {
+                index = text.index(after: lineEnd)
+                offset = text.utf16.distance(from: text.startIndex, to: index)
+            } else {
+                return text.utf16.count
+            }
+        }
+        return offset
+    }
+
     /// Returns the selection for Tab (forward) or Shift-Tab (backward) through
     /// the placeholders on the selection's line, or nil when there is no next
     /// placeholder or the caret already sits at the end of the line.

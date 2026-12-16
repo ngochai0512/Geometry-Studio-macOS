@@ -112,7 +112,6 @@
 		C0FFEE00112233445566AAEA /* ScriptEditorCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00112233445566AAE9 /* ScriptEditorCoordinator.swift */; };
 		C0FFEE00112233445566AAEC /* ScriptEditor_Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00112233445566AAEB /* ScriptEditor_Support.swift */; };
 		C0FFEE00112233445566AAEE /* ScriptSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00112233445566AAED /* ScriptSheet.swift */; };
-		C0FFEE00112233445566AAF0 /* ScriptInputPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE00112233445566AAEF /* ScriptInputPanel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -245,7 +244,6 @@
 		C0FFEE00112233445566AAE9 /* ScriptEditorCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptEditorCoordinator.swift; sourceTree = "<group>"; };
 		C0FFEE00112233445566AAEB /* ScriptEditor_Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptEditor_Support.swift; sourceTree = "<group>"; };
 		C0FFEE00112233445566AAED /* ScriptSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptSheet.swift; sourceTree = "<group>"; };
-		C0FFEE00112233445566AAEF /* ScriptInputPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptInputPanel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -502,7 +500,6 @@
 				C0FFEE00112233445566AAE9 /* ScriptEditorCoordinator.swift */,
 				C0FFEE00112233445566AAEB /* ScriptEditor_Support.swift */,
 				C0FFEE00112233445566AAED /* ScriptSheet.swift */,
-				C0FFEE00112233445566AAEF /* ScriptInputPanel.swift */,
 			);
 			path = Script;
 			sourceTree = "<group>";
@@ -724,7 +721,6 @@
 				C0FFEE00112233445566AAEA /* ScriptEditorCoordinator.swift in Sources */,
 				C0FFEE00112233445566AAEC /* ScriptEditor_Support.swift in Sources */,
 				C0FFEE00112233445566AAEE /* ScriptSheet.swift in Sources */,
-				C0FFEE00112233445566AAF0 /* ScriptInputPanel.swift in Sources */,
 				1465507F207260B38B32296B /* SettingsView.swift in Sources */,
 				A019F6D531FDC87164869059 /* SketchCanvas.swift in Sources */,
 				67D19938E4DAE806E7FB5863 /* SketchCommands.swift in Sources */,

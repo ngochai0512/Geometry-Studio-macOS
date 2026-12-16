@@ -1,5 +1,5 @@
-// The AppKit text editor behind the script surfaces, with completion keys and
-// a suggestion panel anchored to the caret.
+// The AppKit text editor behind Script View, with completion keys and a
+// suggestion panel anchored to the caret.
 
 import AppKit
 import SwiftUI
@@ -8,18 +8,8 @@ import SwiftUI
 /// as the user types and accepts them with Return, Tab or a click.
 struct ScriptEditor: NSViewRepresentable {
 
-    /// Whether the editor is a multi-line sheet or a single-line command bar.
-    enum Mode: Equatable {
-        case multiline
-        case singleLine
-    }
-
     /// The script text, kept in sync with the text view.
     @Binding var text: String
-    /// The editing layout: multi-line in Script View, one line in the bar.
-    let mode: Mode
-    /// Called when Return is pressed with no completion list open.
-    let onSubmit: (@MainActor () -> Void)?
     /// Called when Escape is pressed with no completion list open.
     let onCancel: (@MainActor () -> Void)?
     /// The accessibility label of the text view.
@@ -29,15 +19,11 @@ struct ScriptEditor: NSViewRepresentable {
 
     /// Creates the editor bound to the script text and completion source.
     init(text: Binding<String>,
-         mode: Mode = .multiline,
-         onSubmit: (@MainActor () -> Void)? = nil,
          onCancel: (@MainActor () -> Void)? = nil,
          accessibilityLabel: String = String(localized: "Sketch script"),
          completionProvider: @escaping @MainActor (String, String.Index)
              -> [ScriptCompletionSuggestion]) {
         _text = text
-        self.mode = mode
-        self.onSubmit = onSubmit
         self.onCancel = onCancel
         self.accessibilityLabel = accessibilityLabel
         self.completionProvider = completionProvider
@@ -51,19 +37,11 @@ struct ScriptEditor: NSViewRepresentable {
     /// Builds the scroll view and text view.
     func makeNSView(context: Context) -> NSScrollView {
         let scrollView = ScriptEditorScrollView()
-        scrollView.isSingleLine = mode == .singleLine
         scrollView.autohidesScrollers = true
         scrollView.borderType = .noBorder
-        if mode == .singleLine {
-            scrollView.hasVerticalScroller = false
-            scrollView.hasHorizontalScroller = false
-            scrollView.drawsBackground = false
-            scrollView.backgroundColor = .clear
-        } else {
-            scrollView.hasVerticalScroller = true
-            scrollView.drawsBackground = true
-            scrollView.backgroundColor = .textBackgroundColor
-        }
+        scrollView.hasVerticalScroller = true
+        scrollView.drawsBackground = true
+        scrollView.backgroundColor = .textBackgroundColor
 
         let textView = ScriptCompletionTextView(frame: .zero)
         textView.delegate = context.coordinator
@@ -72,7 +50,7 @@ struct ScriptEditor: NSViewRepresentable {
         textView.isRichText = false
         textView.allowsUndo = true
         textView.usesFontPanel = false
-        textView.usesFindBar = mode == .multiline
+        textView.usesFindBar = true
         textView.font = NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize,
                                                     weight: .regular)
         textView.textColor = .labelColor
@@ -83,31 +61,15 @@ struct ScriptEditor: NSViewRepresentable {
         textView.isAutomaticSpellingCorrectionEnabled = false
         textView.isContinuousSpellCheckingEnabled = false
         textView.isGrammarCheckingEnabled = false
-        if mode == .singleLine {
-            textView.textContainerInset = NSSize(width: 1, height: 3)
-            textView.isVerticallyResizable = false
-            textView.isHorizontallyResizable = true
-            textView.autoresizingMask = []
-            textView.textContainer?.widthTracksTextView = false
-            textView.textContainer?.containerSize = NSSize(
-                width: CGFloat.greatestFiniteMagnitude,
-                height: CGFloat.greatestFiniteMagnitude
-            )
-            textView.maxSize = NSSize(
-                width: CGFloat.greatestFiniteMagnitude,
-                height: CGFloat.greatestFiniteMagnitude
-            )
-        } else {
-            textView.textContainerInset = NSSize(width: 6, height: 6)
-            textView.isVerticallyResizable = true
-            textView.isHorizontallyResizable = false
-            textView.autoresizingMask = [.width]
-            textView.textContainer?.widthTracksTextView = true
-            textView.textContainer?.containerSize = NSSize(
-                width: 0,
-                height: CGFloat.greatestFiniteMagnitude
-            )
-        }
+        textView.textContainerInset = NSSize(width: 6, height: 6)
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.textContainer?.widthTracksTextView = true
+        textView.textContainer?.containerSize = NSSize(
+            width: 0,
+            height: CGFloat.greatestFiniteMagnitude
+        )
         textView.string = text
         textView.setAccessibilityLabel(accessibilityLabel)
         scrollView.documentView = textView
@@ -142,11 +104,6 @@ struct ScriptEditor: NSViewRepresentable {
     static func dismantleNSView(_ scrollView: NSScrollView,
                                 coordinator: ScriptEditorCoordinator) {
         coordinator.tearDown()
-    }
-
-    /// Reports whether a responder is the script editor's text view.
-    static func isEditing(_ responder: NSResponder?) -> Bool {
-        responder is ScriptCompletionTextView
     }
 }
 

@@ -23,7 +23,7 @@ and the inspector/measure UI (`View/Inspector/InspectorView.swift`,
 
 ## Status snapshot
 
-Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing with fading tails and a configurable length, adaptive loci, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned `.gso` archive save/open (a ZIP holding readable `document.json`), document-based windows with autosave, Versions, Open Recent and tabs, crash-recovery checkpoints that reopen where you left off, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gso` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, hot text in captions, a double-click object action menu and a script view with a floating command bar and IDE-style command completion with snippet templates, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, a Quick Look preview from the stored
+Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing with fading tails and a configurable length, adaptive loci, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned `.gso` archive save/open (a ZIP holding readable `document.json`), document-based windows with autosave, Versions, Open Recent and tabs, crash-recovery checkpoints that reopen where you left off, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gso` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, hot text in captions, a double-click object action menu and a script view in its own window with IDE-style command completion with snippet templates, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, a Quick Look preview from the stored
 preview image, an evaluation cache and hit-test grid, seeded fuzz tests, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode. GeoGebra `.ggb` remains a secondary import/export format, and Settings can make it the default for new sketches; `.gsp` is no longer read or written.
 
 ## Tier 1 — Foundations (shipped)
@@ -341,7 +341,7 @@ Geometry Studio can open and step through it.
 `View/Script/ScriptCompletionPanel.swift`, the Script commands Help topic and
 the README section.
 
-**Why.** Script View (#27) and the floating script bar build a construction
+**Why.** Script View (#27) builds a construction
 faster than the tools, but the language has to be remembered: ~38 commands,
 their aliases and each argument type are only visible in the source. The
 vocabulary is closed and already parsed by `SketchScript`, so completion can be
@@ -422,7 +422,7 @@ diacritic-insensitively but insert exactly. The list caps at 12 rows.
 | 2 | Tolerant context scanner, ranking, templates and pure tests | M |
 | 3 | `NSTextView` editor and suggestion panel in Script View | M/L |
 | 4 | Snippet placeholders, Tab stops, delimiter merging, Run guard | M |
-| 5 | Same completion in the floating script bar, Return rules | S/M |
+| 5 | Return and Escape routing for the Script View window | S/M |
 | 6 | README paragraph and a Help “Script commands” page | S |
 
 ### Testing

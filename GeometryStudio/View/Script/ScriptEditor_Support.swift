@@ -3,11 +3,9 @@
 
 import AppKit
 
-/// A scroll view that keeps the text view filling the visible width, or lets
-/// a single-line bar grow horizontally with its command.
+/// A scroll view that keeps the text view filling the visible width and at
+/// least the visible height.
 final class ScriptEditorScrollView: NSScrollView {
-    var isSingleLine = false
-
     override func tile() {
         super.tile()
         guard let textView = documentView as? NSTextView else {
@@ -17,18 +15,10 @@ final class ScriptEditorScrollView: NSScrollView {
         guard content.width > 0 else {
             return
         }
-        if isSingleLine {
-            let width = max(content.width, textView.frame.width)
-            let height = max(content.height, textView.frame.height)
-            if textView.frame.size != NSSize(width: width, height: height) {
-                textView.frame = NSRect(x: 0, y: 0, width: width, height: height)
-            }
-        } else {
-            let height = max(content.height, textView.frame.height)
-            if abs(textView.frame.width - content.width) > 0.5
-                || abs(textView.frame.height - height) > 0.5 {
-                textView.frame = NSRect(x: 0, y: 0, width: content.width, height: height)
-            }
+        let height = max(content.height, textView.frame.height)
+        if abs(textView.frame.width - content.width) > 0.5
+            || abs(textView.frame.height - height) > 0.5 {
+            textView.frame = NSRect(x: 0, y: 0, width: content.width, height: height)
         }
     }
 }

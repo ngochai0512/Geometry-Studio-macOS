@@ -1,4 +1,4 @@
-// The script sheet: the full script editor with Generate, Copy, Print and Run.
+// The Script View window content and its standalone window controller.
 
 import AppKit
 import SwiftUI
@@ -7,6 +7,8 @@ import SwiftUI
 /// Print and Run. Running skips lines whose names are already in the sketch.
 struct ScriptSheet: View {
     @Bindable var model: SketchModel
+    /// Closes the standalone window; nil falls back to the environment's dismiss.
+    var onClose: (@MainActor () -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
@@ -14,26 +16,15 @@ struct ScriptSheet: View {
     @State private var report: String?
     @State private var reportIsError = false
 
-    /// Creates the sheet for one sketch model.
-    init(model: SketchModel) {
+    /// Creates the script view for one sketch model.
+    init(model: SketchModel, onClose: (@MainActor () -> Void)? = nil) {
         _model = Bindable(wrappedValue: model)
+        self.onClose = onClose
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Script View")
-                    .font(.title3.weight(.semibold))
-                Text("One command per line. Names already in the sketch are skipped, so Run only adds what is new.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-
-            Divider()
-
-            ScriptEditor(text: $text, onCancel: { dismiss() }) { source, caret in
+            ScriptEditor(text: $text, onCancel: { close() }) { source, caret in
                 completionSuggestions(in: source, caret: caret)
             }
             .frame(maxWidth: .infinity, minHeight: 320, maxHeight: .infinity)
@@ -52,6 +43,16 @@ struct ScriptSheet: View {
         .onChange(of: text) { _, _ in
             report = nil
             reportIsError = false
+        }
+    }
+
+    /// Closes the standalone window, or dismisses the environment presentation
+    /// when no close handler was supplied.
+    private func close() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
         }
     }
 
@@ -105,7 +106,7 @@ struct ScriptSheet: View {
             .help("Run the script (⌘⏎)")
             .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Done") {
-                dismiss()
+                close()
             }
             .keyboardShortcut(.cancelAction)
         }
@@ -172,6 +173,58 @@ struct ScriptSheet: View {
         }
         report = printed ? "Printed the script" : "Printing cancelled"
         reportIsError = false
+    }
+}
+
+/// Owns the standalone Script View window for one sketch. The window uses the
+/// standard macOS title bar with close, minimize and zoom buttons, reuses its
+/// saved frame, and rebuilds fresh editor content each time it is reopened.
+@MainActor
+final class ScriptWindowController {
+    private let model: SketchModel
+    private var window: NSWindow?
+
+    /// Creates a controller for one sketch model.
+    init(model: SketchModel) {
+        self.model = model
+    }
+
+    /// Shows the window, focusing an open one or rebuilding a closed one.
+    func show() {
+        let window = self.window ?? makeWindow()
+        if window.isVisible || window.isMiniaturized {
+            window.deminiaturize(nil)
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        let content = ScriptSheet(model: model) { [weak self] in
+            self?.window?.close()
+        }
+        window.contentView = NSHostingView(rootView: content)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// Closes the window if it exists.
+    func close() {
+        window?.close()
+    }
+
+    /// Builds the standard titled window the first time it is needed.
+    private func makeWindow() -> NSWindow {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 760, height: 620),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = String(localized: "Script View")
+        window.isReleasedWhenClosed = false
+        window.contentMinSize = NSSize(width: 640, height: 520)
+        window.tabbingMode = .disallowed
+        window.center()
+        _ = window.setFrameAutosaveName("ScriptViewWindow")
+        self.window = window
+        return window
     }
 }
 

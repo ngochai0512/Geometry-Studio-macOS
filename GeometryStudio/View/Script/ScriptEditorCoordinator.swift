@@ -51,9 +51,8 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         }
     }
 
-    /// Handles the completion keys while the list is open; otherwise routes
-    /// Return and Escape to the bar or lets the text view keep its normal
-    /// editing behaviour.
+    /// Handles the completion and snippet keys while they are active;
+    /// otherwise lets the text view keep its normal editing behaviour.
     func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         switch commandSelector {
         case #selector(NSResponder.moveUp(_:)):
@@ -70,15 +69,11 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
             return true
         case #selector(NSResponder.insertNewline(_:)),
              #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)):
-            if panel.isVisible {
-                accept(selectedIndex)
-                return true
+            guard panel.isVisible else {
+                return false
             }
-            if let onSubmit = parent.onSubmit {
-                onSubmit()
-                return true
-            }
-            return false
+            accept(selectedIndex)
+            return true
         case #selector(NSResponder.insertTab(_:)):
             if panel.isVisible {
                 accept(selectedIndex)
@@ -119,10 +114,12 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         let initial = !hasFocused || wasEmpty
         textView.string = value
         textView.undoManager?.removeAllActions()
-        let length = (value as NSString).length
-        textView.setSelectedRange(NSRange(location: initial ? 0 : length, length: 0))
+        let location = initial
+            ? ScriptSnippet.offsetAfterLeadingComments(in: value)
+            : (value as NSString).length
+        textView.setSelectedRange(NSRange(location: location, length: 0))
         if initial {
-            textView.scrollRangeToVisible(NSRange(location: 0, length: 0))
+            textView.scrollRangeToVisible(NSRange(location: location, length: 0))
         }
         hidePanel()
     }
@@ -373,7 +370,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
 
     /// Moves the caret to the end of the line when a snippet placeholder is
     /// still active there, finishing snippet navigation without closing the
-    /// sheet or the bar. Returns whether the caret moved.
+    /// window. Returns whether the caret moved.
     private func finishSnippetIfActive() -> Bool {
         guard let textView else {
             return false

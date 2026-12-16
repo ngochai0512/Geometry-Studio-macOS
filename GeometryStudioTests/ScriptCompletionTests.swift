@@ -498,6 +498,23 @@ struct ScriptCompletionTests {
         #expect(ScriptSnippet.placeholderRanges(in: "").isEmpty)
     }
 
+    /// Verifies that the initial caret skips leading comment lines and stops
+    /// before the first command or blank line.
+    @Test("initial caret follows the leading comments")
+    func initialCaretOffset() {
+        let script = "# Geometry Studio script\n# One command per line\n\n(1, 2)\n"
+        let offset = ScriptSnippet.offsetAfterLeadingComments(in: script)
+        #expect(offset == 48)
+        let index = script.utf16.index(script.utf16.startIndex, offsetBy: offset)
+        let rest = String(script[index...])
+        #expect(rest.hasPrefix("\n(1, 2)"))
+
+        #expect(ScriptSnippet.offsetAfterLeadingComments(in: "# only") == 6)
+        #expect(ScriptSnippet.offsetAfterLeadingComments(in: "# a\n# b\n") == 8)
+        #expect(ScriptSnippet.offsetAfterLeadingComments(in: "A = (1, 2)") == 0)
+        #expect(ScriptSnippet.offsetAfterLeadingComments(in: "") == 0)
+    }
+
     /// Verifies the pure Tab/Shift-Tab and Escape selection rules used by the
     /// editor, without needing a text view.
     @Test("snippet selection helpers step and finish")

@@ -22,11 +22,8 @@ struct ContentView: View {
     @State var showPalette = false
     @State var showHistory = false
     @State var showCustomTools = false
-    @State var showScript = false
-    @State var showScriptInput = false
-    @State var scriptInput = ""
-    /// The floating script bar's window, created the first time it opens.
-    @State var scriptPanel: ScriptPanelController?
+    /// The standalone Script View window, created the first time it opens.
+    @State var scriptWindow: ScriptWindowController?
     @State var recentPalette: [String] = []
     @State var exportNotice: ExportNotice?
     @State var enteredFullScreen = false
@@ -144,18 +141,8 @@ struct ContentView: View {
             .onAppear(perform: installScrollMonitor)
             .onAppear(perform: installKeyMonitor)
             // Suspend the tool keys while the palette is open.
-            .onChange(of: showPalette) { _, open in
-                if open {
-                    showScriptInput = false
-                }
+            .onChange(of: showPalette) { _, _ in
                 applyPaletteChange()
-            }
-            // The script bar is its own window, so it does not take the tool keys.
-            .onChange(of: showScriptInput) { _, open in
-                if open {
-                    showPalette = false
-                }
-                syncScriptPanel(open)
             }
             .onAppear {
                 ActiveSketch.model = model
@@ -164,8 +151,8 @@ struct ContentView: View {
             .onDisappear {
                 removeEventMonitors()
                 MainActor.assumeIsolated {
-                    scriptPanel?.close()
-                    scriptPanel = nil
+                    scriptWindow?.close()
+                    scriptWindow = nil
                 }
                 if ActiveSketch.model === model {
                     ActiveSketch.model = nil
@@ -242,11 +229,7 @@ struct ContentView: View {
                 showCustomTools = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .openScript)) { _ in
-                showScript = true
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .openScriptInput)) { _ in
-                showPalette = false
-                showScriptInput = true
+                openScriptWindow()
             }
             .onReceive(NotificationCenter.default.publisher(for: .openTips)) { _ in
                 welcomeFirstRun = false
@@ -300,9 +283,6 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showCustomTools) {
                 CustomToolsSheet(model: model)
-            }
-            .sheet(isPresented: $showScript) {
-                ScriptSheet(model: model)
             }
             .sheet(isPresented: $model.showAbout) { AboutView() }
     }
