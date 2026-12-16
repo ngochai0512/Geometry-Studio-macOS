@@ -1,9 +1,10 @@
 # PLAN — Shipped Work and Planned Features
 
-This file records what Geometry Studio ships, how a 3D mathematical-geometry
-sketchpad would be built on top of it, the teaching and sharing features planned
-next, and the one backlog item brought back deliberately: iCloud Drive sync
-(#38). It was first written as a backlog on
+This file records what Geometry Studio ships — including script command
+completion (item 82) — how a 3D mathematical-geometry sketchpad would be built
+on top of it, the teaching and sharing features planned next, and the one
+backlog item brought back deliberately: iCloud Drive sync (#38). It was first
+written as a backlog on
 2026-11-16 and pruned on 2026-12-11: every item still listed under the shipped
 tiers is implemented, and the other unfinished backlog work was removed rather
 than carried forward. Item numbers are stable identifiers, so the tables have
@@ -22,7 +23,7 @@ and the inspector/measure UI (`View/Inspector/InspectorView.swift`,
 
 ## Status snapshot
 
-Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing with fading tails and a configurable length, adaptive loci, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned `.gso` archive save/open (a ZIP holding readable `document.json`), document-based windows with autosave, Versions, Open Recent and tabs, crash-recovery checkpoints that reopen where you left off, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gso` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, hot text in captions, a double-click object action menu and a script view with a floating command bar, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, a Quick Look preview from the stored
+Implemented today: 10 tools, construction and measurement commands, 4 transforms, graph with function plots and snapping, an unbounded Core Graphics grid with adaptive per-axis 1-2-5 spacing, a persistent inspector (layers, style, definitions, editable coordinates, radius, length and angle), labels and captions, animation, tracing with fading tails and a configurable length, adaptive loci, calculations, named undo/redo with history menu (80 deep) and an undo history panel, custom tools saved with the sketch, versioned `.gso` archive save/open (a ZIP holding readable `document.json`), document-based windows with autosave, Versions, Open Recent and tabs, crash-recovery checkpoints that reopen where you left off, window restoration and Stage Manager-ready full screen, preferences for new sketches, printing with page setup, export to vector PDF, SVG and PNG, an XcodeGen-built app bundle with exported `gso` type and icon, CI plus tagged GitHub releases, `--screenshot` mode, arc fills, circle by radius, a hand/pan tool, a construction protocol, measurement tables, hot text in captions, a double-click object action menu and a script view with a floating command bar and IDE-style command completion with snippet templates, smart guides, angle snapping, an isometric grid, a persistent layer list with search/filter/lock/order, in-place label editing, on-canvas transform handles, duplicate and cross-document copy/paste, onboarding tips with a built-in triangle sample, a command palette, live drag and creation readouts and selection area/perimeter, a share sheet for PDF and PNG, a Quick Look preview from the stored
 preview image, an evaluation cache and hit-test grid, seeded fuzz tests, canvas themes with an automatic dark mode and custom tints, math label markup, VoiceOver object descriptions with keyboard nudging and space-panning, and a presentation mode. GeoGebra `.ggb` remains a secondary import/export format, and Settings can make it the default for new sketches; `.gsp` is no longer read or written.
 
 ## Tier 1 — Foundations (shipped)
@@ -332,6 +333,117 @@ Geometry Studio can open and step through it.
   editing no.
 - Open: a future 3D scene should replay camera moves as steps too; the step
   model is dimension-agnostic, so this is additive.
+
+## Script command completion (item 82)
+
+**Status:** implemented across all six phases — `Model/ScriptCatalog.swift`,
+`Model/ScriptCompletion.swift`, `View/Script/ScriptEditor.swift`,
+`View/Script/ScriptCompletionPanel.swift`, the Script commands Help topic and
+the README section.
+
+**Why.** Script View (#27) and the floating script bar build a construction
+faster than the tools, but the language has to be remembered: ~38 commands,
+their aliases and each argument type are only visible in the source. The
+vocabulary is closed and already parsed by `SketchScript`, so completion can be
+deterministic — no model, no learning, no network.
+
+### Goal
+
+IDE-style completion in both script surfaces. Typing `se` lists `Segment`
+first; Return accepts it, inserts the call shape and selects the first argument.
+For a text argument the selection sits inside the quotes, so choosing `Function`
+and typing lands inside `Function("…")` the way `print` does in Xcode.
+
+### Behaviour
+
+- **Accept.** Return accepts the highlighted row; in the floating bar that
+  Return must not also run the script. Tab also accepts, then advances through
+  the inserted argument slots. Esc closes the list first and only then does
+  what it already does (close the bar, cancel the sheet). Clicking a row
+  accepts it without moving keyboard focus.
+- **Trigger.** Automatic after one identifier character at a statement head,
+  after `=`, `(` or `,`; ⌃Space opens it explicitly. Suppressed inside quoted
+  text, after `#`, in numbers, while IME marked text is active, and after an
+  Esc until the next character.
+- **Templates.** A command inserts its required arguments as `<#…#>`
+  placeholders, selected in order: `Segment(<#point#>, <#point#>)`,
+  `Circle(<#center#>, <#point or radius#>)`, `Function("<#expression#>")`,
+  `Text(<#x#>, <#y#>, "<#caption#>")`. Optional trailing arguments
+  (`Intersect`, `Tangent`) are omitted; variadic `Polygon` inserts one point
+  slot. Placeholders stay English with the command vocabulary; popover and
+  status copy is localized.
+- **Merging.** If the user already typed `(` or `)`, accepting reuses it rather
+  than producing `Segment((` or `))`.
+- **Incomplete snippets.** While a line holds `<#…#>` the footer says
+  “Tab: next argument · Esc: finish”, and Run refuses with “Fill the
+  highlighted arguments first” instead of a raw parser error.
+- **Undo.** One acceptance is one undo step; Tab moves selection without
+  editing.
+
+### Contexts and ranking
+
+| Caret position | Suggestions |
+| --- | --- |
+| Line start / after `=` | Commands; labels after `=` |
+| `Name(▮` / after a top-level comma | Objects and nested commands that fit that argument |
+| Text or number argument | No name list; the template supplies `""` or the hint |
+| Inside `"…"` or a comment | Nothing |
+
+A tolerant scanner tracks quotes, parentheses and top-level commas; it does not
+call `SketchScript.statements(in:)`, which rejects a half-typed line. Each
+candidate is scored: exact prefix, then case-insensitive prefix, then
+camel/subsequence, then the same against aliases; kind compatibility, the
+current selection and accepted-command recency break ties; canonical before
+alias, shorter name, then alphabetical. Object labels match case- and
+diacritic-insensitively but insert exactly. The list caps at 12 rows.
+
+### Architecture
+
+- **One registry.** `Model/ScriptCatalog.swift` holds `ScriptCommandID` (one
+  case per command), canonical spelling, aliases, argument kinds, optional
+  count, variadic flag and produced kind. The runner switches on the id with no
+  `default`, so the compiler keeps the registry and the executor in step; error
+  messages keep the user's typed spelling.
+- **Pure engine.** `Model/ScriptCompletion.swift` returns the replacement
+  range, ranked suggestions and the template; it takes a value snapshot of the
+  sketch so tests need no window.
+- **One editor.** `View/Script/ScriptEditor.swift` wraps `NSTextView`
+  (multi-line in Script View, single-line in the bar), owns caret geometry and
+  key handling, and hosts a non-activating suggestion panel so the text view
+  keeps first responder.
+- **No ML.** Ranking is rules; “recently accepted” is an optional small MRU
+  list, not a model.
+
+### Phases
+
+| Phase | Work | Effort |
+| --- | --- | --- |
+| 1 | Command registry and exhaustive dispatch, no behaviour change | S |
+| 2 | Tolerant context scanner, ranking, templates and pure tests | M |
+| 3 | `NSTextView` editor and suggestion panel in Script View | M/L |
+| 4 | Snippet placeholders, Tab stops, delimiter merging, Run guard | M |
+| 5 | Same completion in the floating script bar, Return rules | S/M |
+| 6 | README paragraph and a Help “Script commands” page | S |
+
+### Testing
+
+Pure `ScriptCompletionTests` cover ranking (`se`, `pr`, aliases, subsequence),
+contexts, quotes and comments, kind filtering, bound names, template snapshots
+for every id, merging and Tab order. `ScriptTests` gains registry parity,
+`MeasureKind` coverage and a smoke run per command. UI is checked by hand in
+both surfaces, as `AGENTS.md` requires for views; the string catalog and symbol
+generation are checked before committing.
+
+### Non-goals
+
+- Inline ghost text or completion in the ⌘K palette (the palette already
+  filters fuzzily).
+- Natural-language input, learned ranking or a shipped model.
+- Completing optional trailing arguments or inventing geometry.
+
+**Exit criteria:** typing a prefix in either surface, pressing Return and
+Tabbing through arguments builds the command without touching the mouse, and a
+sketch with hundreds of objects still opens the list instantly.
 
 ---
 

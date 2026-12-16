@@ -51,6 +51,8 @@ A real Mac document app: autosave, Versions, tabs, multiple windows, and window 
 **Write it as a script**
 Click the script button in the toolbar (or press `⌥⌘S`) to type commands on a small floating bar — drag its handle to move it — and press Return to build them. View > Script View opens the full editor, where the whole sketch appears as commands — one per line — to edit, copy, print or run. Type `A = (1, 2)`, then `B = (4, 5)`, then `Line(A, B)`, `Segment(A, B)`, `Circle(A, B)`, `Midpoint(A, B)` or `PerpendicularLine(A, Line(A, B))`; coordinates are in the canvas unit. Running skips names the sketch already has, so you can extend a script and run it again without duplicates.
 
+Start typing a command on either surface and a suggestion list appears: Return or Tab accepts the highlighted command and inserts its call with highlighted `<#…#>` argument slots, which you step through with Tab and Shift-Tab (Esc finishes the snippet). Argument positions suggest objects in the sketch and earlier lines, parentheses already typed are reused, and ⌃Space opens the list on demand. Run waits until every highlighted argument is filled. Help > Geometry Studio Help has a Script commands page with every command, signature and alias.
+
 A few thoughtful touches: smart guides and snapping with haptics (switch haptics off in Settings), ⌘K command palette, a double-click object action menu, named undo history (80 steps), construction protocol, ten point marker shapes with a default in Settings, math labels (`x^{2}`, `\alpha`, `\overline{AB}`), light/dark/paper canvas themes, a customizable toolbar (View > Customize Toolbar…, or right-click the toolbar, to reorder, hide and restore items), and VoiceOver descriptions.
 
 ![Settings](Screenshots/settings.png)

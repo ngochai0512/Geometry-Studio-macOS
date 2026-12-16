@@ -10,6 +10,7 @@ struct HelpTopic: Identifiable, Hashable, Sendable {
         case basics
         case tools
         case constructions
+        case scripts
         case recipes
 
         var id: String {
@@ -24,6 +25,8 @@ struct HelpTopic: Identifiable, Hashable, Sendable {
                 return Strings.Help.categoryTools
             case .constructions:
                 return Strings.Help.categoryConstructions
+            case .scripts:
+                return Strings.Help.categoryScripts
             case .recipes:
                 return Strings.Help.categoryRecipes
             }
@@ -37,9 +40,25 @@ struct HelpTopic: Identifiable, Hashable, Sendable {
                 return "pencil.tip"
             case .constructions:
                 return "compass.drawing"
+            case .scripts:
+                return "terminal"
             case .recipes:
                 return "triangle"
             }
+        }
+    }
+
+    /// One row in an optional reference table on a topic page.
+    struct ReferenceRow: Hashable, Sendable {
+        let name: String
+        let signature: String
+        let aliases: [String]
+
+        /// Creates one reference row with an optional list of aliases.
+        init(name: String, signature: String, aliases: [String] = []) {
+            self.name = name
+            self.signature = signature
+            self.aliases = aliases
         }
     }
 
@@ -52,6 +71,10 @@ struct HelpTopic: Identifiable, Hashable, Sendable {
     var keywords: [String] = []
     /// IDs of topics to offer at the foot of the page.
     var related: [String] = []
+    /// Heading for the optional reference table shown under the steps.
+    var referenceHeading: String?
+    /// Rows of the optional command reference table.
+    var reference: [ReferenceRow] = []
 
     /// Reports whether any searchable field contains `query`, ignoring case and
     /// diacritics so "truc tam" also finds "trực tâm".
@@ -69,7 +92,7 @@ struct HelpTopic: Identifiable, Hashable, Sendable {
 /// same enums the menus use, so a renamed tool or command cannot leave the help
 /// behind; a test enforces one page per case.
 enum HelpLibrary {
-    static let topics: [HelpTopic] = basics + toolTopics + constructionTopics + recipeTopics
+    static let topics: [HelpTopic] = basics + toolTopics + constructionTopics + scriptTopics + recipeTopics
 
     /// Returns the topic with `id`, or nil when a related link is stale.
     static func topic(with id: String) -> HelpTopic? {
@@ -177,6 +200,34 @@ enum HelpLibrary {
             return ["quỹ tích"]
         case .constructionProtocol:
             return ["các bước", "protocol"]
+        }
+    }
+
+    // MARK: scripts
+
+    private static var scriptTopics: [HelpTopic] {
+        [HelpTopic(id: "script.commands", category: .scripts,
+                   title: Strings.Help.scriptTitle,
+                   summary: Strings.Help.scriptSummary,
+                   steps: Strings.Help.scriptSteps,
+                   shortcut: "⌃Space",
+                   keywords: ["script", "command", "completion", "snippet",
+                              "autocomplete", "kịch bản", "lệnh", "gợi ý"]
+                       + ScriptCatalog.commands.map(\.name)
+                       + ScriptCatalog.commands.flatMap(\.aliases),
+                   referenceHeading: Strings.Help.commandsHeading,
+                   reference: scriptCommandRows)]
+    }
+
+    /// The help table lists every registry command, so a new command cannot
+    /// be added without appearing here.
+    private static var scriptCommandRows: [HelpTopic.ReferenceRow] {
+        ScriptCatalog.commands.map { command in
+            HelpTopic.ReferenceRow(
+                name: command.name,
+                signature: ScriptCompletion.signature(for: command),
+                aliases: command.aliases
+            )
         }
     }
 

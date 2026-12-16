@@ -102,6 +102,9 @@ struct HelpTopicView: View {
                     shortcutRow(shortcut)
                 }
                 steps
+                if !topic.reference.isEmpty {
+                    referenceSection
+                }
                 if !relatedTopics.isEmpty {
                     related
                 }
@@ -164,6 +167,32 @@ struct HelpTopicView: View {
                 }
             }
         }
+    }
+
+    private var referenceSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(verbatim: topic.referenceHeading ?? Strings.Help.commandsHeading)
+                .font(.title3.weight(.semibold))
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+                ForEach(Array(topic.reference.enumerated()), id: \.offset) { _, row in
+                    GridRow(alignment: .firstTextBaseline) {
+                        Text(verbatim: row.name)
+                            .font(.system(.body, design: .monospaced).weight(.semibold))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: row.signature.isEmpty ? "—" : row.signature)
+                                .font(.system(.body, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                            if !row.aliases.isEmpty {
+                                Text(verbatim: Strings.Help.scriptAliases(row.aliases))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
     }
 
     private var related: some View {
