@@ -10,8 +10,10 @@ struct ScriptEditor: NSViewRepresentable {
 
     /// The script text, kept in sync with the text view.
     @Binding var text: String
-    /// Called when Escape is pressed with no completion list open.
-    let onCancel: (@MainActor () -> Void)?
+    /// Reports whether snippet placeholder navigation is active at the caret.
+    let onSnippetActivityChange: (@MainActor (Bool) -> Void)?
+    /// Called after a suggestion is accepted, so the host can remember recency.
+    let onAccept: (@MainActor (ScriptCompletionSuggestion) -> Void)?
     /// The accessibility label of the text view.
     let accessibilityLabel: String
     /// Returns ranked suggestions for the text and caret; empty hides the list.
@@ -19,12 +21,14 @@ struct ScriptEditor: NSViewRepresentable {
 
     /// Creates the editor bound to the script text and completion source.
     init(text: Binding<String>,
-         onCancel: (@MainActor () -> Void)? = nil,
+         onSnippetActivityChange: (@MainActor (Bool) -> Void)? = nil,
+         onAccept: (@MainActor (ScriptCompletionSuggestion) -> Void)? = nil,
          accessibilityLabel: String = String(localized: "Sketch script"),
          completionProvider: @escaping @MainActor (String, String.Index)
              -> [ScriptCompletionSuggestion]) {
         _text = text
-        self.onCancel = onCancel
+        self.onSnippetActivityChange = onSnippetActivityChange
+        self.onAccept = onAccept
         self.accessibilityLabel = accessibilityLabel
         self.completionProvider = completionProvider
     }
@@ -71,6 +75,10 @@ struct ScriptEditor: NSViewRepresentable {
             height: CGFloat.greatestFiniteMagnitude
         )
         textView.string = text
+        if !text.isEmpty {
+            let location = ScriptSnippet.offsetAfterLeadingComments(in: text)
+            textView.setSelectedRange(NSRange(location: location, length: 0))
+        }
         textView.setAccessibilityLabel(accessibilityLabel)
         scrollView.documentView = textView
 

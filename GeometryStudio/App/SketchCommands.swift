@@ -393,6 +393,10 @@ struct SketchCommands: Commands {
         }
         .keyboardShortcut("s", modifiers: [.command, .option])
         .disabled(model == nil)
+        Button("Complete Script") {
+            _ = NSApp.sendAction(#selector(NSTextView.complete(_:)), to: nil, from: nil)
+        }
+        .keyboardShortcut(.escape, modifiers: [.option])
         Divider()
         Button("Customize Toolbar…") {
             (NSApp.keyWindow ?? NSApp.mainWindow)?.runToolbarCustomizationPalette(nil)

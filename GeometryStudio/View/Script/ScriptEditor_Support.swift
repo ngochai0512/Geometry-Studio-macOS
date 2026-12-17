@@ -15,10 +15,11 @@ final class ScriptEditorScrollView: NSScrollView {
         guard content.width > 0 else {
             return
         }
-        let height = max(content.height, textView.frame.height)
-        if abs(textView.frame.width - content.width) > 0.5
+        let width = max(content.width, 1)
+        let height = max(content.height, textView.frame.height, 1)
+        if abs(textView.frame.width - width) > 0.5
             || abs(textView.frame.height - height) > 0.5 {
-            textView.frame = NSRect(x: 0, y: 0, width: content.width, height: height)
+            textView.frame = NSRect(x: 0, y: 0, width: width, height: height)
         }
     }
 }
@@ -54,7 +55,17 @@ final class ScriptCompletionTextView: NSTextView {
             onTriggerCompletion?()
             return
         }
+        if event.keyCode == 96 {
+            onTriggerCompletion?()
+            return
+        }
         super.keyDown(with: event)
+    }
+
+    /// Routes the standard `complete:` key binding (⌥Esc) to the completion
+    /// panel instead of AppKit's text completion popup.
+    override func complete(_ sender: Any?) {
+        onTriggerCompletion?()
     }
 
     @objc private func windowDidResignKey() {

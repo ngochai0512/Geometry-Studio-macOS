@@ -117,12 +117,25 @@ struct ScriptCompletionTests {
         ])
     }
 
-    /// Verifies that aliases resolve to the canonical command.
+    /// Verifies that aliases resolve to the canonical command and the detail
+    /// mentions the alias that matched.
     @Test("aliases resolve to their canonical commands")
-    func aliases() {
+    func aliases() throws {
         #expect(titles("plot").first == "Function")
         #expect(titles("caption").first == "Text")
         #expect(titles("perpendicular").first == "PerpendicularLine")
+        let plot = try #require(complete("plot").first)
+        #expect(plot.title == "Function")
+        #expect(plot.detail.contains("Plot"))
+    }
+
+    /// Verifies that an explicit empty query lists commands alphabetically.
+    @Test("an empty query lists commands alphabetically")
+    func emptyQueryOrder() {
+        let result = titles("")
+        #expect(result.first == "Abscissa")
+        let sorted = result.sorted { $0.lowercased() < $1.lowercased() }
+        #expect(result == sorted)
     }
 
     /// Verifies that a non-prefix subsequence and a camel-case initialism
@@ -277,7 +290,7 @@ struct ScriptCompletionTests {
         #expect(text("Function") == "Function(\"<#expression#>\")")
         #expect(text("Text") == "Text(<#x#>, <#y#>, \"<#caption#>\")")
         #expect(text("Intersect") == "Intersect(<#path#>, <#path#>)")
-        #expect(text("Polygon") == "Polygon(<#point#>)")
+        #expect(text("Polygon") == "Polygon(<#point#>, <#point#>, <#point#>)")
         #expect(text("Tangent") == "Tangent(<#object#>, <#object#>)")
         #expect(text("AngleBisector") == "AngleBisector(<#point#>, <#vertex#>, <#point#>)")
         #expect(text("Angle") == "Angle(<#first point#>, <#vertex#>, <#second point#>)")
@@ -302,7 +315,7 @@ struct ScriptCompletionTests {
             "Circle": "Circle(<#center#>, <#point or radius#>)",
             "Arc": "Arc(<#circle#>, <#start point#>, <#end point#>)",
             "ArcThrough": "ArcThrough(<#point#>, <#point#>, <#point#>)",
-            "Polygon": "Polygon(<#point#>)",
+            "Polygon": "Polygon(<#point#>, <#point#>, <#point#>)",
             "Angle": "Angle(<#first point#>, <#vertex#>, <#second point#>)",
             "Vector": "Vector(<#point#>, <#point#>)",
             "Tangent": "Tangent(<#object#>, <#object#>)",
@@ -344,7 +357,7 @@ struct ScriptCompletionTests {
             let template = ScriptCompletion.template(for: command)
             #expect(template.text.hasPrefix(command.name + "("))
             #expect(template.text.hasSuffix(")"))
-            #expect(template.slotRanges.count == command.arguments.count)
+            #expect(template.slotRanges.count == command.minimumArgumentCount)
             #expect(template.slotLabels.allSatisfy { !$0.isEmpty })
             #expect(!ScriptCompletion.signature(for: command).isEmpty)
         }
@@ -421,6 +434,30 @@ struct ScriptCompletionTests {
                                              replacing: tokenContext.replacementRange)
         #expect(edit.text == "s = Segment(<#point#>, <#point#>)")
         #expect(edit.caret == edit.slots[0].lowerBound)
+        #expect(edit.replacement == "Segment(<#point#>, <#point#>)")
+        #expect(source[edit.replacedRange] == "Seg")
+    }
+
+    /// Verifies that accepting inside a multi-line script replaces only the
+    /// token and keeps every other line intact, with slots measured in the new
+    /// full text.
+    @Test("accepting inside a multi-line script keeps the rest intact")
+    func applyingInsideScript() throws {
+        let source = "# Geometry Studio script\n# One command per line\n\nLine\nA = (1, 2)\n"
+        let line = try #require(source.range(of: "Line"))
+        let caretOffset = source.distance(from: source.startIndex, to: line.upperBound)
+        let tokenContext = try #require(context(source, at: caretOffset))
+        let suggestion = try #require(complete(source, at: caretOffset).first)
+        #expect(suggestion.title == "Line")
+        let edit = ScriptCompletion.applying(suggestion, to: source,
+                                             replacing: tokenContext.replacementRange)
+        #expect(edit.text == "# Geometry Studio script\n# One command per line\n\nLine(<#point#>, <#point#>)\nA = (1, 2)\n")
+        #expect(edit.replacement == "Line(<#point#>, <#point#>)")
+        #expect(source[edit.replacedRange] == "Line")
+        #expect(edit.slots.count == 2)
+        #expect(String(edit.text[edit.slots[0]]) == "<#point#>")
+        #expect(String(edit.text[edit.slots[1]]) == "<#point#>")
+        #expect(edit.caret == edit.slots[0].lowerBound)
     }
 
     /// Verifies that empty parentheses the user already typed are filled with
@@ -436,6 +473,8 @@ struct ScriptCompletionTests {
         #expect(edit.text == "Segment(<#point#>, <#point#>)")
         #expect(edit.slots.count == 2)
         #expect(edit.caret == edit.slots[0].lowerBound)
+        #expect(edit.replacement == "Segment(<#point#>, <#point#>)")
+        #expect(source[edit.replacedRange] == "Segment()")
     }
 
     /// Verifies that existing non-empty arguments are left untouched.
@@ -449,6 +488,8 @@ struct ScriptCompletionTests {
         #expect(edit.text == "Segment(A, B)")
         #expect(edit.slots.isEmpty)
         #expect(edit.text.distance(from: edit.text.startIndex, to: edit.caret) == 7)
+        #expect(edit.replacement == "Segment")
+        #expect(source[edit.replacedRange] == "Segment")
     }
 
     /// Verifies that spaces before the parentheses and a partial name still
@@ -496,6 +537,20 @@ struct ScriptCompletionTests {
         #expect(String(text[line]) == "Text(1, 2, \"<#caption#>\")")
         #expect(ScriptSnippet.placeholderRanges(in: "Segment(<#point").isEmpty)
         #expect(ScriptSnippet.placeholderRanges(in: "").isEmpty)
+        let crossLine = "Segment(<#point\nNext(<#point#>)"
+        #expect(ScriptSnippet.placeholderRanges(in: crossLine)
+            .map { String(crossLine[$0]) } == ["<#point#>"])
+
+        // Comments and unclosed markers are ignored; quoted placeholders remain.
+        let commented = "# <#comment#>\nSegment(<#point#>) # <#tail#>"
+        #expect(ScriptSnippet.placeholderRanges(in: commented)
+            .map { String(commented[$0]) } == ["<#point#>"])
+        let unclosed = "# <#point\nSegment(<#point#>)"
+        #expect(ScriptSnippet.placeholderRanges(in: unclosed)
+            .map { String(unclosed[$0]) } == ["<#point#>"])
+        let quoted = "Text(1, 2, \"# <#caption#>\")"
+        #expect(ScriptSnippet.placeholderRanges(in: quoted)
+            .map { String(quoted[$0]) } == ["<#caption#>"])
     }
 
     /// Verifies that the initial caret skips leading comment lines and stops

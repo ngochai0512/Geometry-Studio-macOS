@@ -7,27 +7,37 @@ import SwiftUI
 /// Print and Run. Running skips lines whose names are already in the sketch.
 struct ScriptSheet: View {
     @Bindable var model: SketchModel
+    /// The script text, owned by the window controller so a closed window does
+    /// not discard the draft.
+    @Binding var text: String
     /// Closes the standalone window; nil falls back to the environment's dismiss.
     var onClose: (@MainActor () -> Void)?
 
     @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    @State private var loaded = false
+    @State private var loaded: Bool
     @State private var report: String?
     @State private var reportIsError = false
+    @State private var snippetActive = false
+    @State private var recentCommands: [ScriptCommandID] = []
+    private static let recentCommandLimit = 5
 
-    /// Creates the script view for one sketch model.
-    init(model: SketchModel, onClose: (@MainActor () -> Void)? = nil) {
+    /// Creates the script view for one sketch model and draft binding.
+    init(model: SketchModel, text: Binding<String>, startsLoaded: Bool,
+         onClose: (@MainActor () -> Void)? = nil) {
         _model = Bindable(wrappedValue: model)
+        _text = text
+        _loaded = State(initialValue: startsLoaded)
         self.onClose = onClose
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            ScriptEditor(text: $text, onCancel: { close() }) { source, caret in
+            ScriptEditor(text: $text,
+                         onSnippetActivityChange: { snippetActive = $0 },
+                         onAccept: { remember($0) }) { source, caret in
                 completionSuggestions(in: source, caret: caret)
             }
-            .frame(maxWidth: .infinity, minHeight: 320, maxHeight: .infinity)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 320, maxHeight: .infinity)
 
             Divider()
 
@@ -64,7 +74,20 @@ struct ScriptSheet: View {
         }
         let objects = model.scriptCompletionObjects()
         let bindings = ScriptCompletion.bindings(in: source, before: caret)
-        return ScriptCompletion.suggestions(for: context, objects: objects, bindings: bindings)
+        return ScriptCompletion.suggestions(for: context, objects: objects,
+                                            bindings: bindings, recent: recentCommands)
+    }
+
+    /// Remembers an accepted command so it wins later prefix ties.
+    private func remember(_ suggestion: ScriptCompletionSuggestion) {
+        guard case .command(let id) = suggestion.kind else {
+            return
+        }
+        recentCommands.removeAll { $0 == id }
+        recentCommands.insert(id, at: 0)
+        if recentCommands.count > Self.recentCommandLimit {
+            recentCommands.removeLast(recentCommands.count - Self.recentCommandLimit)
+        }
     }
 
     /// The action row: Generate, Copy, Print, the parse status, Run and Done.
@@ -83,21 +106,22 @@ struct ScriptSheet: View {
             } label: {
                 Label("Copy", systemImage: "doc.on.doc")
             }
-            .disabled(text.isEmpty)
+            .disabled(text.isEmpty || ScriptSnippet.hasPlaceholder(text))
+            .help(Text(verbatim: String(localized: "Fill the highlighted arguments first")))
             Button {
                 printScript()
             } label: {
                 Label("Print", systemImage: "printer")
             }
-            .disabled(text.isEmpty)
-
-            Spacer(minLength: 8)
+            .disabled(text.isEmpty || ScriptSnippet.hasPlaceholder(text))
+            .help(Text(verbatim: String(localized: "Fill the highlighted arguments first")))
 
             Text(verbatim: status.message)
                 .font(.caption)
                 .foregroundStyle(status.isError ? Color.red : Color.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
 
             Button("Run") {
                 runScript()
@@ -108,7 +132,6 @@ struct ScriptSheet: View {
             Button("Done") {
                 close()
             }
-            .keyboardShortcut(.cancelAction)
         }
         .padding(12)
     }
@@ -119,8 +142,11 @@ struct ScriptSheet: View {
         if let report {
             return (report, reportIsError)
         }
-        if ScriptSnippet.hasPlaceholder(text) {
+        if snippetActive {
             return (String(localized: "Tab: next argument · Esc: finish"), false)
+        }
+        if ScriptSnippet.hasPlaceholder(text) {
+            return (String(localized: "Fill the highlighted arguments first"), false)
         }
         do {
             let count = try SketchScript.statements(in: text).count
@@ -177,19 +203,22 @@ struct ScriptSheet: View {
 }
 
 /// Owns the standalone Script View window for one sketch. The window uses the
-/// standard macOS title bar with close, minimize and zoom buttons, reuses its
-/// saved frame, and rebuilds fresh editor content each time it is reopened.
+/// standard macOS title bar with close, minimize and zoom buttons, tears its
+/// editor down when closed, and restores the in-memory draft when reopened.
 @MainActor
-final class ScriptWindowController {
+final class ScriptWindowController: NSObject, NSWindowDelegate {
     private let model: SketchModel
     private var window: NSWindow?
+    private var draft: String?
+    private var hasContent = false
 
     /// Creates a controller for one sketch model.
     init(model: SketchModel) {
         self.model = model
+        super.init()
     }
 
-    /// Shows the window, focusing an open one or rebuilding a closed one.
+    /// Shows the window, focusing an open one or restoring a closed draft.
     func show() {
         let window = self.window ?? makeWindow()
         if window.isVisible || window.isMiniaturized {
@@ -197,16 +226,33 @@ final class ScriptWindowController {
             window.makeKeyAndOrderFront(nil)
             return
         }
-        let content = ScriptSheet(model: model) { [weak self] in
-            self?.window?.close()
+        if !hasContent {
+            let binding = Binding<String>(
+                get: { [weak self] in self?.draft ?? "" },
+                set: { [weak self] in self?.draft = $0 }
+            )
+            let content = ScriptSheet(
+                model: model,
+                text: binding,
+                startsLoaded: draft != nil
+            ) { [weak self] in
+                self?.window?.close()
+            }
+            window.contentView = NSHostingView(rootView: content)
+            hasContent = true
         }
-        window.contentView = NSHostingView(rootView: content)
         window.makeKeyAndOrderFront(nil)
     }
 
     /// Closes the window if it exists.
     func close() {
         window?.close()
+    }
+
+    /// Releases the hosting view and editor resources when the window closes.
+    func windowWillClose(_ notification: Notification) {
+        window?.contentView = nil
+        hasContent = false
     }
 
     /// Builds the standard titled window the first time it is needed.
@@ -221,6 +267,7 @@ final class ScriptWindowController {
         window.isReleasedWhenClosed = false
         window.contentMinSize = NSSize(width: 640, height: 520)
         window.tabbingMode = .disallowed
+        window.delegate = self
         window.center()
         _ = window.setFrameAutosaveName("ScriptViewWindow")
         self.window = window
@@ -229,6 +276,7 @@ final class ScriptWindowController {
 }
 
 #Preview("Script View") {
-    ScriptSheet(model: SketchModel.sample())
+    @Previewable @State var text = ""
+    ScriptSheet(model: SketchModel.sample(), text: $text, startsLoaded: false)
         .frame(width: 700, height: 560)
 }

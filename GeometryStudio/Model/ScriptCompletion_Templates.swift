@@ -8,14 +8,21 @@ extension ScriptCompletion {
     // MARK: - Templates
 
     /// Returns the call template for a command: required arguments only, with
-    /// text arguments already wrapped in quotes.
+    /// text arguments already wrapped in quotes. A variadic command gets its
+    /// minimum argument count as slots.
     static func template(for command: ScriptCommand) -> ScriptTemplate {
         let labels = placeholderLabels(for: command)
+        let count = command.variadic
+            ? command.minimumArgumentCount
+            : command.arguments.count
         var text = command.name + "("
-        for (index, argument) in command.arguments.enumerated() {
+        for index in 0..<count {
             if index > 0 {
                 text += ", "
             }
+            let argument = index < command.arguments.count
+                ? command.arguments[index]
+                : (command.arguments.last ?? .object)
             let label = index < labels.count ? labels[index] : kindLabel(argument)
             switch argument {
             case .text:
@@ -51,17 +58,46 @@ extension ScriptCompletion {
         }
     }
 
-    /// Returns the argument signature shown beside a command in the list.
+    /// Returns the localized argument signature shown beside a command in the
+    /// completion list.
     static func signature(for command: ScriptCommand) -> String {
-        var parts = command.arguments.map(kindLabel)
+        var parts = command.arguments.map(kindDetailLabel)
         if command.variadic, let last = parts.popLast() {
             parts.append(last + "…")
         }
         return parts.joined(separator: ", ")
     }
 
-    /// Returns the English type word for an argument kind, used in signatures
-    /// and placeholder labels.
+    /// Returns the localized name for an argument kind shown in the list.
+    static func kindDetailLabel(_ argument: ScriptArgument) -> String {
+        switch argument {
+        case .number:
+            return String(localized: "number")
+        case .text:
+            return String(localized: "text")
+        case .point:
+            return String(localized: "point")
+        case .path:
+            return String(localized: "path")
+        case .straight:
+            return String(localized: "straight object")
+        case .circle:
+            return String(localized: "circle")
+        case .arc:
+            return String(localized: "arc")
+        case .polygon:
+            return String(localized: "polygon")
+        case .object:
+            return String(localized: "object")
+        case .solutionIndex:
+            return String(localized: "solution number")
+        case .pointOrNumber:
+            return String(localized: "point or radius")
+        }
+    }
+
+    /// Returns the English type word for an argument kind, used in templates'
+    /// placeholder labels so snippets stay in the script vocabulary.
     static func kindLabel(_ argument: ScriptArgument) -> String {
         switch argument {
         case .number:
@@ -89,27 +125,27 @@ extension ScriptCompletion {
         }
     }
 
-    /// Returns the English name of a produced kind, shown beside an object.
+    /// Returns the localized name of a produced kind, shown beside an object.
     static func productLabel(_ product: ScriptProduct) -> String {
         switch product {
         case .point:
-            return "point"
+            return String(localized: "point")
         case .straight:
-            return "straight object"
+            return String(localized: "straight object")
         case .circle:
-            return "circle"
+            return String(localized: "circle")
         case .arc:
-            return "arc"
+            return String(localized: "arc")
         case .polygon:
-            return "polygon"
+            return String(localized: "polygon")
         case .measurement:
-            return "measurement"
+            return String(localized: "measurement")
         case .caption:
-            return "caption"
+            return String(localized: "caption")
         case .graph:
-            return "graph"
+            return String(localized: "graph")
         case .object:
-            return "object"
+            return String(localized: "object")
         }
     }
 
@@ -169,6 +205,7 @@ extension ScriptCompletion {
         }
         let caret = slots.first?.lowerBound
             ?? edited.index(start, offsetBy: replacementText.count)
-        return ScriptEdit(text: edited, caret: caret, slots: slots)
+        return ScriptEdit(text: edited, caret: caret, slots: slots,
+                          replacement: replacementText, replacedRange: replacementRange)
     }
 }

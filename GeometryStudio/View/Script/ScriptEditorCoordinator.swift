@@ -15,10 +15,18 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
     private var isApplying = false
     private var hasFocused = false
     private var observedClipView: NSClipView?
+    private var observedWindow: NSWindow?
+    private var mouseMonitor: Any?
+    private var lastReportedSnippetActive: Bool?
+    private var pendingSnippetActivity: Bool?
+    private var snippetActivityScheduled = false
+    private var isTornDown = false
 
     /// Creates a coordinator for one editor view.
     init(_ parent: ScriptEditor) {
         self.parent = parent
+        super.init()
+        installMouseMonitor()
     }
 
     /// Updates the binding when the user types in the text view.
@@ -31,6 +39,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
             return
         }
         parent.text = textView.string
+        reportSnippetActivity()
         updateCompletion(for: textView, explicit: false)
     }
 
@@ -42,6 +51,9 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
     /// Hides the list when the caret moves somewhere other than where it
     /// was opened, such as a mouse click elsewhere in the script.
     func textViewDidChangeSelection(_ notification: Notification) {
+        if !isApplying {
+            reportSnippetActivity()
+        }
         guard !isApplying, let textView, panel.isVisible else {
             return
         }
@@ -75,12 +87,20 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
             accept(selectedIndex)
             return true
         case #selector(NSResponder.insertTab(_:)):
+            // While a snippet is active, Tab advances slots even if typing a
+            // value reopened the completion list.
+            if snippetIsActive(), selectNextPlaceholder(forward: true) {
+                return true
+            }
             if panel.isVisible {
                 accept(selectedIndex)
                 return true
             }
             return selectNextPlaceholder(forward: true)
         case #selector(NSResponder.insertBacktab(_:)):
+            if snippetIsActive(), selectNextPlaceholder(forward: false) {
+                return true
+            }
             guard !panel.isVisible else {
                 return false
             }
@@ -93,11 +113,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
             if finishSnippetIfActive() {
                 return true
             }
-            if let onCancel = parent.onCancel {
-                onCancel()
-                return true
-            }
-            return false
+            return true
         default:
             return false
         }
@@ -122,6 +138,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
             textView.scrollRangeToVisible(NSRange(location: location, length: 0))
         }
         hidePanel()
+        reportSnippetActivity()
     }
 
     /// Makes the text view first responder once its window appears.
@@ -132,6 +149,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         hasFocused = true
         window.makeFirstResponder(textView)
         installScrollObserver(for: textView)
+        observeWindowIfNeeded()
     }
 
     /// Hides the panel when the editor leaves its window.
@@ -140,6 +158,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
             hidePanel()
         } else {
             focusIfNeeded()
+            observeWindowIfNeeded()
         }
     }
 
@@ -162,9 +181,14 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         completionCaretOffset = -1
     }
 
-    /// Removes observers and hides the panel when the editor goes away.
+    /// Removes observers, closes the panel and clears editor references when
+    /// the Script View window closes or SwiftUI removes the editor.
     func tearDown() {
-        hidePanel()
+        isTornDown = true
+        pendingSnippetActivity = nil
+        panel.tearDown()
+        suggestions = []
+        completionCaretOffset = -1
         if let observedClipView {
             NotificationCenter.default.removeObserver(
                 self,
@@ -172,6 +196,14 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
                 object: observedClipView
             )
             self.observedClipView = nil
+        }
+        if observedWindow != nil {
+            NotificationCenter.default.removeObserver(self)
+            observedWindow = nil
+        }
+        if let mouseMonitor {
+            NSEvent.removeMonitor(mouseMonitor)
+            self.mouseMonitor = nil
         }
         textView?.delegate = nil
         textView = nil
@@ -222,10 +254,14 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
             anchor: anchor,
             in: window,
             onHover: { [weak self] index in
-                self?.hover(index)
+                Task { @MainActor [weak self] in
+                    self?.hover(index)
+                }
             },
             onAccept: { [weak self] index in
-                self?.accept(index)
+                Task { @MainActor [weak self] in
+                    self?.accept(index)
+                }
             }
         )
     }
@@ -323,31 +359,32 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
             to: source,
             replacing: context.replacementRange
         )
-        let range = NSRange(context.replacementRange, in: source)
+        let range = NSRange(edit.replacedRange, in: source)
         isApplying = true
         defer { isApplying = false }
         textView.breakUndoCoalescing()
-        if textView.shouldChangeText(in: range, replacementString: edit.text) {
-            textView.textStorage?.replaceCharacters(in: range, with: edit.text)
-            textView.didChangeText()
+        guard textView.shouldChangeText(in: range, replacementString: edit.replacement) else {
+            hidePanel()
+            return
         }
+        textView.textStorage?.replaceCharacters(in: range, with: edit.replacement)
+        textView.didChangeText()
         let selection: NSRange
         if let first = edit.slots.first {
-            let slot = NSRange(first, in: edit.text)
-            selection = NSRange(location: range.location + slot.location, length: slot.length)
+            selection = NSRange(first, in: edit.text)
         } else {
-            selection = NSRange(location: range.location + (edit.text as NSString).length,
-                                length: 0)
+            let caretOffset = edit.text.utf16.distance(from: edit.text.startIndex,
+                                                       to: edit.caret)
+            selection = NSRange(location: caretOffset, length: 0)
         }
         textView.setSelectedRange(selection)
         textView.scrollRangeToVisible(selection)
         parent.text = textView.string
         hidePanel()
+        parent.onAccept?(suggestion)
+        reportSnippetActivity()
     }
 
-    /// Moves the selection to the next or previous `<#…#>` placeholder on
-    /// the caret's line; past the last placeholder it finishes the snippet
-    /// at the end of the line. Returns whether a move happened.
     /// Moves the selection to the next or previous `<#…#>` placeholder on
     /// the caret's line; past the last placeholder it finishes the snippet
     /// at the end of the line. Returns whether a move happened.
@@ -365,6 +402,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         }
         textView.setSelectedRange(next)
         textView.scrollRangeToVisible(next)
+        reportSnippetActivity()
         return true
     }
 
@@ -384,7 +422,64 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         }
         textView.setSelectedRange(end)
         textView.scrollRangeToVisible(end)
+        reportSnippetActivity()
         return true
+    }
+
+    /// Reports whether the caret is currently inside an active snippet line.
+    private func snippetIsActive() -> Bool {
+        guard let textView else {
+            return false
+        }
+        return ScriptSnippet.snippetEndSelection(
+            in: textView.string,
+            selection: textView.selectedRange()
+        ) != nil
+    }
+
+    /// Tells the host when snippet navigation starts or ends, only on change.
+    /// Delivery is deferred to the next main-actor turn so a call made from
+    /// `updateNSView` never mutates SwiftUI state during a view update.
+    private func reportSnippetActivity() {
+        let active = snippetIsActive()
+        guard active != lastReportedSnippetActive else {
+            return
+        }
+        lastReportedSnippetActive = active
+        pendingSnippetActivity = active
+        guard !snippetActivityScheduled else {
+            return
+        }
+        snippetActivityScheduled = true
+        Task { @MainActor [weak self] in
+            guard let self else {
+                return
+            }
+            self.snippetActivityScheduled = false
+            guard !self.isTornDown, let value = self.pendingSnippetActivity else {
+                return
+            }
+            self.pendingSnippetActivity = nil
+            self.parent.onSnippetActivityChange?(value)
+        }
+    }
+
+    /// Hides the completion list when the mouse goes down outside its panel.
+    private func installMouseMonitor() {
+        guard mouseMonitor == nil else {
+            return
+        }
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown]
+        ) { [weak self] event in
+            guard let self, self.panel.isVisible else {
+                return event
+            }
+            if !self.panel.containsWindow(event.window) {
+                self.hidePanel()
+            }
+            return event
+        }
     }
 
     /// Hides the panel when the editor scrolls under it.
@@ -403,9 +498,59 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         )
     }
 
+    /// Watches the editor window for closing and resizing while a list may be
+    /// visible.
+    private func observeWindowIfNeeded() {
+        guard let window = textView?.window, observedWindow !== window else {
+            return
+        }
+        if let old = observedWindow {
+            NotificationCenter.default.removeObserver(
+                self,
+                name: NSWindow.willCloseNotification,
+                object: old
+            )
+            NotificationCenter.default.removeObserver(
+                self,
+                name: NSWindow.didResizeNotification,
+                object: old
+            )
+        }
+        observedWindow = window
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(windowWillClose),
+            name: NSWindow.willCloseNotification,
+            object: window
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(windowDidResize),
+            name: NSWindow.didResizeNotification,
+            object: window
+        )
+    }
+
+    /// Tears down the editor coordination when the window closes so no orphan
+    /// panel, observer or event monitor remains for a closed Script View.
+    @objc private func windowWillClose() {
+        tearDown()
+    }
+
+    /// Keeps the panel aligned with the caret after a window resize.
+    @objc private func windowDidResize() {
+        repositionPanelIfNeeded()
+    }
+
     /// Keeps the panel on the caret after a scroll, or hides it when the
     /// caret leaves the visible part of the editor.
     @objc private func clipViewDidScroll() {
+        repositionPanelIfNeeded()
+    }
+
+    /// Repositions the visible panel under the caret, hiding it when the caret
+    /// scrolls or resizes out of view.
+    private func repositionPanelIfNeeded() {
         guard panel.isVisible, let textView else {
             return
         }

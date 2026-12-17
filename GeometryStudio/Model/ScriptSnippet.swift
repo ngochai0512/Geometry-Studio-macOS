@@ -5,16 +5,70 @@ import Foundation
 /// Helpers for the `<#…#>` argument placeholders template completion inserts.
 enum ScriptSnippet {
 
-    /// Returns every placeholder range in `text`, in order.
+    /// Returns every placeholder range in `text`, in order, ignoring comments
+    /// and requiring the closing marker on the same line. Placeholders inside
+    /// quoted text still count because text-argument templates use them.
     static func placeholderRanges(in text: String) -> [Range<String.Index>] {
         var ranges: [Range<String.Index>] = []
-        var search = text.startIndex
-        while let open = text.range(of: "<#", range: search..<text.endIndex),
-              let close = text.range(of: "#>", range: open.upperBound..<text.endIndex) {
-            ranges.append(open.lowerBound..<close.upperBound)
-            search = close.upperBound
+        var index = text.startIndex
+        var inQuote = false
+        var escaped = false
+        while index < text.endIndex {
+            let character = text[index]
+            if character == "\n" {
+                inQuote = false
+                escaped = false
+                index = text.index(after: index)
+                continue
+            }
+            if inQuote {
+                if escaped {
+                    escaped = false
+                } else if character == "\\" {
+                    escaped = true
+                } else if character == "\"" {
+                    inQuote = false
+                } else if character == "<", let close = placeholderEnd(in: text, at: index) {
+                    ranges.append(index..<close)
+                    index = close
+                    continue
+                }
+                index = text.index(after: index)
+                continue
+            }
+            if character == "\"" {
+                inQuote = true
+                index = text.index(after: index)
+                continue
+            }
+            if character == "#" {
+                index = text[index...].firstIndex(of: "\n") ?? text.endIndex
+                continue
+            }
+            if character == "<", let close = placeholderEnd(in: text, at: index) {
+                ranges.append(index..<close)
+                index = close
+                continue
+            }
+            index = text.index(after: index)
         }
         return ranges
+    }
+
+    /// Returns the index just past a `#>` closing a placeholder that starts at
+    /// `<` on the same line, or nil when the text there is not a placeholder.
+    private static func placeholderEnd(in text: String, at start: String.Index) -> String.Index? {
+        let marker = text.index(after: start)
+        guard marker < text.endIndex, text[marker] == "#" else {
+            return nil
+        }
+        let searchStart = text.index(after: marker)
+        let lineEnd = text[searchStart...].firstIndex(of: "\n") ?? text.endIndex
+        guard searchStart < lineEnd,
+              let close = text.range(of: "#>", range: searchStart..<lineEnd) else {
+            return nil
+        }
+        return close.upperBound
     }
 
     /// Reports whether `text` holds a placeholder waiting to be filled.

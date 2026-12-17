@@ -235,6 +235,18 @@
         }
       }
     },
+    "%lld suggestions available" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld gợi ý"
+          }
+        }
+      }
+    },
     "↑↓ to move   ↵ to run" : {
       "localizations" : {
         "vi" : {
@@ -819,6 +831,18 @@
         }
       }
     },
+    "arc" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cung"
+          }
+        }
+      }
+    },
     "Arc" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1184,6 +1208,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cài đặt khung vẽ…"
+          }
+        }
+      }
+    },
+    "caption" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chú thích"
           }
         }
       }
@@ -1590,6 +1626,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chọn Xem > Xem Script (⌥⌘S) để mở trình soạn thảo đầy đủ trong cửa sổ riêng."
+          }
+        }
+      }
+    },
+    "circle" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đường tròn"
           }
         }
       }
@@ -2008,6 +2056,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lệnh"
+          }
+        }
+      }
+    },
+    "Complete Script" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tất script"
           }
         }
       }
@@ -3571,6 +3631,18 @@
         }
       }
     },
+    "graph" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đồ thị"
+          }
+        }
+      }
+    },
     "Graph" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4381,6 +4453,18 @@
         }
       }
     },
+    "measurement" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "số đo"
+          }
+        }
+      }
+    },
     "Measurement Table" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4683,6 +4767,30 @@
         }
       }
     },
+    "number" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "số"
+          }
+        }
+      }
+    },
+    "object" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đối tượng"
+          }
+        }
+      }
+    },
     "Objects hidden" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4889,6 +4997,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dán tại chỗ"
+          }
+        }
+      }
+    },
+    "path" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đường"
           }
         }
       }
@@ -5147,6 +5267,18 @@
         }
       }
     },
+    "point" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "điểm"
+          }
+        }
+      }
+    },
     "Point" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5187,6 +5319,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Điểm trên đối tượng"
+          }
+        }
+      }
+    },
+    "point or radius" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "điểm hoặc bán kính"
           }
         }
       }
@@ -5257,6 +5401,18 @@
         }
       }
     },
+    "polygon" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đa giác"
+          }
+        }
+      }
+    },
     "Polygon" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5312,13 +5468,14 @@
         }
       }
     },
-    "Press ⌃Space to open the list on demand. Commands and argument types are listed below; aliases work too." : {
+    "Press ⌃Space or ⌥Esc to open the list on demand. Commands and argument types are listed below; aliases work too." : {
       "extractionState" : "manual",
+      "generatesSymbol" : false,
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhấn ⌃Space để mở danh sách bất cứ lúc nào. Các lệnh và kiểu đối số được liệt kê bên dưới; bí danh cũng dùng được."
+            "value" : "Nhấn ⌃Space hoặc ⌥Esc để mở danh sách bất cứ lúc nào. Các lệnh và kiểu đối số được liệt kê bên dưới; bí danh cũng dùng được."
           }
         }
       }
@@ -5756,7 +5913,7 @@
     },
     "Script" : {
       "comment" : "The title of the panel that appears when you type a script.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "vi" : {
@@ -7148,6 +7305,18 @@
         }
       }
     },
+    "solution number" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "số nghiệm"
+          }
+        }
+      }
+    },
     "Speed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7281,6 +7450,18 @@
         }
       }
     },
+    "straight object" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đối tượng thẳng"
+          }
+        }
+      }
+    },
     "Style" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7386,6 +7567,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tiếp tuyến"
+          }
+        }
+      }
+    },
+    "text" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "văn bản"
           }
         }
       }

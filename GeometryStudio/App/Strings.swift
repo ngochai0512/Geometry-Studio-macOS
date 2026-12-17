@@ -524,7 +524,7 @@ enum Strings {
                 String(localized: "Choose View > Script View (⌥⌘S) to open the full editor in its own window."),
                 String(localized: "Type the first letters of a command, such as “se” for Segment, then use ↑ and ↓ to browse and Return or Tab to accept."),
                 String(localized: "Fill the highlighted <#…#> slots, using Tab and Shift-Tab to move between them; Esc finishes the snippet."),
-                String(localized: "Press ⌃Space to open the list on demand. Commands and argument types are listed below; aliases work too."),
+                String(localized: "Press ⌃Space or ⌥Esc to open the list on demand. Commands and argument types are listed below; aliases work too."),
                 String(localized: "If parentheses are already typed after a name, accepting reuses them. Run refuses until every highlighted argument is filled.")
             ]
         }

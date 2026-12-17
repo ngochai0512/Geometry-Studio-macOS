@@ -98,12 +98,17 @@ struct ScriptCompletionSuggestion: Identifiable, Equatable, Sendable {
     }
 }
 
-/// The result of accepting one suggestion: the new text, the caret and the
-/// selected placeholder ranges inside `text`.
+/// The result of accepting one suggestion: the new text, the caret, the
+/// selected placeholder ranges inside `text`, and the replacement to apply to
+/// the edited source range.
 struct ScriptEdit: Equatable, Sendable {
     let text: String
     let caret: String.Index
     let slots: [Range<String.Index>]
+    /// The text that replaces `replacedRange` in the original source.
+    let replacement: String
+    /// The range in the original source that `replacement` replaces.
+    let replacedRange: Range<String.Index>
 }
 
 /// Deterministic script completion: context detection for a half-typed line,

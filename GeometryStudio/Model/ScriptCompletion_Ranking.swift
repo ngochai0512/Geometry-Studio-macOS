@@ -44,21 +44,26 @@ extension ScriptCompletion {
         if includeCommands {
             for command in ScriptCatalog.commands {
                 defer { order += 1 }
-                guard let score = commandScore(command, query: context.prefix) else {
+                guard let match = commandMatch(command, query: context.prefix) else {
                     continue
                 }
-                var total = score
+                var total = match.score
                 if let expected {
                     total += compatibilityBonus(command.produces, for: expected)
                 }
                 if let recentIndex = recent.firstIndex(of: command.id) {
                     total += max(0, 20 - recentIndex * 5)
                 }
+                var detail = signature(for: command)
+                if let alias = match.alias {
+                    let aliasText = String(format: String(localized: "Aliases: %@"), alias)
+                    detail += " · " + aliasText
+                }
                 candidates.append(Candidate(
                     suggestion: ScriptCompletionSuggestion(
                         kind: .command(command.id),
                         title: command.name,
-                        detail: signature(for: command),
+                        detail: detail,
                         template: template(for: command)
                     ),
                     score: total,
@@ -105,11 +110,15 @@ extension ScriptCompletion {
             }
             let leftTitle = left.suggestion.title
             let rightTitle = right.suggestion.title
-            if leftTitle.count != rightTitle.count {
-                return leftTitle.count < rightTitle.count
-            }
             let leftKey = leftTitle.lowercased()
             let rightKey = rightTitle.lowercased()
+            // An empty query outside an argument reads alphabetically; scored
+            // matches and arguments put shorter names first so object labels
+            // stay visible beside compatible commands.
+            if !context.prefix.isEmpty || expected != nil,
+               leftTitle.count != rightTitle.count {
+                return leftTitle.count < rightTitle.count
+            }
             if leftKey != rightKey {
                 return leftKey < rightKey
             }
@@ -171,17 +180,30 @@ extension ScriptCompletion {
                      locale: Locale(identifier: "en_US_POSIX"))
     }
 
+    /// One command match and the alias that produced it, when an alias won.
+    private struct CommandMatch {
+        let score: Int
+        let alias: String?
+    }
+
     /// Scores a command against the typed prefix, taking the best of its
     /// canonical name and aliases; aliases score fifty points lower.
-    private static func commandScore(_ command: ScriptCommand, query: String) -> Int? {
+    private static func commandMatch(_ command: ScriptCommand, query: String) -> CommandMatch? {
         guard !query.isEmpty else {
-            return 0
+            return CommandMatch(score: 0, alias: nil)
         }
-        var best = matchScore(command.name, query: query, penalty: 0)
+        var best: CommandMatch?
+        if let score = matchScore(command.name, query: query, penalty: 0) {
+            best = CommandMatch(score: score, alias: nil)
+        }
         for alias in command.aliases {
-            if let score = matchScore(alias, query: query, penalty: 50) {
-                best = max(best ?? Int.min, score)
+            guard let score = matchScore(alias, query: query, penalty: 50) else {
+                continue
             }
+            if let current = best, current.score >= score {
+                continue
+            }
+            best = CommandMatch(score: score, alias: alias)
         }
         return best
     }
