@@ -9,6 +9,8 @@ struct ContentView: View {
     @Environment(\.controlActiveState) var controlActiveState
     @Environment(\.newDocument) var newDocument
     var presentsOnboarding: Bool = true
+    /// Stable document identity for persisted Script View drafts.
+    var scriptDraftKey: String?
 
     @State var textAnchor: Vec2 = .zero
     @State var showTextSheet = false
@@ -24,6 +26,7 @@ struct ContentView: View {
     @State var showCustomTools = false
     /// The standalone Script View window, created the first time it opens.
     @State var scriptWindow: ScriptWindowController?
+    @AppStorage(AppPreferences.Keys.scriptingEnabled) var scriptingEnabled = true
     @State var recentPalette: [String] = []
     @State var exportNotice: ExportNotice?
     @State var enteredFullScreen = false
@@ -41,9 +44,11 @@ struct ContentView: View {
     /// Creates the document window's content for a sketch model.
     /// `presentsOnboarding` is false for previews and the screenshot runner, so
     /// neither shows the first-run welcome sheet.
-    init(model: SketchModel, presentsOnboarding: Bool = true) {
+    init(model: SketchModel, presentsOnboarding: Bool = true,
+         scriptDraftKey: String? = nil) {
         _model = Bindable(wrappedValue: model)
         self.presentsOnboarding = presentsOnboarding
+        self.scriptDraftKey = scriptDraftKey
     }
 
     var body: some View {
@@ -127,6 +132,15 @@ struct ContentView: View {
             // Follow presentation mode as the model enters or leaves it.
             .onChange(of: model.presentationMode) { _, presenting in
                 applyPresentationChange(presenting)
+            }
+            // Close Script View when scripting is turned off in Settings.
+            .onChange(of: scriptingEnabled) { _, enabled in
+                if !enabled {
+                    MainActor.assumeIsolated {
+                        scriptWindow?.close()
+                        scriptWindow = nil
+                    }
+                }
             }
             // Hand this window's sketch to the menus while it has focus, and
             // stop Space-panning once it loses focus.

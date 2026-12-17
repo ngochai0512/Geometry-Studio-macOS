@@ -31,6 +31,25 @@ enum SketchScript {
         }
     }
 
+    /// Whether a live script diagnostic blocks running or only warns.
+    enum DiagnosticSeverity: String, Sendable {
+        case error
+        case warning
+    }
+
+    /// One live problem found before running a script.
+    struct Diagnostic: Equatable, Sendable {
+        let line: Int
+        let message: String
+        let term: String?
+        let severity: DiagnosticSeverity
+
+        /// The message prefixed with its line number.
+        var displayMessage: String {
+            line > 0 ? "Line \(line): \(message)" : message
+        }
+    }
+
     /// What one expression resolves to while a script runs.
     enum Value {
         case object(UUID)
@@ -179,6 +198,38 @@ enum SketchScript {
 // MARK: - Reading
 
 extension SketchScript {
+
+    /// Returns live diagnostics for a script without changing the sketch.
+    /// Placeholders are masked as wildcard references so partly filled snippets
+    /// validate their typed arguments instead of reporting `<` syntax errors.
+    static func diagnostics(in source: String,
+                            existing: [String: ScriptProduct] = [:]) -> [Diagnostic] {
+        let ranges = ScriptSnippet.placeholderRanges(in: source)
+        var masked = ""
+        var last = source.startIndex
+        var placeholderNames: Set<String> = []
+        for (offset, range) in ranges.enumerated() {
+            masked.append(contentsOf: source[last..<range.lowerBound])
+            let name = "__slot\(offset)"
+            placeholderNames.insert(name)
+            masked.append(name)
+            last = range.upperBound
+        }
+        masked.append(contentsOf: source[last...])
+        let parsed: [Statement]
+        do {
+            parsed = try statements(in: masked)
+        } catch let error as ScriptError {
+            return [Diagnostic(line: error.line, message: error.message,
+                               term: nil, severity: .error)]
+        } catch {
+            return [Diagnostic(line: 0, message: "The script could not be read",
+                               term: nil, severity: .error)]
+        }
+        var analyzer = ScriptDiagnosticAnalyzer(existing: existing,
+                                                placeholders: placeholderNames)
+        return analyzer.analyze(parsed)
+    }
 
     /// Splits a script into statements, dropping blank lines and comments, and
     /// throws the first syntax error with its line number.
@@ -434,6 +485,303 @@ extension SketchScript {
             }
             return symbol
         }
+    }
+}
+
+/// Checks parsed statements for unknown names, wrong argument counts and
+/// kinds, duplicate definitions and names the sketch already contains.
+private struct ScriptDiagnosticAnalyzer {
+    private enum Kind: Equatable {
+        case number
+        case text
+        case product(ScriptProduct)
+        case placeholder
+        case unknown
+    }
+
+    private let existing: [String: ScriptProduct]
+    private let placeholders: Set<String>
+    private var bindings: [String: Kind] = [:]
+    private var defined: Set<String> = []
+    private var diagnostics: [SketchScript.Diagnostic] = []
+
+    /// Creates an analyzer over the sketch's existing labels and placeholder
+    /// wildcard names.
+    init(existing: [String: ScriptProduct], placeholders: Set<String>) {
+        self.existing = existing
+        self.placeholders = placeholders
+    }
+
+    /// Analyzes every statement and returns the collected diagnostics.
+    mutating func analyze(_ statements: [SketchScript.Statement]) -> [SketchScript.Diagnostic] {
+        for statement in statements {
+            analyze(statement: statement)
+        }
+        return diagnostics
+    }
+
+    /// Analyzes one statement and updates the script's name table.
+    private mutating func analyze(statement: SketchScript.Statement) {
+        if let name = statement.name {
+            if defined.contains(name) {
+                report(.error, line: statement.line,
+                       message: "\(name) is defined twice", term: name)
+                _ = analyze(statement.expression, line: statement.line)
+                return
+            }
+            defined.insert(name)
+            if let product = existingProduct(named: name) {
+                bindings[name] = .product(product)
+                report(.warning, line: statement.line,
+                       message: "\(name) already exists and will be skipped",
+                       term: name)
+                return
+            }
+            let kind = analyze(statement.expression, line: statement.line)
+            switch kind {
+            case .number, .text:
+                report(.error, line: statement.line,
+                       message: "\(name) must name an object", term: name)
+            default:
+                break
+            }
+            bindings[name] = kind
+        } else {
+            _ = analyze(statement.expression, line: statement.line)
+        }
+    }
+
+    /// Analyzes one expression and returns what kind of value it produces.
+    private mutating func analyze(_ expression: SketchScript.Expression,
+                                  line: Int) -> Kind {
+        switch expression {
+        case .number:
+            return .number
+        case .text:
+            return .text
+        case .coordinates:
+            return .product(.point)
+        case .reference(let name):
+            if placeholders.contains(name) {
+                return .placeholder
+            }
+            if let kind = bindings[name] {
+                return kind
+            }
+            if let product = existingProduct(named: name) {
+                return .product(product)
+            }
+            report(.error, line: line, message: "Unknown object \(name)", term: name)
+            return .unknown
+        case .call(let name, let arguments):
+            let kinds = arguments.map { analyze($0, line: line) }
+            guard let spec = ScriptCatalog.command(named: name) else {
+                report(.error, line: line, message: "Unknown command \(name)", term: name)
+                return .unknown
+            }
+            checkArguments(spec, spelling: name, arguments: arguments,
+                           kinds: kinds, line: line)
+            return .product(spec.produces)
+        }
+    }
+
+    /// Validates argument counts and kinds for one command call.
+    private mutating func checkArguments(_ spec: ScriptCommand, spelling: String,
+                                         arguments: [SketchScript.Expression],
+                                         kinds: [Kind], line: Int) {
+        let minimum = spec.variadic ? spec.minimumArgumentCount : spec.arguments.count
+        let maximum = spec.variadic ? Int.max : spec.arguments.count + spec.optionalCount
+        if kinds.count < minimum || kinds.count > maximum {
+            let message: String
+            if spec.variadic {
+                message = "\(spelling) needs at least \(minimum) arguments"
+            } else if maximum > minimum {
+                message = "\(spelling) takes \(minimum) to \(maximum) arguments"
+            } else {
+                message = "\(spelling) takes \(minimum) argument\(minimum == 1 ? "" : "s")"
+            }
+            report(.error, line: line, message: message, term: spelling)
+        }
+
+        // These two commands accept the point and line in either order.
+        if spec.id == .perpendicularLine || spec.id == .parallelLine, kinds.count == 2 {
+            if isResolved(kinds[0]), isResolved(kinds[1]) {
+                let valid = (compatible(kinds[0], .point) && compatible(kinds[1], .straight))
+                    || (compatible(kinds[0], .straight) && compatible(kinds[1], .point))
+                if !valid {
+                    report(.error, line: line,
+                           message: "\(spelling) needs a point and a straight object",
+                           term: term(for: arguments[0]) ?? term(for: arguments[1]))
+                }
+            }
+            return
+        }
+
+        // A tangent takes a point and a circle, or two circles, plus an
+        // optional tangent number.
+        if spec.id == .tangent, kinds.count >= 2 {
+            if isResolved(kinds[0]), isResolved(kinds[1]) {
+                let valid = (compatible(kinds[0], .point) && compatible(kinds[1], .circle))
+                    || (compatible(kinds[0], .circle) && compatible(kinds[1], .circle))
+                if !valid {
+                    report(.error, line: line,
+                           message: "\(spelling) needs a point and a circle, or two circles",
+                           term: term(for: arguments[0]) ?? term(for: arguments[1]))
+                }
+            }
+            if kinds.count == 3, !compatible(kinds[2], .solutionIndex) {
+                report(.error, line: line,
+                       message: "\(spelling): \(describe(arguments[2])) is not a solution number",
+                       term: term(for: arguments[2]))
+            }
+            return
+        }
+
+        for index in kinds.indices {
+            guard let expected = expectedArgument(for: spec, at: index),
+                  kinds[index] != .placeholder, kinds[index] != .unknown,
+                  !compatible(kinds[index], expected) else {
+                continue
+            }
+            report(.error, line: line,
+                   message: "\(spelling): \(describe(arguments[index])) is not \(argumentDescription(expected))",
+                   term: term(for: arguments[index]))
+        }
+    }
+
+    /// Returns the argument kind expected at an index, including variadic and
+    /// optional trailing arguments.
+    private func expectedArgument(for spec: ScriptCommand, at index: Int) -> ScriptArgument? {
+        if index < spec.arguments.count {
+            return spec.arguments[index]
+        }
+        if spec.variadic {
+            return spec.arguments.last
+        }
+        if spec.optionalCount > 0, index == spec.arguments.count {
+            return .solutionIndex
+        }
+        return nil
+    }
+
+    /// Reports whether a value kind fits an argument kind. Unknown values are
+    /// accepted so one typo does not cascade into unrelated errors.
+    private func compatible(_ kind: Kind, _ argument: ScriptArgument) -> Bool {
+        switch kind {
+        case .placeholder, .unknown:
+            return true
+        case .number:
+            switch argument {
+            case .number, .solutionIndex, .pointOrNumber:
+                return true
+            default:
+                return false
+            }
+        case .text:
+            return argument == .text
+        case .product(let product):
+            switch argument {
+            case .number, .text, .solutionIndex:
+                return false
+            case .object:
+                return true
+            case .point, .pointOrNumber:
+                return product == .point
+            case .path:
+                return product == .straight || product == .circle || product == .arc
+                    || product == .polygon || product == .graph || product == .object
+            case .straight:
+                return product == .straight
+            case .circle:
+                return product == .circle
+            case .arc:
+                return product == .arc
+            case .polygon:
+                return product == .polygon
+            }
+        }
+    }
+
+    /// Reports whether an expression has a known kind, not a placeholder or
+    /// unresolved error.
+    private func isResolved(_ kind: Kind) -> Bool {
+        switch kind {
+        case .placeholder, .unknown:
+            return false
+        default:
+            return true
+        }
+    }
+
+    /// The phrase following "is not" for an expected argument kind.
+    private func argumentDescription(_ argument: ScriptArgument) -> String {
+        switch argument {
+        case .number:
+            return "a number"
+        case .text:
+            return "text"
+        case .point:
+            return "a point"
+        case .path:
+            return "a path"
+        case .straight:
+            return "a straight object"
+        case .circle:
+            return "a circle"
+        case .arc:
+            return "an arc"
+        case .polygon:
+            return "a polygon"
+        case .object:
+            return "an object"
+        case .solutionIndex:
+            return "a solution number"
+        case .pointOrNumber:
+            return "a point or a number"
+        }
+    }
+
+    /// Describes an expression for an error message.
+    private func describe(_ expression: SketchScript.Expression) -> String {
+        switch expression {
+        case .reference(let name):
+            return name
+        case .number(let value):
+            return SketchScript.numberText(value)
+        case .text(let text):
+            return SketchScript.quoted(text)
+        case .coordinates:
+            return "a coordinate pair"
+        case .call(let name, _):
+            return "\(name)(…)"
+        }
+    }
+
+    /// Returns the source term to underline for an expression, or nil to
+    /// underline the whole line.
+    private func term(for expression: SketchScript.Expression) -> String? {
+        switch expression {
+        case .reference(let name), .call(let name, _):
+            return name
+        default:
+            return nil
+        }
+    }
+
+    /// Finds an existing sketch object's product by exact or case-insensitive
+    /// label.
+    private func existingProduct(named name: String) -> ScriptProduct? {
+        if let product = existing[name] {
+            return product
+        }
+        return existing.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value
+    }
+
+    /// Appends one diagnostic to the result.
+    private mutating func report(_ severity: SketchScript.DiagnosticSeverity,
+                                 line: Int, message: String, term: String? = nil) {
+        diagnostics.append(SketchScript.Diagnostic(line: line, message: message,
+                                                   term: term, severity: severity))
     }
 }
 

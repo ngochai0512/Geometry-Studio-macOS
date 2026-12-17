@@ -4,14 +4,37 @@
 import AppKit
 import SwiftUI
 
+/// A one-shot request to move the editor caret to a script line.
+struct ScriptJumpRequest: Equatable {
+    let id = UUID()
+    let line: Int
+
+    /// Creates a jump request for a one-based line number.
+    init(line: Int) {
+        self.line = line
+    }
+}
+
 /// A monospaced script editor that asks `completionProvider` for suggestions
 /// as the user types and accepts them with Return, Tab or a click.
 struct ScriptEditor: NSViewRepresentable {
 
     /// The script text, kept in sync with the text view.
     @Binding var text: String
+    /// Whether completion suggestions are enabled in this editor.
+    let suggestionsEnabled: Bool
+    /// How completion suggestions are presented: popup list or inline ghost.
+    let suggestionStyle: ScriptSuggestionStyle
+    /// User-remappable completion and snippet keys.
+    let keyBindings: [ScriptKeyAction: [ScriptKeyChord]]
+    /// Live diagnostics underlined in the editor.
+    let diagnostics: [SketchScript.Diagnostic]
+    /// A request to jump to a diagnostic line.
+    let jumpRequest: ScriptJumpRequest?
     /// Reports whether snippet placeholder navigation is active at the caret.
     let onSnippetActivityChange: (@MainActor (Bool) -> Void)?
+    /// Reports the active snippet argument guide, such as "Argument 2 of 3 · point".
+    let onSnippetGuideChange: (@MainActor (String?) -> Void)?
     /// Called after a suggestion is accepted, so the host can remember recency.
     let onAccept: (@MainActor (ScriptCompletionSuggestion) -> Void)?
     /// The accessibility label of the text view.
@@ -21,13 +44,25 @@ struct ScriptEditor: NSViewRepresentable {
 
     /// Creates the editor bound to the script text and completion source.
     init(text: Binding<String>,
+         suggestionsEnabled: Bool = true,
+         suggestionStyle: ScriptSuggestionStyle = .popup,
+         keyBindings: [ScriptKeyAction: [ScriptKeyChord]] = ScriptKeyAction.defaultBindings,
+         diagnostics: [SketchScript.Diagnostic] = [],
+         jumpRequest: ScriptJumpRequest? = nil,
          onSnippetActivityChange: (@MainActor (Bool) -> Void)? = nil,
+         onSnippetGuideChange: (@MainActor (String?) -> Void)? = nil,
          onAccept: (@MainActor (ScriptCompletionSuggestion) -> Void)? = nil,
          accessibilityLabel: String = String(localized: "Sketch script"),
          completionProvider: @escaping @MainActor (String, String.Index)
              -> [ScriptCompletionSuggestion]) {
         _text = text
+        self.suggestionsEnabled = suggestionsEnabled
+        self.suggestionStyle = suggestionStyle
+        self.keyBindings = keyBindings
+        self.diagnostics = diagnostics
+        self.jumpRequest = jumpRequest
         self.onSnippetActivityChange = onSnippetActivityChange
+        self.onSnippetGuideChange = onSnippetGuideChange
         self.onAccept = onAccept
         self.accessibilityLabel = accessibilityLabel
         self.completionProvider = completionProvider
@@ -86,6 +121,9 @@ struct ScriptEditor: NSViewRepresentable {
         textView.onTriggerCompletion = { [weak coordinator = context.coordinator] in
             coordinator?.triggerCompletion()
         }
+        textView.onKeyEvent = { [weak coordinator = context.coordinator] event in
+            coordinator?.handleKeyEvent(event) ?? false
+        }
         textView.onWindowChange = { [weak coordinator = context.coordinator] in
             coordinator?.windowDidChange()
         }
@@ -101,9 +139,14 @@ struct ScriptEditor: NSViewRepresentable {
             return
         }
         context.coordinator.parent = self
+        context.coordinator.applySettings(enabled: suggestionsEnabled,
+                                          style: suggestionStyle)
+        context.coordinator.applyKeyBindings(keyBindings)
         if textView.string != text {
             context.coordinator.setText(text)
         }
+        context.coordinator.applyDiagnostics(diagnostics)
+        context.coordinator.handleJump(jumpRequest)
         scrollView.tile()
         context.coordinator.focusIfNeeded()
     }

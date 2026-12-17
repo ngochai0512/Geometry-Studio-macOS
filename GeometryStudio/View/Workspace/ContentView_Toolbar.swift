@@ -20,13 +20,15 @@ extension ContentView {
             measureMenu
         }
 
-        ToolbarItem(id: "script", placement: .primaryAction, showsByDefault: true) {
-            Button {
-                openScriptWindow()
-            } label: {
-                Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
+        if scriptingEnabled {
+            ToolbarItem(id: "script", placement: .primaryAction, showsByDefault: true) {
+                Button {
+                    openScriptWindow()
+                } label: {
+                    Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+                .help(Text(verbatim: String(localized: "Open the script view (⌥⌘S)")))
             }
-            .help(Text(verbatim: String(localized: "Open the script view (⌥⌘S)")))
         }
 
         ToolbarItem(id: "grid", placement: .primaryAction, showsByDefault: true) {
@@ -168,9 +170,12 @@ extension ContentView {
 
     /// Opens or focuses the standalone Script View window for this sketch.
     func openScriptWindow() {
+        guard scriptingEnabled else {
+            return
+        }
         MainActor.assumeIsolated {
             if scriptWindow == nil {
-                scriptWindow = ScriptWindowController(model: model)
+                scriptWindow = ScriptWindowController(model: model, draftKey: scriptDraftKey)
             }
             scriptWindow?.show()
         }

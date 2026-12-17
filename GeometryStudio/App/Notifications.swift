@@ -17,4 +17,5 @@ extension Notification.Name {
     static let openScript = Notification.Name("openScript")
     static let exportFinished = Notification.Name("exportFinished")
     static let openCustomTools = Notification.Name("openCustomTools")
+    static let scriptKeyBindingsChanged = Notification.Name("scriptKeyBindingsChanged")
 }

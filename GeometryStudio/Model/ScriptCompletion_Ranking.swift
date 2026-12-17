@@ -229,6 +229,22 @@ extension ScriptCompletion {
         return score - penalty
     }
 
+    /// Returns the suffix to draw as grey inline ghost text when `prefix` is a
+    /// case- and diacritic-insensitive prefix of the suggestion's title, or nil
+    /// when there is nothing left to append.
+    static func ghostSuffix(for suggestion: ScriptCompletionSuggestion,
+                            prefix: String) -> String? {
+        guard !prefix.isEmpty else {
+            return nil
+        }
+        let title = suggestion.title
+        guard title.count > prefix.count, fold(title).hasPrefix(fold(prefix)) else {
+            return nil
+        }
+        let index = title.index(title.startIndex, offsetBy: prefix.count)
+        return String(title[index...])
+    }
+
     /// Scores an object label, which matches case- and diacritic-insensitively
     /// and has no aliases.
     private static func labelScore(_ label: String, query: String) -> Int? {

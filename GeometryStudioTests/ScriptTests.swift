@@ -99,6 +99,55 @@ struct ScriptTests {
         #expect(result.error?.message.contains("Unknown object") == true)
     }
 
+    /// Verifies that live diagnostics catch unknown names, wrong counts and
+    /// kinds, duplicate names, existing-name warnings and placeholder slots.
+    @Test("diagnostics find script problems before running")
+    func diagnosticsCoverScriptProblems() {
+        let existing: [String: ScriptProduct] = ["A": .point, "B": .point, "l": .straight]
+        let missing = SketchScript.diagnostics(in: "Segment(A, C)", existing: existing)
+        #expect(missing.contains { $0.severity == .error && $0.message.contains("Unknown object C") })
+
+        let unknown = SketchScript.diagnostics(in: "Nope(A)", existing: existing)
+        #expect(unknown.contains { $0.severity == .error && $0.message.contains("Unknown command Nope") })
+
+        let count = SketchScript.diagnostics(in: "Midpoint(A, B, A)", existing: existing)
+        #expect(count.contains { $0.severity == .error && $0.message.contains("takes 2 arguments") })
+
+        let type = SketchScript.diagnostics(in: "Segment(5, B)", existing: existing)
+        #expect(type.contains { $0.severity == .error && $0.message.contains("is not a point") })
+
+        let duplicate = SketchScript.diagnostics(in: "A = (0, 0)\nA = (1, 1)")
+        #expect(duplicate.contains { $0.severity == .error && $0.line == 2
+            && $0.message.contains("defined twice") })
+
+        let warning = SketchScript.diagnostics(in: "A = (1, 2)", existing: existing)
+        #expect(warning.contains { $0.severity == .warning && $0.line == 1
+            && $0.message.contains("already exists") })
+        #expect(!warning.contains { $0.severity == .error })
+
+        let template = SketchScript.diagnostics(in: "Segment(<#point#>, <#point#>)")
+        #expect(template.isEmpty)
+        let slot = SketchScript.diagnostics(in: "Segment(5, <#point#>)")
+        #expect(slot.contains { $0.severity == .error && $0.message.contains("is not a point") })
+
+        let swapped = SketchScript.diagnostics(in: "PerpendicularLine(l, A)", existing: existing)
+        #expect(!swapped.contains { $0.severity == .error })
+    }
+
+    /// Verifies that the built-in script shortcuts cover every action and can
+    /// round-trip through their chord representation.
+    @Test("script shortcut defaults cover every action")
+    func shortcutDefaults() {
+        for action in ScriptKeyAction.allCases {
+            #expect(!(ScriptKeyAction.defaultBindings[action] ?? []).isEmpty)
+        }
+        let tab = ScriptKeyChord(keyCode: 48, modifiers: 0, label: "⇥")
+        #expect(ScriptKeyAction.defaultBindings[.acceptGhost]?.contains(tab) == true)
+        #expect(ScriptKeyAction.defaultBindings[.acceptList]?.contains(tab) == true)
+        #expect(ScriptKeyAction.defaultBindings[.dismiss]?.contains(
+            ScriptKeyChord(keyCode: 53, modifiers: 0, label: "⎋")) == true)
+    }
+
     /// Verifies that a radius circle and a distance measurement read the
     /// geometry the script described.
     @Test("a script builds a circle by radius and a distance")

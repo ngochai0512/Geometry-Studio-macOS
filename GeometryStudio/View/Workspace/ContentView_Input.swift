@@ -132,7 +132,7 @@ extension ContentView {
     }
 
     var paletteCommands: [PaletteCommand] {
-        [
+        var commands: [PaletteCommand] = [
             PaletteCommand(title: "Duplicate Selection", category: "Edit",
                            symbol: "plus.square.on.square", shortcut: "⌘D") { model.duplicateSelection() },
             PaletteCommand(title: "Group Selection", category: "Edit",
@@ -154,10 +154,14 @@ extension ContentView {
             PaletteCommand(title: "Bring to Front", category: "Edit",
                            symbol: "chevron.up.square") { model.bringSelectionToFront() },
             PaletteCommand(title: "Undo History…", category: "Edit",
-                           symbol: "clock.arrow.circlepath") { showHistory = true },
-            PaletteCommand(title: "Script View", category: "Edit",
-                           symbol: "chevron.left.forwardslash.chevron.right",
-                           shortcut: "⌥⌘S") { openScriptWindow() },
+                           symbol: "clock.arrow.circlepath") { showHistory = true }
+        ]
+        if scriptingEnabled {
+            commands.append(PaletteCommand(title: "Script View", category: "Edit",
+                                           symbol: "chevron.left.forwardslash.chevron.right",
+                                           shortcut: "⌥⌘S") { openScriptWindow() })
+        }
+        commands.append(contentsOf: [
             PaletteCommand(title: "Midpoint", category: "Construct",
                            symbol: "circle.dotted") { model.constructMidpoint() },
             PaletteCommand(title: "Perpendicular Line", category: "Construct",
@@ -272,7 +276,8 @@ extension ContentView {
                            symbol: "arrow.uturn.backward", shortcut: "⌘Z") { model.undo() },
             PaletteCommand(title: "Redo", category: "Edit",
                            symbol: "arrow.uturn.forward", shortcut: "⇧⌘Z") { model.redo() }
-        ]
+        ])
+        return commands
     }
 
     /// Moves to the previous or next sketch window for presentation paging,

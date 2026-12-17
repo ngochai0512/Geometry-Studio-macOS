@@ -138,6 +138,20 @@ struct ScriptCompletionTests {
         #expect(result == sorted)
     }
 
+    /// Verifies that ghost text appends only the missing suffix of a matching
+    /// title and stays empty for empty queries or non-prefix alias matches.
+    @Test("ghost suffix completes prefix matches only")
+    func ghostSuffix() throws {
+        let segment = try #require(complete("se").first { $0.title == "Segment" })
+        #expect(ScriptCompletion.ghostSuffix(for: segment, prefix: "se") == "gment")
+        #expect(ScriptCompletion.ghostSuffix(for: segment, prefix: "SE") == "gment")
+        #expect(ScriptCompletion.ghostSuffix(for: segment, prefix: "") == nil)
+        #expect(ScriptCompletion.ghostSuffix(for: segment, prefix: "Segment") == nil)
+        let plot = try #require(complete("plot").first)
+        #expect(plot.title == "Function")
+        #expect(ScriptCompletion.ghostSuffix(for: plot, prefix: "plot") == nil)
+    }
+
     /// Verifies that a non-prefix subsequence and a camel-case initialism
     /// still match, while an unrelated query returns nothing.
     @Test("subsequences match and unrelated text does not")

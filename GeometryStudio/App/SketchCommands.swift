@@ -6,6 +6,8 @@ import SwiftUI
 struct SketchCommands: Commands {
     @FocusedValue(\.sketchModel) private var model
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(AppPreferences.Keys.scriptingEnabled) private var scriptingEnabled = true
+    @AppStorage(AppPreferences.Keys.scriptSuggestionsEnabled) private var suggestionsEnabled = true
 
     private var isEditingText: Bool {
         guard let responder = NSApp.keyWindow?.firstResponder else {
@@ -388,15 +390,19 @@ struct SketchCommands: Commands {
         }
         .keyboardShortcut("k", modifiers: .command)
         .disabled(model == nil)
-        Button("Script View") {
-            NotificationCenter.default.post(name: .openScript, object: nil)
+        if scriptingEnabled {
+            Button("Script View") {
+                NotificationCenter.default.post(name: .openScript, object: nil)
+            }
+            .keyboardShortcut("s", modifiers: [.command, .option])
+            .disabled(model == nil)
+            if suggestionsEnabled {
+                Button("Complete Script") {
+                    _ = NSApp.sendAction(#selector(NSTextView.complete(_:)), to: nil, from: nil)
+                }
+                .keyboardShortcut(.escape, modifiers: [.option])
+            }
         }
-        .keyboardShortcut("s", modifiers: [.command, .option])
-        .disabled(model == nil)
-        Button("Complete Script") {
-            _ = NSApp.sendAction(#selector(NSTextView.complete(_:)), to: nil, from: nil)
-        }
-        .keyboardShortcut(.escape, modifiers: [.option])
         Divider()
         Button("Customize Toolbar…") {
             (NSApp.keyWindow ?? NSApp.mainWindow)?.runToolbarCustomizationPalette(nil)
