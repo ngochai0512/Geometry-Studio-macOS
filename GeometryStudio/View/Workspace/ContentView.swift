@@ -9,6 +9,8 @@ struct ContentView: View {
     @Environment(\.controlActiveState) var controlActiveState
     @Environment(\.newDocument) var newDocument
     var presentsOnboarding: Bool = true
+    /// Stable document identity for persisted Script View drafts.
+    var scriptDraftKey: String?
 
     @State var textAnchor: Vec2 = .zero
     @State var showTextSheet = false
@@ -22,11 +24,9 @@ struct ContentView: View {
     @State var showPalette = false
     @State var showHistory = false
     @State var showCustomTools = false
-    @State var showScript = false
-    @State var showScriptInput = false
-    @State var scriptInput = ""
-    /// The floating script bar's window, created the first time it opens.
-    @State var scriptPanel: ScriptPanelController?
+    /// The standalone Script View window, created the first time it opens.
+    @State var scriptWindow: ScriptWindowController?
+    @AppStorage(AppPreferences.Keys.scriptingEnabled) var scriptingEnabled = true
     @State var recentPalette: [String] = []
     @State var exportNotice: ExportNotice?
     @State var enteredFullScreen = false
@@ -44,9 +44,11 @@ struct ContentView: View {
     /// Creates the document window's content for a sketch model.
     /// `presentsOnboarding` is false for previews and the screenshot runner, so
     /// neither shows the first-run welcome sheet.
-    init(model: SketchModel, presentsOnboarding: Bool = true) {
+    init(model: SketchModel, presentsOnboarding: Bool = true,
+         scriptDraftKey: String? = nil) {
         _model = Bindable(wrappedValue: model)
         self.presentsOnboarding = presentsOnboarding
+        self.scriptDraftKey = scriptDraftKey
     }
 
     var body: some View {
@@ -131,6 +133,15 @@ struct ContentView: View {
             .onChange(of: model.presentationMode) { _, presenting in
                 applyPresentationChange(presenting)
             }
+            // Close Script View when scripting is turned off in Settings.
+            .onChange(of: scriptingEnabled) { _, enabled in
+                if !enabled {
+                    MainActor.assumeIsolated {
+                        scriptWindow?.close()
+                        scriptWindow = nil
+                    }
+                }
+            }
             // Hand this window's sketch to the menus while it has focus, and
             // stop Space-panning once it loses focus.
             .onChange(of: controlActiveState) { _, state in
@@ -144,18 +155,8 @@ struct ContentView: View {
             .onAppear(perform: installScrollMonitor)
             .onAppear(perform: installKeyMonitor)
             // Suspend the tool keys while the palette is open.
-            .onChange(of: showPalette) { _, open in
-                if open {
-                    showScriptInput = false
-                }
+            .onChange(of: showPalette) { _, _ in
                 applyPaletteChange()
-            }
-            // The script bar is its own window, so it does not take the tool keys.
-            .onChange(of: showScriptInput) { _, open in
-                if open {
-                    showPalette = false
-                }
-                syncScriptPanel(open)
             }
             .onAppear {
                 ActiveSketch.model = model
@@ -164,8 +165,8 @@ struct ContentView: View {
             .onDisappear {
                 removeEventMonitors()
                 MainActor.assumeIsolated {
-                    scriptPanel?.close()
-                    scriptPanel = nil
+                    scriptWindow?.close()
+                    scriptWindow = nil
                 }
                 if ActiveSketch.model === model {
                     ActiveSketch.model = nil
@@ -242,11 +243,7 @@ struct ContentView: View {
                 showCustomTools = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .openScript)) { _ in
-                showScript = true
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .openScriptInput)) { _ in
-                showPalette = false
-                showScriptInput = true
+                openScriptWindow()
             }
             .onReceive(NotificationCenter.default.publisher(for: .openTips)) { _ in
                 welcomeFirstRun = false
@@ -300,9 +297,6 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showCustomTools) {
                 CustomToolsSheet(model: model)
-            }
-            .sheet(isPresented: $showScript) {
-                ScriptSheet(model: model)
             }
             .sheet(isPresented: $model.showAbout) { AboutView() }
     }

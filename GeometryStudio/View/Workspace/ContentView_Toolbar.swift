@@ -20,12 +20,15 @@ extension ContentView {
             measureMenu
         }
 
-        ToolbarItem(id: "script", placement: .primaryAction, showsByDefault: true) {
-            Toggle(isOn: $showScriptInput) {
-                Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
+        if scriptingEnabled {
+            ToolbarItem(id: "script", placement: .primaryAction, showsByDefault: true) {
+                Button {
+                    openScriptWindow()
+                } label: {
+                    Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+                .help(Text(verbatim: String(localized: "Open the script view (⌥⌘S)")))
             }
-            .toggleStyle(.button)
-            .help("Type construction commands (⌥⌘S)")
         }
 
         ToolbarItem(id: "grid", placement: .primaryAction, showsByDefault: true) {
@@ -165,30 +168,16 @@ extension ContentView {
         }
     }
 
-    /// Opens or closes the floating script bar. It is a real child window, so
-    /// dragging it never re-lays out the SwiftUI content. Window work runs on
-    /// the main actor, where the button and menu actions call it.
-    func syncScriptPanel(_ open: Bool) {
+    /// Opens or focuses the standalone Script View window for this sketch.
+    func openScriptWindow() {
+        guard scriptingEnabled else {
+            return
+        }
         MainActor.assumeIsolated {
-            if open {
-                if scriptPanel == nil {
-                    scriptPanel = ScriptPanelController(
-                        model: model,
-                        text: $scriptInput,
-                        onOpenScript: {
-                            showScriptInput = false
-                            showScript = true
-                        },
-                        onClose: {
-                            showScriptInput = false
-                        }
-                    )
-                }
-                scriptPanel?.show(relativeTo: NSApp.keyWindow ?? NSApp.mainWindow)
-                return
+            if scriptWindow == nil {
+                scriptWindow = ScriptWindowController(model: model, draftKey: scriptDraftKey)
             }
-            scriptPanel?.close()
-            scriptPanel = nil
+            scriptWindow?.show()
         }
     }
 

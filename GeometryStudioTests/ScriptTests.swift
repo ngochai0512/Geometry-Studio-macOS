@@ -99,6 +99,73 @@ struct ScriptTests {
         #expect(result.error?.message.contains("Unknown object") == true)
     }
 
+    /// Verifies that live diagnostics catch unknown names, wrong counts and
+    /// kinds, duplicate names, existing-name warnings and placeholder slots.
+    @Test("diagnostics find script problems before running")
+    func diagnosticsCoverScriptProblems() {
+        let existing: [String: ScriptProduct] = ["A": .point, "B": .point, "l": .straight]
+        let missing = SketchScript.diagnostics(in: "Segment(A, C)", existing: existing)
+        #expect(missing.contains { $0.severity == .error && $0.message.contains("Unknown object C") })
+
+        let unknown = SketchScript.diagnostics(in: "Nope(A)", existing: existing)
+        #expect(unknown.count == 1)
+        #expect(unknown.first?.message.contains("Unknown command Nope") == true)
+
+        // Diagnostics walk code like the interpreter: command, argument count,
+        // arguments left-to-right, statements top-to-bottom, stopping at the
+        // first error while keeping earlier warnings.
+        let countFirst = SketchScript.diagnostics(in: "Segment(Unknown)")
+        #expect(countFirst.count == 1)
+        #expect(countFirst.first?.message.contains("takes 2 arguments") == true)
+        let leftFirst = SketchScript.diagnostics(in: "Segment(5, C)", existing: existing)
+        #expect(leftFirst.count == 1)
+        #expect(leftFirst.first?.message.contains("is not a point") == true)
+        let topFirst = SketchScript.diagnostics(in: "A = 5\nNope(B)", existing: existing)
+        #expect(topFirst.count == 1)
+        #expect(topFirst.first?.line == 1)
+        let warningThenError = SketchScript.diagnostics(in: "A = (1, 2)\nSegment(5, B)",
+                                                        existing: existing)
+        #expect(warningThenError.first?.severity == .warning)
+        #expect(warningThenError.last?.severity == .error)
+
+        let count = SketchScript.diagnostics(in: "Midpoint(A, B, A)", existing: existing)
+        #expect(count.contains { $0.severity == .error && $0.message.contains("takes 2 arguments") })
+
+        let type = SketchScript.diagnostics(in: "Segment(5, B)", existing: existing)
+        #expect(type.contains { $0.severity == .error && $0.message.contains("is not a point") })
+
+        let duplicate = SketchScript.diagnostics(in: "A = (0, 0)\nA = (1, 1)")
+        #expect(duplicate.contains { $0.severity == .error && $0.line == 2
+            && $0.message.contains("defined twice") })
+
+        let warning = SketchScript.diagnostics(in: "A = (1, 2)", existing: existing)
+        #expect(warning.contains { $0.severity == .warning && $0.line == 1
+            && $0.message.contains("already exists") })
+        #expect(!warning.contains { $0.severity == .error })
+
+        let template = SketchScript.diagnostics(in: "Segment(<#point#>, <#point#>)")
+        #expect(template.isEmpty)
+        let slot = SketchScript.diagnostics(in: "Segment(5, <#point#>)")
+        #expect(slot.contains { $0.severity == .error && $0.message.contains("is not a point") })
+
+        let swapped = SketchScript.diagnostics(in: "PerpendicularLine(l, A)", existing: existing)
+        #expect(!swapped.contains { $0.severity == .error })
+    }
+
+    /// Verifies that the built-in script shortcuts cover every action and can
+    /// round-trip through their chord representation.
+    @Test("script shortcut defaults cover every action")
+    func shortcutDefaults() {
+        for action in ScriptKeyAction.allCases {
+            #expect(!(ScriptKeyAction.defaultBindings[action] ?? []).isEmpty)
+        }
+        let tab = ScriptKeyChord(keyCode: 48, modifiers: 0, label: "⇥")
+        #expect(ScriptKeyAction.defaultBindings[.acceptGhost]?.contains(tab) == true)
+        #expect(ScriptKeyAction.defaultBindings[.acceptList]?.contains(tab) == true)
+        #expect(ScriptKeyAction.defaultBindings[.dismiss]?.contains(
+            ScriptKeyChord(keyCode: 53, modifiers: 0, label: "⎋")) == true)
+    }
+
     /// Verifies that a radius circle and a distance measurement read the
     /// geometry the script described.
     @Test("a script builds a circle by radius and a distance")
@@ -180,5 +247,74 @@ struct ScriptTests {
             return
         }
         #expect(text == "a \"quoted\" path \\ end")
+    }
+
+    /// Verifies that every canonical spelling and alias resolves to its
+    /// command, whatever the case, and that no two share a spelling.
+    @Test("the command registry resolves every spelling once")
+    func commandRegistryIsUnique() {
+        var seen: [String: ScriptCommandID] = [:]
+        for command in ScriptCatalog.commands {
+            for spelling in [command.name] + command.aliases {
+                let key = spelling.lowercased()
+                #expect(seen[key] == nil, "Duplicate spelling \(spelling)")
+                seen[key] = command.id
+                #expect(ScriptCatalog.command(named: spelling)?.id == command.id)
+                #expect(ScriptCatalog.command(named: spelling.uppercased())?.id == command.id)
+            }
+        }
+    }
+
+    /// Verifies that every command id has one description and one lookup.
+    @Test("every command id is described once")
+    func commandIDsAreUnique() {
+        let ids = ScriptCatalog.commands.map(\.id)
+        #expect(Set(ids).count == ids.count)
+        for id in ScriptCommandID.allCases {
+            #expect(ScriptCatalog.command(id: id) != nil)
+        }
+    }
+
+    /// Verifies that every measurement kind has a command, and that every
+    /// measurement command names its kind.
+    @Test("every measurement kind has a command")
+    func measurementKindsAreCovered() {
+        for kind in MeasureKind.allCases {
+            #expect(ScriptCatalog.commands.contains { $0.measureKind == kind })
+        }
+        for command in ScriptCatalog.commands where command.produces == .measurement {
+            #expect(command.measureKind != nil)
+        }
+    }
+
+    /// Verifies the one variadic command and the optional argument tails.
+    @Test("the registry records variadic and optional arguments")
+    func registryArgumentShapes() {
+        #expect(ScriptCatalog.command(named: "polygon")?.variadic == true)
+        #expect(ScriptCatalog.command(named: "Polygon")?.minimumArgumentCount == 3)
+        #expect(ScriptCatalog.command(named: "intersect")?.optionalCount == 1)
+        #expect(ScriptCatalog.command(named: "Tangent")?.optionalCount == 1)
+    }
+
+    /// Verifies that completion sees valid labels with their product and the
+    /// selection flag, and skips labels that are not script identifiers.
+    @Test("completion snapshots labelled objects and their kinds")
+    func completionObjectSnapshot() throws {
+        let model = SketchModel()
+        let a = model.add(kind: .freePoint, label: "A",
+                          position: Vec2(0, 0), silent: true)
+        let b = model.add(kind: .freePoint, label: "B",
+                          position: Vec2(2, 0), silent: true)
+        _ = model.add(kind: .segment(a: a, b: b), label: "s", silent: true)
+        _ = model.add(kind: .circle(center: a, through: b), label: "c", silent: true)
+        _ = model.add(kind: .caption("note"), label: "with space", silent: true)
+        model.select(a)
+        let summaries = model.scriptCompletionObjects()
+        let summary = try #require(summaries.first { $0.label == "A" })
+        #expect(summary.product == .point)
+        #expect(summary.isSelected)
+        #expect(summaries.contains { $0.product == .straight })
+        #expect(summaries.contains { $0.product == .circle })
+        #expect(!summaries.contains { $0.label == "with space" })
     }
 }
