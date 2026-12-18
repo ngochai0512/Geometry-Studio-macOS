@@ -108,7 +108,25 @@ struct ScriptTests {
         #expect(missing.contains { $0.severity == .error && $0.message.contains("Unknown object C") })
 
         let unknown = SketchScript.diagnostics(in: "Nope(A)", existing: existing)
-        #expect(unknown.contains { $0.severity == .error && $0.message.contains("Unknown command Nope") })
+        #expect(unknown.count == 1)
+        #expect(unknown.first?.message.contains("Unknown command Nope") == true)
+
+        // Diagnostics walk code like the interpreter: command, argument count,
+        // arguments left-to-right, statements top-to-bottom, stopping at the
+        // first error while keeping earlier warnings.
+        let countFirst = SketchScript.diagnostics(in: "Segment(Unknown)")
+        #expect(countFirst.count == 1)
+        #expect(countFirst.first?.message.contains("takes 2 arguments") == true)
+        let leftFirst = SketchScript.diagnostics(in: "Segment(5, C)", existing: existing)
+        #expect(leftFirst.count == 1)
+        #expect(leftFirst.first?.message.contains("is not a point") == true)
+        let topFirst = SketchScript.diagnostics(in: "A = 5\nNope(B)", existing: existing)
+        #expect(topFirst.count == 1)
+        #expect(topFirst.first?.line == 1)
+        let warningThenError = SketchScript.diagnostics(in: "A = (1, 2)\nSegment(5, B)",
+                                                        existing: existing)
+        #expect(warningThenError.first?.severity == .warning)
+        #expect(warningThenError.last?.severity == .error)
 
         let count = SketchScript.diagnostics(in: "Midpoint(A, B, A)", existing: existing)
         #expect(count.contains { $0.severity == .error && $0.message.contains("takes 2 arguments") })

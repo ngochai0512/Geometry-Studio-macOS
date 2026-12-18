@@ -496,7 +496,6 @@ private struct ScriptDiagnosticAnalyzer {
         case text
         case product(ScriptProduct)
         case placeholder
-        case unknown
     }
 
     private let existing: [String: ScriptProduct]
@@ -512,22 +511,24 @@ private struct ScriptDiagnosticAnalyzer {
         self.placeholders = placeholders
     }
 
-    /// Analyzes every statement and returns the collected diagnostics.
+    /// Analyzes statements top-to-bottom, stopping at the first error exactly
+    /// like script execution does. Warnings do not stop the walk.
     mutating func analyze(_ statements: [SketchScript.Statement]) -> [SketchScript.Diagnostic] {
         for statement in statements {
-            analyze(statement: statement)
+            if !analyze(statement: statement) {
+                break
+            }
         }
         return diagnostics
     }
 
-    /// Analyzes one statement and updates the script's name table.
-    private mutating func analyze(statement: SketchScript.Statement) {
+    /// Analyzes one statement and returns false when execution would stop.
+    private mutating func analyze(statement: SketchScript.Statement) -> Bool {
         if let name = statement.name {
             if defined.contains(name) {
                 report(.error, line: statement.line,
                        message: "\(name) is defined twice", term: name)
-                _ = analyze(statement.expression, line: statement.line)
-                return
+                return false
             }
             defined.insert(name)
             if let product = existingProduct(named: name) {
@@ -535,25 +536,29 @@ private struct ScriptDiagnosticAnalyzer {
                 report(.warning, line: statement.line,
                        message: "\(name) already exists and will be skipped",
                        term: name)
-                return
+                return true
             }
-            let kind = analyze(statement.expression, line: statement.line)
+            guard let kind = analyze(statement.expression, line: statement.line) else {
+                return false
+            }
             switch kind {
             case .number, .text:
                 report(.error, line: statement.line,
                        message: "\(name) must name an object", term: name)
+                bindings[name] = kind
+                return false
             default:
-                break
+                bindings[name] = kind
+                return true
             }
-            bindings[name] = kind
-        } else {
-            _ = analyze(statement.expression, line: statement.line)
         }
+        return analyze(statement.expression, line: statement.line) != nil
     }
 
-    /// Analyzes one expression and returns what kind of value it produces.
+    /// Analyzes one expression left-to-right and returns its kind, or nil when
+    /// an error stops execution.
     private mutating func analyze(_ expression: SketchScript.Expression,
-                                  line: Int) -> Kind {
+                                  line: Int) -> Kind? {
         switch expression {
         case .number:
             return .number
@@ -572,80 +577,134 @@ private struct ScriptDiagnosticAnalyzer {
                 return .product(product)
             }
             report(.error, line: line, message: "Unknown object \(name)", term: name)
-            return .unknown
+            return nil
         case .call(let name, let arguments):
-            let kinds = arguments.map { analyze($0, line: line) }
             guard let spec = ScriptCatalog.command(named: name) else {
                 report(.error, line: line, message: "Unknown command \(name)", term: name)
-                return .unknown
+                return nil
             }
-            checkArguments(spec, spelling: name, arguments: arguments,
-                           kinds: kinds, line: line)
+            let minimum = spec.variadic ? spec.minimumArgumentCount : spec.arguments.count
+            let maximum = spec.variadic ? Int.max : spec.arguments.count + spec.optionalCount
+            guard arguments.count >= minimum, arguments.count <= maximum else {
+                let message: String
+                if spec.variadic {
+                    message = "\(name) needs at least \(minimum) arguments"
+                } else if maximum > minimum {
+                    message = "\(name) takes \(minimum) to \(maximum) arguments"
+                } else {
+                    message = "\(name) takes \(minimum) argument\(minimum == 1 ? "" : "s")"
+                }
+                report(.error, line: line, message: message, term: name)
+                return nil
+            }
+
+            // These two commands evaluate both objects, then accept the point
+            // and line in either order.
+            if spec.id == .perpendicularLine || spec.id == .parallelLine {
+                guard let first = analyzeObject(arguments[0], spelling: name, line: line),
+                      let second = analyzeObject(arguments[1], spelling: name, line: line) else {
+                    return nil
+                }
+                if isResolved(first), isResolved(second) {
+                    let valid = (compatible(first, .point) && compatible(second, .straight))
+                        || (compatible(first, .straight) && compatible(second, .point))
+                    guard valid else {
+                        report(.error, line: line,
+                               message: "\(name) needs a point and a straight object",
+                               term: term(for: arguments[0]) ?? term(for: arguments[1]))
+                        return nil
+                    }
+                }
+                return .product(spec.produces)
+            }
+
+            // A tangent evaluates both objects, then its optional number, and
+            // finally checks the point/circle pair.
+            if spec.id == .tangent {
+                guard let first = analyzeObject(arguments[0], spelling: name, line: line),
+                      let second = analyzeObject(arguments[1], spelling: name, line: line) else {
+                    return nil
+                }
+                if arguments.count == 3 {
+                    guard let third = analyze(arguments[2], line: line) else {
+                        return nil
+                    }
+                    if third != .placeholder, !compatible(third, .solutionIndex) {
+                        report(.error, line: line,
+                               message: "\(name): \(describe(arguments[2])) is not a solution number",
+                               term: term(for: arguments[2]))
+                        return nil
+                    }
+                    if case .number(let raw) = arguments[2],
+                       !raw.isFinite || raw < 1 || raw > 100 {
+                        report(.error, line: line,
+                               message: "\(name) needs a tangent number from 1 to 100",
+                               term: name)
+                        return nil
+                    }
+                }
+                if isResolved(first), isResolved(second) {
+                    let valid = (compatible(first, .point) && compatible(second, .circle))
+                        || (compatible(first, .circle) && compatible(second, .circle))
+                    guard valid else {
+                        report(.error, line: line,
+                               message: "\(name) needs a point and a circle, or two circles",
+                               term: term(for: arguments[0]) ?? term(for: arguments[1]))
+                        return nil
+                    }
+                }
+                return .product(spec.produces)
+            }
+
+            // Evaluate and type-check every argument left-to-right.
+            for index in arguments.indices {
+                guard let kind = analyze(arguments[index], line: line) else {
+                    return nil
+                }
+                guard let expected = expectedArgument(for: spec, at: index),
+                      kind != .placeholder else {
+                    continue
+                }
+                guard compatible(kind, expected) else {
+                    report(.error, line: line,
+                           message: "\(name): \(describe(arguments[index])) is not \(argumentDescription(expected))",
+                           term: term(for: arguments[index]))
+                    return nil
+                }
+            }
+
+            if spec.id == .intersection, arguments.count == 3,
+               case .number(let index) = arguments[2],
+               !index.isFinite || index < 1 || index > 100 {
+                report(.error, line: line,
+                       message: "\(name) needs a solution number from 1 to 100", term: name)
+                return nil
+            }
+            if spec.id == .circle, arguments.count == 2,
+               case .number(let radius) = arguments[1],
+               !radius.isFinite || radius <= 0 {
+                report(.error, line: line,
+                       message: "\(name) needs a radius above zero", term: name)
+                return nil
+            }
             return .product(spec.produces)
         }
     }
 
-    /// Validates argument counts and kinds for one command call.
-    private mutating func checkArguments(_ spec: ScriptCommand, spelling: String,
-                                         arguments: [SketchScript.Expression],
-                                         kinds: [Kind], line: Int) {
-        let minimum = spec.variadic ? spec.minimumArgumentCount : spec.arguments.count
-        let maximum = spec.variadic ? Int.max : spec.arguments.count + spec.optionalCount
-        if kinds.count < minimum || kinds.count > maximum {
-            let message: String
-            if spec.variadic {
-                message = "\(spelling) needs at least \(minimum) arguments"
-            } else if maximum > minimum {
-                message = "\(spelling) takes \(minimum) to \(maximum) arguments"
-            } else {
-                message = "\(spelling) takes \(minimum) argument\(minimum == 1 ? "" : "s")"
-            }
-            report(.error, line: line, message: message, term: spelling)
+    /// Evaluates one argument and requires it to resolve to an object.
+    private mutating func analyzeObject(_ expression: SketchScript.Expression,
+                                        spelling: String, line: Int) -> Kind? {
+        guard let kind = analyze(expression, line: line) else {
+            return nil
         }
-
-        // These two commands accept the point and line in either order.
-        if spec.id == .perpendicularLine || spec.id == .parallelLine, kinds.count == 2 {
-            if isResolved(kinds[0]), isResolved(kinds[1]) {
-                let valid = (compatible(kinds[0], .point) && compatible(kinds[1], .straight))
-                    || (compatible(kinds[0], .straight) && compatible(kinds[1], .point))
-                if !valid {
-                    report(.error, line: line,
-                           message: "\(spelling) needs a point and a straight object",
-                           term: term(for: arguments[0]) ?? term(for: arguments[1]))
-                }
-            }
-            return
-        }
-
-        // A tangent takes a point and a circle, or two circles, plus an
-        // optional tangent number.
-        if spec.id == .tangent, kinds.count >= 2 {
-            if isResolved(kinds[0]), isResolved(kinds[1]) {
-                let valid = (compatible(kinds[0], .point) && compatible(kinds[1], .circle))
-                    || (compatible(kinds[0], .circle) && compatible(kinds[1], .circle))
-                if !valid {
-                    report(.error, line: line,
-                           message: "\(spelling) needs a point and a circle, or two circles",
-                           term: term(for: arguments[0]) ?? term(for: arguments[1]))
-                }
-            }
-            if kinds.count == 3, !compatible(kinds[2], .solutionIndex) {
-                report(.error, line: line,
-                       message: "\(spelling): \(describe(arguments[2])) is not a solution number",
-                       term: term(for: arguments[2]))
-            }
-            return
-        }
-
-        for index in kinds.indices {
-            guard let expected = expectedArgument(for: spec, at: index),
-                  kinds[index] != .placeholder, kinds[index] != .unknown,
-                  !compatible(kinds[index], expected) else {
-                continue
-            }
+        switch kind {
+        case .number, .text:
             report(.error, line: line,
-                   message: "\(spelling): \(describe(arguments[index])) is not \(argumentDescription(expected))",
-                   term: term(for: arguments[index]))
+                   message: "\(spelling): \(describe(expression)) is not an object",
+                   term: term(for: expression))
+            return nil
+        default:
+            return kind
         }
     }
 
@@ -664,11 +723,11 @@ private struct ScriptDiagnosticAnalyzer {
         return nil
     }
 
-    /// Reports whether a value kind fits an argument kind. Unknown values are
-    /// accepted so one typo does not cascade into unrelated errors.
+    /// Reports whether a value kind fits an argument kind. Placeholder slots
+    /// fit every kind so partly filled snippets stay quiet.
     private func compatible(_ kind: Kind, _ argument: ScriptArgument) -> Bool {
         switch kind {
-        case .placeholder, .unknown:
+        case .placeholder:
             return true
         case .number:
             switch argument {
@@ -702,15 +761,9 @@ private struct ScriptDiagnosticAnalyzer {
         }
     }
 
-    /// Reports whether an expression has a known kind, not a placeholder or
-    /// unresolved error.
+    /// Reports whether an expression has a known kind, not a placeholder slot.
     private func isResolved(_ kind: Kind) -> Bool {
-        switch kind {
-        case .placeholder, .unknown:
-            return false
-        default:
-            return true
-        }
+        kind != .placeholder
     }
 
     /// The phrase following "is not" for an expected argument kind.
