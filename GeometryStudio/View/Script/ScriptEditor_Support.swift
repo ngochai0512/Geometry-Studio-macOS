@@ -48,6 +48,13 @@ final class ScriptLineNumberRulerView: NSRulerView {
         true
     }
 
+    /// Claims clicks on the gutter directly, bypassing the ruler's private
+    /// content view, so line-number clicks always reach `mouseDown(with:)`.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = convert(point, from: superview)
+        return bounds.contains(local) ? self : nil
+    }
+
     /// Recomputes the gutter width for the line count and repaints it.
     func refresh() {
         guard let textView else {
@@ -69,6 +76,22 @@ final class ScriptLineNumberRulerView: NSRulerView {
 
     @objc private func clipViewDidScroll() {
         needsDisplay = true
+    }
+
+    /// Moves the editor caret to the start of the clicked line, including the
+    /// trailing empty line, and focuses the text view.
+    override func mouseDown(with event: NSEvent) {
+        guard let textView else {
+            return
+        }
+        let point = textView.convert(event.locationInWindow, from: nil)
+        let probe = NSPoint(x: textView.textContainerOrigin.x + 1, y: point.y)
+        let character = textView.characterIndexForInsertion(at: probe)
+        let starts = ScriptSyntax.lineStarts(in: textView.string)
+        let lineStart = starts.last { $0 <= character } ?? 0
+        textView.window?.makeFirstResponder(textView)
+        textView.setSelectedRange(NSRange(location: lineStart, length: 0))
+        refresh()
     }
 
     override func drawHashMarksAndLabels(in rect: NSRect) {
@@ -193,6 +216,42 @@ final class ScriptCompletionTextView: NSTextView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         drawGhost()
+    }
+
+    /// Places the caret at the end when the click lands on the empty trailing
+    /// line or the blank area below the text, then lets AppKit handle all
+    /// other clicks normally.
+    override func mouseDown(with event: NSEvent) {
+        if moveCaretToTrailingLine(for: event) {
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
+    /// Returns whether the event falls on or below the empty trailing line
+    /// after a final newline, moving the caret to the document end if so.
+    private func moveCaretToTrailingLine(for event: NSEvent) -> Bool {
+        guard isEditable, let layoutManager, let textContainer else {
+            return false
+        }
+        layoutManager.ensureLayout(for: textContainer)
+        let text = string as NSString
+        guard text.length > 0, text.character(at: text.length - 1) == 10 else {
+            return false
+        }
+        let extra = layoutManager.extraLineFragmentRect
+        guard !extra.isEmpty else {
+            return false
+        }
+        let point = convert(event.locationInWindow, from: nil)
+        let containerY = point.y - textContainerOrigin.y
+        guard containerY >= extra.minY else {
+            return false
+        }
+        window?.makeFirstResponder(self)
+        setSelectedRange(NSRange(location: text.length, length: 0))
+        scrollRangeToVisible(NSRange(location: text.length, length: 0))
+        return true
     }
 
     /// Draws the grey ghost suffix at the insertion point, clipped to the
