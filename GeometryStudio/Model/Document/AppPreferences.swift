@@ -163,7 +163,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .system:
-            return String(localized: "System (English fallback)")
+            return String(localized: "System")
         case .english:
             return String(localized: "English")
         case .vietnamese:

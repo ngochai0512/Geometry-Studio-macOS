@@ -5624,30 +5624,6 @@
         }
       }
     },
-    "Press a key…" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhấn một phím…"
-          }
-        }
-      }
-    },
-    "Press the key combination to assign. Click Add Key again to cancel." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhấn tổ hợp phím để gán. Nhấn Thêm phím lần nữa để hủy."
-          }
-        }
-      }
-    },
     "Press ⌃Space or ⌥Esc for suggestions on demand." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -5690,6 +5666,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nhấn ⌘Z để hoàn tác và ⇧⌘Z để làm lại."
+          }
+        }
+      }
+    },
+    "Press a key…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn một phím…"
+          }
+        }
+      }
+    },
+    "Press the key combination to assign. Click Add Key again to cancel." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn tổ hợp phím để gán. Nhấn Thêm phím lần nữa để hủy."
           }
         }
       }
@@ -7844,24 +7844,13 @@
         }
       }
     },
-    "System (English fallback)" : {
+    "System" : {
       "extractionState" : "manual",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hệ thống (dự phòng tiếng Anh)"
-          }
-        }
-      }
-    },
-    "Tab: next argument · Esc: finish" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tab: đối số tiếp theo · Esc: hoàn tất"
+            "value" : "Hệ thống"
           }
         }
       }
@@ -7874,6 +7863,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tab: tiếp · Esc: xong"
+          }
+        }
+      }
+    },
+    "Tab: next argument · Esc: finish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab: đối số tiếp theo · Esc: hoàn tất"
           }
         }
       }
@@ -8526,6 +8526,18 @@
         }
       }
     },
+    "Type “se” to complete Segment · ↑↓ browse · Tab accept" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập “se” để hoàn tất Segment · ↑↓ duyệt · Tab chấp nhận"
+          }
+        }
+      }
+    },
     "Type a command in Script View; completion suggests command names, arguments and sketch objects as you go." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8556,18 +8568,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nhập vài chữ đầu của lệnh, ví dụ “se” cho Segment, rồi dùng ↑ và ↓ để chọn và Return hoặc Tab để chấp nhận."
-          }
-        }
-      }
-    },
-    "Type “se” to complete Segment · ↑↓ browse · Tab accept" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhập “se” để hoàn tất Segment · ↑↓ duyệt · Tab chấp nhận"
           }
         }
       }
