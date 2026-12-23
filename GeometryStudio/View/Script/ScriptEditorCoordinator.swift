@@ -799,7 +799,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
             )
             layoutManager.addTemporaryAttribute(
                 .foregroundColor,
-                value: NSColor.secondaryLabelColor,
+                value: ScriptSyntaxKind.placeholder.color,
                 forCharacterRange: nsRange
             )
         }

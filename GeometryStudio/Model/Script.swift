@@ -1696,13 +1696,40 @@ private struct ScriptRunner {
 // MARK: - Syntax
 
 /// The lexical class of a script token for editor colouring.
-enum ScriptSyntaxKind: Equatable, Sendable {
+enum ScriptSyntaxKind: Equatable, Sendable, CaseIterable {
     case comment
     case string
     case number
     case command
     case identifier
     case placeholder
+}
+
+/// Light and dark `0xRRGGBB` inks for one syntax token.
+struct ScriptSyntaxInk: Equatable, Sendable {
+    let light: UInt32
+    let dark: UInt32
+}
+
+extension ScriptSyntaxKind {
+    /// The editor ink for this token in each appearance; every colour keeps
+    /// at least 4.5:1 contrast against its appearance's text background.
+    var ink: ScriptSyntaxInk {
+        switch self {
+        case .comment:
+            return ScriptSyntaxInk(light: 0x5A6675, dark: 0xA3AEBB)
+        case .string:
+            return ScriptSyntaxInk(light: 0x187A3C, dark: 0x7EE787)
+        case .number:
+            return ScriptSyntaxInk(light: 0x9A4A00, dark: 0xFFB26B)
+        case .command:
+            return ScriptSyntaxInk(light: 0x0B57D0, dark: 0x7CB7FF)
+        case .identifier:
+            return ScriptSyntaxInk(light: 0x0E6B73, dark: 0x5FD3DC)
+        case .placeholder:
+            return ScriptSyntaxInk(light: 0x55616E, dark: 0x9AA7B4)
+        }
+    }
 }
 
 /// One coloured UTF-16 range in a script.

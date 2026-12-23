@@ -3,22 +3,14 @@
 
 import AppKit
 
-/// Maps pure syntax token kinds to adaptive editor colours.
+@MainActor
 extension ScriptSyntaxKind {
+    /// Resolves the token's tuned light or dark ink for the current appearance.
     var color: NSColor {
-        switch self {
-        case .comment:
-            return .tertiaryLabelColor
-        case .string:
-            return .systemGreen
-        case .number:
-            return .systemOrange
-        case .command:
-            return .systemBlue
-        case .identifier:
-            return .systemTeal
-        case .placeholder:
-            return .secondaryLabelColor
+        let values = ink
+        return NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return RGBA(hex: isDark ? values.dark : values.light).nsColor
         }
     }
 }

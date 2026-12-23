@@ -206,6 +206,33 @@ struct ScriptTests {
         #expect(ScriptSyntax.lineStarts(in: "a\nb\n") == [0, 2, 4])
     }
 
+    /// Verifies that every syntax token keeps readable contrast on the light
+    /// and dark editor backgrounds.
+    @Test("syntax colours stay readable in light and dark appearance")
+    func syntaxColourContrast() {
+        func channel(_ value: Double) -> Double {
+            return value <= 0.04045
+                ? value / 12.92
+                : pow((value + 0.055) / 1.055, 2.4)
+        }
+        func luminance(_ color: RGBA) -> Double {
+            return 0.2126 * channel(color.r)
+                + 0.7152 * channel(color.g)
+                + 0.0722 * channel(color.b)
+        }
+        func contrast(_ first: RGBA, _ second: RGBA) -> Double {
+            let a = luminance(first)
+            let b = luminance(second)
+            return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+        }
+        let lightBackground = RGBA(hex: 0xFFFFFF)
+        let darkBackground = RGBA(hex: 0x1E1E1E)
+        for kind in ScriptSyntaxKind.allCases {
+            #expect(contrast(RGBA(hex: kind.ink.light), lightBackground) >= 4.5)
+            #expect(contrast(RGBA(hex: kind.ink.dark), darkBackground) >= 4.5)
+        }
+    }
+
     /// Verifies that the built-in script shortcuts cover every action and can
     /// round-trip through their chord representation.
     @Test("script shortcut defaults cover every action")
