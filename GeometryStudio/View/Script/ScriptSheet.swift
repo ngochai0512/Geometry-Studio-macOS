@@ -21,6 +21,8 @@ struct ScriptSheet: View {
     @State private var reportLine: Int?
     @State private var snippetActive = false
     @State private var snippetGuide: String?
+    @State private var caretLine = 1
+    @State private var caretColumn = 1
     @State private var recentCommands: [ScriptCommandID] = AppPreferences.recentScriptCommands()
     @State private var keyBindings: [ScriptKeyAction: [ScriptKeyChord]] = AppPreferences.scriptKeyBindings()
     @State private var jumpRequest: ScriptJumpRequest?
@@ -63,6 +65,10 @@ struct ScriptSheet: View {
                          jumpRequest: jumpRequest,
                          onSnippetActivityChange: { snippetActive = $0 },
                          onSnippetGuideChange: { snippetGuide = $0 },
+                         onCaretPositionChange: { line, column in
+                             caretLine = line
+                             caretColumn = column
+                         },
                          onAccept: { suggestion in
                              completionHintSeen = true
                              remember(suggestion)
@@ -140,7 +146,8 @@ struct ScriptSheet: View {
         }
         .font(.callout)
         .foregroundStyle(.secondary)
-        .padding(12)
+        .padding(.leading, 48)
+        .padding(.top, 12)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
     }
@@ -226,6 +233,13 @@ struct ScriptSheet: View {
 
             statusLabel(info)
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
+
+            Text(verbatim: String(format: String(localized: "Ln %lld, Col %lld"),
+                                  caretLine, caretColumn))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
 
             Button("Run") {
                 requestRun(diagnostics: diagnostics)

@@ -35,6 +35,8 @@ struct ScriptEditor: NSViewRepresentable {
     let onSnippetActivityChange: (@MainActor (Bool) -> Void)?
     /// Reports the active snippet argument guide, such as "Argument 2 of 3 · point".
     let onSnippetGuideChange: (@MainActor (String?) -> Void)?
+    /// Reports the caret's one-based line and column.
+    let onCaretPositionChange: (@MainActor (Int, Int) -> Void)?
     /// Called after a suggestion is accepted, so the host can remember recency.
     let onAccept: (@MainActor (ScriptCompletionSuggestion) -> Void)?
     /// The accessibility label of the text view.
@@ -51,6 +53,7 @@ struct ScriptEditor: NSViewRepresentable {
          jumpRequest: ScriptJumpRequest? = nil,
          onSnippetActivityChange: (@MainActor (Bool) -> Void)? = nil,
          onSnippetGuideChange: (@MainActor (String?) -> Void)? = nil,
+         onCaretPositionChange: (@MainActor (Int, Int) -> Void)? = nil,
          onAccept: (@MainActor (ScriptCompletionSuggestion) -> Void)? = nil,
          accessibilityLabel: String = String(localized: "Sketch script"),
          completionProvider: @escaping @MainActor (String, String.Index)
@@ -63,6 +66,7 @@ struct ScriptEditor: NSViewRepresentable {
         self.jumpRequest = jumpRequest
         self.onSnippetActivityChange = onSnippetActivityChange
         self.onSnippetGuideChange = onSnippetGuideChange
+        self.onCaretPositionChange = onCaretPositionChange
         self.onAccept = onAccept
         self.accessibilityLabel = accessibilityLabel
         self.completionProvider = completionProvider
@@ -116,6 +120,11 @@ struct ScriptEditor: NSViewRepresentable {
         }
         textView.setAccessibilityLabel(accessibilityLabel)
         scrollView.documentView = textView
+        scrollView.hasVerticalRuler = true
+        scrollView.rulersVisible = true
+        let ruler = ScriptLineNumberRulerView(scrollView: scrollView, textView: textView)
+        scrollView.verticalRulerView = ruler
+        ruler.refresh()
 
         context.coordinator.textView = textView
         textView.onTriggerCompletion = { [weak coordinator = context.coordinator] in
@@ -123,6 +132,9 @@ struct ScriptEditor: NSViewRepresentable {
         }
         textView.onKeyEvent = { [weak coordinator = context.coordinator] event in
             coordinator?.handleKeyEvent(event) ?? false
+        }
+        textView.onAutoClose = { [weak coordinator = context.coordinator] typed, range in
+            coordinator?.handleAutoClose(typed, replacementRange: range) ?? false
         }
         textView.onWindowChange = { [weak coordinator = context.coordinator] in
             coordinator?.windowDidChange()
@@ -149,6 +161,7 @@ struct ScriptEditor: NSViewRepresentable {
         context.coordinator.handleJump(jumpRequest)
         scrollView.tile()
         context.coordinator.focusIfNeeded()
+        context.coordinator.reportCaretPosition()
     }
 
     /// Tears down the panel and observers when SwiftUI removes the editor.

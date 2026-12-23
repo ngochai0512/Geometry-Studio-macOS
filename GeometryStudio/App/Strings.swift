@@ -527,6 +527,7 @@ enum Strings {
                 String(localized: "Press ⌃Space or ⌥Esc to open the list on demand. Commands and argument types are listed below; aliases work too."),
                 String(localized: "Settings > General > Script can turn suggestions off, use inline ghost suggestions accepted with Tab or the Right Arrow, turn Script View off, or remap shortcuts."),
                 String(localized: "The footer names the active argument slot. Problems are underlined and clicking the footer error jumps to its line; Run warns before skipping existing names."),
+                String(localized: "Line numbers, syntax colors and matching brackets guide the editor; parentheses and quotes close automatically."),
                 String(localized: "If parentheses are already typed after a name, accepting reuses them. Run refuses until every highlighted argument is filled.")
             ]
         }

@@ -30,6 +30,10 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
     private var lastReportedSnippetGuide: String?
     private var pendingSnippetUpdate: (active: Bool, guide: String?)?
     private var snippetActivityScheduled = false
+    private var pendingCaretPosition: (line: Int, column: Int)?
+    private var caretReportScheduled = false
+    private var lastReportedCaretLine: Int?
+    private var lastReportedCaretColumn: Int?
     private var isTornDown = false
 
     /// Creates a coordinator for one editor view.
@@ -127,6 +131,125 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         return false
     }
 
+    /// Auto-closes `(` and `"` in code and skips over existing closing pairs.
+    func handleAutoClose(_ typed: String, replacementRange: NSRange) -> Bool {
+        guard typed.count == 1, let textView, !textView.hasMarkedText() else {
+            return false
+        }
+        let source = textView.string
+        let ns = source as NSString
+        let length = ns.length
+        let range = replacementRange.location == NSNotFound
+            ? textView.selectedRange()
+            : replacementRange
+        guard range.location >= 0, range.length >= 0,
+              range.location + range.length <= length else {
+            return false
+        }
+        let context = ScriptSyntax.context(in: source, at: range.location)
+        if context == .comment {
+            return false
+        }
+        let nextIndex = range.location + range.length
+        let next = range.length == 0 && nextIndex < length ? ns.character(at: nextIndex) : nil
+        if typed == "\"" {
+            if next == 34 {
+                textView.setSelectedRange(NSRange(location: range.location + 1, length: 0))
+                return true
+            }
+            if context == .string {
+                return false
+            }
+            return insertPair(open: "\"", close: "\"", range: range, in: textView)
+        }
+        if typed == ")" {
+            if context == .code, next == 41 {
+                textView.setSelectedRange(NSRange(location: range.location + 1, length: 0))
+                return true
+            }
+            return false
+        }
+        if typed == "(" {
+            if context == .string || next == 41 {
+                return false
+            }
+            return insertPair(open: "(", close: ")", range: range, in: textView)
+        }
+        return false
+    }
+
+    /// Replaces a range with an open/close pair and puts the caret or selection
+    /// inside it, registering the change with undo.
+    private func insertPair(open: String, close: String, range: NSRange,
+                            in textView: ScriptCompletionTextView) -> Bool {
+        let ns = textView.string as NSString
+        let selected = ns.substring(with: range)
+        let replacement = open + selected + close
+        let openLength = (open as NSString).length
+        let selection: NSRange
+        if range.length > 0 {
+            selection = NSRange(location: range.location + openLength,
+                                length: (selected as NSString).length)
+        } else {
+            selection = NSRange(location: range.location + openLength, length: 0)
+        }
+        guard textView.shouldChangeText(in: range, replacementString: replacement) else {
+            return false
+        }
+        textView.textStorage?.replaceCharacters(in: range, with: replacement)
+        textView.setSelectedRange(selection)
+        textView.didChangeText()
+        textView.scrollRangeToVisible(selection)
+        return true
+    }
+
+    /// Reports the caret's one-based line and column, coalescing updates to
+    /// the next main-actor turn so view updates never mutate SwiftUI state.
+    func reportCaretPosition() {
+        guard let textView else {
+            return
+        }
+        let ns = textView.string as NSString
+        let location = min(max(textView.selectedRange().location, 0), ns.length)
+        let before = ns.substring(to: location) as NSString
+        var line = 1
+        var lineStart = 0
+        var index = 0
+        while index < before.length {
+            if before.character(at: index) == 10 {
+                line += 1
+                lineStart = index + 1
+            }
+            index += 1
+        }
+        let columnText = ns.substring(
+            with: NSRange(location: lineStart, length: location - lineStart)
+        )
+        let position = (line: line, column: columnText.count + 1)
+        guard position.line != lastReportedCaretLine
+            || position.column != lastReportedCaretColumn else {
+            return
+        }
+        lastReportedCaretLine = position.line
+        lastReportedCaretColumn = position.column
+        pendingCaretPosition = position
+        guard !caretReportScheduled else {
+            return
+        }
+        caretReportScheduled = true
+        Task { @MainActor [weak self] in
+            guard let self else {
+                return
+            }
+            self.caretReportScheduled = false
+            guard !self.isTornDown, let position = self.pendingCaretPosition else {
+                return
+            }
+            self.pendingCaretPosition = nil
+            self.parent.onCaretPositionChange?(position.line, position.column)
+        }
+    }
+
     /// Updates the binding when the user types in the text view.
     func textDidChange(_ notification: Notification) {
         guard let textView else {
@@ -134,10 +257,12 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         }
         if isApplying {
             parent.text = textView.string
+            reportCaretPosition()
             return
         }
         parent.text = textView.string
         reportSnippetActivity()
+        reportCaretPosition()
         refreshTemporaryAttributes()
         updateCompletion(for: textView, explicit: false)
     }
@@ -150,6 +275,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
     /// Hides the list when the caret moves somewhere other than where it
     /// was opened, such as a mouse click elsewhere in the script.
     func textViewDidChangeSelection(_ notification: Notification) {
+        reportCaretPosition()
         if !isApplying {
             reportSnippetActivity()
         }
@@ -211,6 +337,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         hidePanel()
         refreshTemporaryAttributes()
         reportSnippetActivity()
+        reportCaretPosition()
     }
 
     /// Makes the text view first responder once its window appears.
@@ -268,6 +395,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
     func tearDown() {
         isTornDown = true
         pendingSnippetUpdate = nil
+        pendingCaretPosition = nil
         panel.tearDown()
         clearGhost()
         suggestions = []
@@ -526,6 +654,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         parent.text = textView.string
         hidePanel()
         refreshTemporaryAttributes()
+        reportCaretPosition()
         parent.onAccept?(suggestion)
         reportSnippetActivity()
     }
@@ -632,19 +761,47 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         }
     }
 
-    /// Applies diagnostic underlines and subtle placeholder backgrounds as
-    /// layout-manager temporary attributes, leaving the text storage untouched.
+    /// Applies syntax colours, placeholder tints, diagnostic underlines and
+    /// matching bracket/quote highlights as layout-manager temporary
+    /// attributes, leaving the text storage untouched.
     private func refreshTemporaryAttributes() {
         guard let textView, let layoutManager = textView.layoutManager else {
             return
         }
+        defer {
+            refreshGutter()
+        }
         let text = textView.string
         let full = NSRange(location: 0, length: (text as NSString).length)
+        layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: full)
         layoutManager.removeTemporaryAttribute(.underlineStyle, forCharacterRange: full)
         layoutManager.removeTemporaryAttribute(.underlineColor, forCharacterRange: full)
         layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: full)
         guard full.length > 0 else {
             return
+        }
+        for span in ScriptSyntax.spans(in: text) {
+            layoutManager.addTemporaryAttribute(
+                .foregroundColor,
+                value: span.kind.color,
+                forCharacterRange: span.range
+            )
+        }
+        let selection = textView.selectedRange()
+        for range in ScriptSnippet.placeholderRanges(in: text) {
+            let nsRange = NSRange(range, in: text)
+            let active = nsRange.location == selection.location && nsRange.length == selection.length
+            let alpha: CGFloat = active ? 0.16 : 0.06
+            layoutManager.addTemporaryAttribute(
+                .backgroundColor,
+                value: NSColor.controlAccentColor.withAlphaComponent(alpha),
+                forCharacterRange: nsRange
+            )
+            layoutManager.addTemporaryAttribute(
+                .foregroundColor,
+                value: NSColor.secondaryLabelColor,
+                forCharacterRange: nsRange
+            )
         }
         for diagnostic in diagnostics where diagnostic.severity == .error {
             guard let range = range(for: diagnostic, in: text) else {
@@ -661,17 +818,24 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
                 forCharacterRange: range
             )
         }
-        let selection = textView.selectedRange()
-        for range in ScriptSnippet.placeholderRanges(in: text) {
-            let nsRange = NSRange(range, in: text)
-            let active = nsRange.location == selection.location && nsRange.length == selection.length
-            let alpha: CGFloat = active ? 0.16 : 0.06
-            layoutManager.addTemporaryAttribute(
-                .backgroundColor,
-                value: NSColor.controlAccentColor.withAlphaComponent(alpha),
-                forCharacterRange: nsRange
-            )
+        if let pair = ScriptSyntax.matchingPair(in: text, selection: selection) {
+            for range in [pair.0, pair.1] {
+                layoutManager.addTemporaryAttribute(
+                    .backgroundColor,
+                    value: NSColor.controlAccentColor.withAlphaComponent(0.24),
+                    forCharacterRange: range
+                )
+            }
         }
+    }
+
+    /// Refreshes the line-number gutter width, active line and drawing.
+    private func refreshGutter() {
+        guard let scrollView = textView?.enclosingScrollView,
+              let ruler = scrollView.verticalRulerView as? ScriptLineNumberRulerView else {
+            return
+        }
+        ruler.refresh()
     }
 
     /// Returns the range to underline for a diagnostic: its term on the line
@@ -718,6 +882,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
         textView.setSelectedRange(info.range)
         textView.scrollRangeToVisible(info.range)
         refreshTemporaryAttributes()
+        reportCaretPosition()
     }
 
     /// Hides the completion list when the mouse goes down outside its panel.
@@ -806,6 +971,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
     /// caret leaves the visible part of the editor.
     @objc private func clipViewDidScroll() {
         repositionPanelIfNeeded()
+        refreshGutter()
     }
 
     /// Repositions the visible panel under the caret, hiding the panel or ghost

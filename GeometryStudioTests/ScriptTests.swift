@@ -152,6 +152,60 @@ struct ScriptTests {
         #expect(!swapped.contains { $0.severity == .error })
     }
 
+    /// Verifies that syntax spans, context detection, bracket/quote matching
+    /// and line starts follow the script grammar.
+    @Test("syntax helpers classify spans and match pairs")
+    func syntaxHelpers() {
+        let source = "# comment\nA = Segment(1.5, \"hi\")"
+        let spans = ScriptSyntax.spans(in: source)
+        let ns = source as NSString
+        func kind(at location: Int) -> ScriptSyntaxKind? {
+            spans.first { NSLocationInRange(location, $0.range) }?.kind
+        }
+        #expect(kind(at: 2) == .comment)
+        #expect(kind(at: ns.range(of: "A").location) == .identifier)
+        #expect(kind(at: ns.range(of: "Segment").location) == .command)
+        #expect(kind(at: ns.range(of: "1.5").location) == .number)
+        #expect(kind(at: ns.range(of: "\"hi\"").location) == .string)
+
+        let placeholder = "Segment(<#point#>) # tail"
+        let placeholderSpans = ScriptSyntax.spans(in: placeholder)
+        let pns = placeholder as NSString
+        #expect(placeholderSpans.first {
+            NSLocationInRange(pns.range(of: "<#point#>").location, $0.range)
+        }?.kind == .placeholder)
+        #expect(placeholderSpans.first {
+            NSLocationInRange(pns.range(of: "# tail").location, $0.range)
+        }?.kind == .comment)
+
+        #expect(ScriptSyntax.context(in: "# hi", at: 3) == .comment)
+        #expect(ScriptSyntax.context(in: "Text(1, 2, \"a#b\")", at: 13) == .string)
+        #expect(ScriptSyntax.context(in: "Text(1, 2, \"a#b\")", at: 17) == .code)
+        #expect(ScriptSyntax.context(in: "<#point#>", at: 4) == .code)
+
+        let parens = "Segment(A, (1, 2))"
+        let outer = ScriptSyntax.matchingPair(
+            in: parens, selection: NSRange(location: 18, length: 0)
+        )
+        #expect(outer?.0 == NSRange(location: 7, length: 1))
+        #expect(outer?.1 == NSRange(location: 17, length: 1))
+        let inner = ScriptSyntax.matchingPair(
+            in: parens, selection: NSRange(location: 11, length: 0)
+        )
+        #expect(inner?.0 == NSRange(location: 11, length: 1))
+        #expect(inner?.1 == NSRange(location: 16, length: 1))
+        #expect(ScriptSyntax.matchingPair(
+            in: "Text(1, 2, \"(\")", selection: NSRange(location: 12, length: 0)
+        ) == nil)
+        let quotes = "\"hi\""
+        let quotePair = ScriptSyntax.matchingPair(
+            in: quotes, selection: NSRange(location: 4, length: 0)
+        )
+        #expect(quotePair?.0 == NSRange(location: 0, length: 1))
+        #expect(quotePair?.1 == NSRange(location: 3, length: 1))
+        #expect(ScriptSyntax.lineStarts(in: "a\nb\n") == [0, 2, 4])
+    }
+
     /// Verifies that the built-in script shortcuts cover every action and can
     /// round-trip through their chord representation.
     @Test("script shortcut defaults cover every action")

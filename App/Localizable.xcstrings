@@ -4230,6 +4230,18 @@
         }
       }
     },
+    "Line numbers, syntax colors and matching brackets guide the editor; parentheses and quotes close automatically." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số dòng, màu cú pháp và cặp ngoặc khớp giúp soạn thảo; dấu ngoặc đơn và dấu ngoặc kép tự động đóng."
+          }
+        }
+      }
+    },
     "Lines & Segments" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4237,6 +4249,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đường và đoạn thẳng"
+          }
+        }
+      }
+    },
+    "Ln %lld, Col %lld" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dòng %lld, Cột %lld"
           }
         }
       }
