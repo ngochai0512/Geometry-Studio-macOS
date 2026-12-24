@@ -235,6 +235,18 @@
         }
       }
     },
+    "%lld suggestions available" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld gợi ý"
+          }
+        }
+      }
+    },
     "↑↓ to move   ↵ to run" : {
       "localizations" : {
         "vi" : {
@@ -272,17 +284,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 công cụ"
-          }
-        }
-      }
-    },
-    "A = (1, 2) · Line(A, B) · Circle(A, B)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A = (1, 2) · Line(A, B) · Circle(A, B)"
           }
         }
       }
@@ -382,6 +383,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoành độ"
+          }
+        }
+      }
+    },
+    "Accept ghost" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chấp nhận gợi ý mờ"
+          }
+        }
+      }
+    },
+    "Accept in list" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chấp nhận trong danh sách"
           }
         }
       }
@@ -496,6 +521,18 @@
         }
       }
     },
+    "Add Key" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm phím"
+          }
+        }
+      }
+    },
     "Add Object" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -569,6 +606,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thêm bảng giá trị"
+          }
+        }
+      }
+    },
+    "Aliases: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bí danh: %@"
           }
         }
       }
@@ -819,6 +867,18 @@
         }
       }
     },
+    "arc" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cung"
+          }
+        }
+      }
+    },
     "Arc" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -903,6 +963,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diện tích"
+          }
+        }
+      }
+    },
+    "Argument %lld of %lld · %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đối số %lld/%lld · %@"
           }
         }
       }
@@ -1184,6 +1256,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cài đặt khung vẽ…"
+          }
+        }
+      }
+    },
+    "caption" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chú thích"
           }
         }
       }
@@ -1583,6 +1667,29 @@
         }
       }
     },
+    "Choose View > Script View (⌥⌘S) to open the full editor in its own window." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn Xem > Xem Script (⌥⌘S) để mở trình soạn thảo đầy đủ trong cửa sổ riêng."
+          }
+        }
+      }
+    },
+    "circle" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đường tròn"
+          }
+        }
+      }
+    },
     "Circle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1957,17 +2064,6 @@
         }
       }
     },
-    "Close script input" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đóng cửa sổ nhập script"
-          }
-        }
-      }
-    },
     "Color" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1997,6 +2093,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bảng lệnh…"
+          }
+        }
+      }
+    },
+    "Commands" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lệnh"
+          }
+        }
+      }
+    },
+    "Complete Script" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tất script"
           }
         }
       }
@@ -2664,6 +2783,18 @@
         }
       }
     },
+    "Dismiss or finish snippet" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng gợi ý hoặc hoàn tất đoạn mẫu"
+          }
+        }
+      }
+    },
     "Distance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2782,17 +2913,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kéo khung vẽ để di chuyển khung nhìn. Cuộn hoặc chụm hai ngón để thu phóng."
-          }
-        }
-      }
-    },
-    "Drag to move" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kéo để di chuyển"
           }
         }
       }
@@ -3074,6 +3194,18 @@
         }
       }
     },
+    "Enable Scripting" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật Script"
+          }
+        }
+      }
+    },
     "English" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3294,6 +3426,28 @@
         }
       }
     },
+    "Fill the highlighted <#…#> slots, using Tab and Shift-Tab to move between them; Esc finishes the snippet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điền các ô <#…#> được đánh dấu, dùng Tab và Shift-Tab để chuyển giữa chúng; Esc để kết thúc đoạn mẫu."
+          }
+        }
+      }
+    },
+    "Fill the highlighted arguments first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điền các đối số được đánh dấu trước"
+          }
+        }
+      }
+    },
     "Filled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3439,6 +3593,18 @@
         }
       }
     },
+    "Generate replaces the current draft in the editor. This cannot be undone." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo script sẽ thay thế bản nháp hiện tại trong trình soạn thảo. Không thể hoàn tác."
+          }
+        }
+      }
+    },
     "GeoGebra cannot represent every object in this sketch. %@ Save as .gso to keep them, or use File > Export GeoGebra… for a warned lossy copy." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3545,6 +3711,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kết xuất GPU"
+          }
+        }
+      }
+    },
+    "graph" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đồ thị"
           }
         }
       }
@@ -3795,6 +3973,17 @@
         }
       }
     },
+    "If parentheses are already typed after a name, accepting reuses them. Run refuses until every highlighted argument is filled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu đã có dấu ngoặc sau tên lệnh, thao tác chấp nhận sẽ dùng lại chúng. Lệnh Chạy sẽ từ chối cho đến khi mọi đối số được đánh dấu đã được điền."
+          }
+        }
+      }
+    },
     "Imported Sketch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3824,6 +4013,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inch"
+          }
+        }
+      }
+    },
+    "Inline ghost" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gợi ý mờ trong dòng"
           }
         }
       }
@@ -4029,6 +4230,18 @@
         }
       }
     },
+    "Line numbers, syntax colors and matching brackets guide the editor; parentheses and quotes close automatically." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số dòng, màu cú pháp và cặp ngoặc khớp giúp soạn thảo; dấu ngoặc đơn và dấu ngoặc kép tự động đóng."
+          }
+        }
+      }
+    },
     "Lines & Segments" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4036,6 +4249,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đường và đoạn thẳng"
+          }
+        }
+      }
+    },
+    "Ln %lld, Col %lld" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dòng %lld, Cột %lld"
           }
         }
       }
@@ -4348,6 +4573,18 @@
         }
       }
     },
+    "measurement" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "số đo"
+          }
+        }
+      }
+    },
     "Measurement Table" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4456,17 +4693,6 @@
         }
       }
     },
-    "Move script bar" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di chuyển thanh Script"
-          }
-        }
-      }
-    },
     "Move the canvas without editing." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4507,6 +4733,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Swift và SwiftUI gốc"
+          }
+        }
+      }
+    },
+    "Next placeholder" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỗ trống tiếp theo"
           }
         }
       }
@@ -4564,6 +4802,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không tìm thấy giao điểm trong phạm vi hiển thị"
+          }
+        }
+      }
+    },
+    "No keys assigned" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa gán phím"
           }
         }
       }
@@ -4661,6 +4911,30 @@
         }
       }
     },
+    "number" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "số"
+          }
+        }
+      }
+    },
+    "object" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đối tượng"
+          }
+        }
+      }
+    },
     "Objects hidden" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4706,14 +4980,13 @@
         }
       }
     },
-    "One command per line. Names already in the sketch are skipped, so Run only adds what is new." : {
-      "comment" : "A description of the script editor.",
-      "isCommentAutoGenerated" : true,
+    "Open the script view (⌥⌘S)" : {
+      "extractionState" : "manual",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mỗi dòng một lệnh. Các tên đã có trong bản vẽ sẽ bị bỏ qua, nên Chạy chỉ thêm phần mới."
+            "value" : "Mở xem Script (⌥⌘S)"
           }
         }
       }
@@ -4868,6 +5141,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dán tại chỗ"
+          }
+        }
+      }
+    },
+    "path" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đường"
           }
         }
       }
@@ -5126,6 +5411,18 @@
         }
       }
     },
+    "point" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "điểm"
+          }
+        }
+      }
+    },
     "Point" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5166,6 +5463,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Điểm trên đối tượng"
+          }
+        }
+      }
+    },
+    "point or radius" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "điểm hoặc bán kính"
           }
         }
       }
@@ -5236,6 +5545,18 @@
         }
       }
     },
+    "polygon" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đa giác"
+          }
+        }
+      }
+    },
     "Polygon" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5280,6 +5601,18 @@
         }
       }
     },
+    "Popup" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảng gợi ý"
+          }
+        }
+      }
+    },
     "Position" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5287,6 +5620,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vị trí"
+          }
+        }
+      }
+    },
+    "Press ⌃Space or ⌥Esc for suggestions on demand." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn ⌃Space hoặc ⌥Esc để mở gợi ý bất cứ lúc nào."
+          }
+        }
+      }
+    },
+    "Press ⌃Space or ⌥Esc to open the list on demand. Commands and argument types are listed below; aliases work too." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn ⌃Space hoặc ⌥Esc để mở danh sách bất cứ lúc nào. Các lệnh và kiểu đối số được liệt kê bên dưới; bí danh cũng dùng được."
           }
         }
       }
@@ -5309,6 +5666,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nhấn ⌘Z để hoàn tác và ⇧⌘Z để làm lại."
+          }
+        }
+      }
+    },
+    "Press a key…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn một phím…"
+          }
+        }
+      }
+    },
+    "Press the key combination to assign. Click Add Key again to cancel." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn tổ hợp phím để gán. Nhấn Thêm phím lần nữa để hủy."
+          }
+        }
+      }
+    },
+    "Previous placeholder" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỗ trống trước đó"
           }
         }
       }
@@ -5533,6 +5926,18 @@
         }
       }
     },
+    "Remove Key" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa phím"
+          }
+        }
+      }
+    },
     "Rename…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5567,6 +5972,30 @@
         }
       }
     },
+    "Replace" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thay thế"
+          }
+        }
+      }
+    },
+    "Replace Script?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thay thế script?"
+          }
+        }
+      }
+    },
     "Replace the editor with a script of the current sketch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5574,6 +6003,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thay trình soạn thảo bằng script của bản vẽ hiện tại"
+          }
+        }
+      }
+    },
+    "Reset Shortcuts" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại phím tắt"
           }
         }
       }
@@ -5678,6 +6119,18 @@
         }
       }
     },
+    "Run Script?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạy script?"
+          }
+        }
+      }
+    },
     "Run the script (⌘⏎)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5724,6 +6177,7 @@
     },
     "Script" : {
       "comment" : "The title of the panel that appears when you type a script.",
+      "extractionState" : "manual",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "vi" : {
@@ -5734,7 +6188,7 @@
         }
       }
     },
-    "Script command" : {
+    "Script commands" : {
       "extractionState" : "manual",
       "localizations" : {
         "vi" : {
@@ -5745,18 +6199,32 @@
         }
       }
     },
-    "Script Input…" : {
+    "Script Shortcuts" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phím tắt Script"
+          }
+        }
+      }
+    },
+    "Script suggestions" : {
       "extractionState" : "manual",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhập script…"
+            "value" : "Gợi ý script"
           }
         }
       }
     },
     "Script View" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -5766,13 +6234,13 @@
         }
       }
     },
-    "Script View…" : {
+    "Scripting" : {
       "extractionState" : "manual",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xem Script…"
+            "value" : "Script"
           }
         }
       }
@@ -6754,6 +7222,18 @@
         }
       }
     },
+    "Settings > General > Script can turn suggestions off, use inline ghost suggestions accepted with Tab or the Right Arrow, turn Script View off, or remap shortcuts." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt > Chung > Script có thể tắt gợi ý, dùng gợi ý mờ trong dòng được chấp nhận bằng Tab hoặc phím Mũi tên phải, tắt Xem Script hoặc đổi phím tắt."
+          }
+        }
+      }
+    },
     "Shade Integral" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6805,6 +7285,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Phím tắt"
+          }
+        }
+      }
+    },
+    "Shortcuts apply to Script View immediately. Click a key chip to remove it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phím tắt áp dụng ngay cho Xem Script. Nhấn vào phím để xóa."
           }
         }
       }
@@ -6933,6 +7425,18 @@
         }
       }
     },
+    "Show line %lld" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đến dòng %lld"
+          }
+        }
+      }
+    },
     "Show or hide the inspector" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6940,6 +7444,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hiện hoặc ẩn bảng thuộc tính"
+          }
+        }
+      }
+    },
+    "Show suggestions" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện gợi ý"
           }
         }
       }
@@ -7113,6 +7629,18 @@
         }
       }
     },
+    "solution number" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "số nghiệm"
+          }
+        }
+      }
+    },
     "Speed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7246,6 +7774,18 @@
         }
       }
     },
+    "straight object" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đối tượng thẳng"
+          }
+        }
+      }
+    },
     "Style" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7268,13 +7808,72 @@
         }
       }
     },
-    "System (English fallback)" : {
+    "Suggestion style" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểu gợi ý"
+          }
+        }
+      }
+    },
+    "Suggestion: %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gợi ý: %@"
+          }
+        }
+      }
+    },
+    "Suggestions" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gợi ý"
+          }
+        }
+      }
+    },
+    "System" : {
       "extractionState" : "manual",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hệ thống (dự phòng tiếng Anh)"
+            "value" : "Hệ thống"
+          }
+        }
+      }
+    },
+    "Tab: next · Esc: finish" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab: tiếp · Esc: xong"
+          }
+        }
+      }
+    },
+    "Tab: next argument · Esc: finish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab: đối số tiếp theo · Esc: hoàn tất"
           }
         }
       }
@@ -7344,6 +7943,18 @@
         }
       }
     },
+    "text" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "văn bản"
+          }
+        }
+      }
+    },
     "Text" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7373,6 +7984,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không thể đo vùng chọn này dưới dạng %@"
+          }
+        }
+      }
+    },
+    "The footer names the active argument slot. Problems are underlined and clicking the footer error jumps to its line; Run warns before skipping existing names." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chân cửa sổ hiển thị ô đối số đang điền. Lỗi được gạch chân và nhấn vào lỗi sẽ chuyển đến dòng đó; Chạy sẽ cảnh báo trước khi bỏ qua tên đã có."
           }
         }
       }
@@ -7417,6 +8040,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không có đối tượng nào đã sao chép"
+          }
+        }
+      }
+    },
+    "These lines already exist in the sketch and will be skipped. Run anyway?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các dòng này đã có trong bản vẽ và sẽ bị bỏ qua. Vẫn chạy?"
           }
         }
       }
@@ -7832,6 +8467,18 @@
         }
       }
     },
+    "Turn off scripting to hide Script View in every window. Inline ghost suggestions accept with Tab or the Right Arrow." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt script để ẩn Xem Script trong mọi cửa sổ. Gợi ý mờ trong dòng được chấp nhận bằng Tab hoặc phím Mũi tên phải."
+          }
+        }
+      }
+    },
     "Turn this off to draw unnamed points, then fill in names later from the inspector or a point's action menu." : {
       "comment" : "A description of the effect of disabling the \"Name new points automatically\" setting.",
       "isCommentAutoGenerated" : true,
@@ -7879,6 +8526,29 @@
         }
       }
     },
+    "Type “se” to complete Segment · ↑↓ browse · Tab accept" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập “se” để hoàn tất Segment · ↑↓ duyệt · Tab chấp nhận"
+          }
+        }
+      }
+    },
+    "Type a command in Script View; completion suggests command names, arguments and sketch objects as you go." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập lệnh trong Xem Script; gợi ý sẽ hiện tên lệnh, đối số và đối tượng trong bản vẽ khi bạn gõ."
+          }
+        }
+      }
+    },
     "Type an expression in x. Examples: sin(x), sin x, 2x + 1, x^2 - 2, 3cos(2x) + 1. Plots use radians." : {
       "comment" : "A description of the function sheet.",
       "isCommentAutoGenerated" : true,
@@ -7891,13 +8561,13 @@
         }
       }
     },
-    "Type construction commands (⌥⌘S)" : {
+    "Type the first letters of a command, such as “se” for Segment, then use ↑ and ↓ to browse and Return or Tab to accept." : {
       "extractionState" : "manual",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhập lệnh dựng hình (⌥⌘S)"
+            "value" : "Nhập vài chữ đầu của lệnh, ví dụ “se” cho Segment, rồi dùng ↑ và ↓ để chọn và Return hoặc Tab để chấp nhận."
           }
         }
       }

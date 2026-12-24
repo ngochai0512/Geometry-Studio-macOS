@@ -211,6 +211,7 @@ enum Strings {
         static var categoryBasics: String { String(localized: "Getting Started") }
         static var categoryTools: String { String(localized: "Tools") }
         static var categoryConstructions: String { String(localized: "Constructions") }
+        static var categoryScripts: String { String(localized: "Scripting") }
         static var categoryRecipes: String { String(localized: "Classic Constructions") }
 
         // MARK: getting started
@@ -510,6 +511,30 @@ enum Strings {
                 String(localized: "Select the point and the circle."),
                 String(localized: "Choose Construct > Tangents. Both tangents are created at once.")
             ]
+        }
+
+        // MARK: scripts
+
+        static var scriptTitle: String { String(localized: "Script commands") }
+        static var scriptSummary: String {
+            String(localized: "Type a command in Script View; completion suggests command names, arguments and sketch objects as you go.")
+        }
+        static var scriptSteps: [String] {
+            [
+                String(localized: "Choose View > Script View (⌥⌘S) to open the full editor in its own window."),
+                String(localized: "Type the first letters of a command, such as “se” for Segment, then use ↑ and ↓ to browse and Return or Tab to accept."),
+                String(localized: "Fill the highlighted <#…#> slots, using Tab and Shift-Tab to move between them; Esc finishes the snippet."),
+                String(localized: "Press ⌃Space or ⌥Esc to open the list on demand. Commands and argument types are listed below; aliases work too."),
+                String(localized: "Settings > General > Script can turn suggestions off, use inline ghost suggestions accepted with Tab or the Right Arrow, turn Script View off, or remap shortcuts."),
+                String(localized: "The footer names the active argument slot. Problems are underlined and clicking the footer error jumps to its line; Run warns before skipping existing names."),
+                String(localized: "Line numbers, syntax colors and matching brackets guide the editor; parentheses and quotes close automatically."),
+                String(localized: "If parentheses are already typed after a name, accepting reuses them. Run refuses until every highlighted argument is filled.")
+            ]
+        }
+        static var commandsHeading: String { String(localized: "Commands") }
+        static func scriptAliases(_ aliases: [String]) -> String {
+            String(format: String(localized: "Aliases: %@"),
+                   aliases.joined(separator: ", "))
         }
     }
 }

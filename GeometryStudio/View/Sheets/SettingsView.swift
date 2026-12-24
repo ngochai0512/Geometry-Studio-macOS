@@ -1,6 +1,7 @@
 // Settings window: General, Appearance, Units and Canvas panes, plus launch at login.
 
 import AppKit
+import Combine
 import Observation
 import ServiceManagement
 import SwiftUI
@@ -21,6 +22,10 @@ struct SettingsView: View {
     @State private var showsLanguageRestart = false
     @State private var tab: SettingsTab = .general
     @AppStorage(AppPreferences.Keys.haptics) private var hapticsEnabled = true
+    @AppStorage(AppPreferences.Keys.scriptingEnabled) private var scriptingEnabled = true
+    @AppStorage(AppPreferences.Keys.scriptSuggestionsEnabled) private var suggestionsEnabled = true
+    @AppStorage(AppPreferences.Keys.scriptSuggestionStyle) private var suggestionStyle: ScriptSuggestionStyle = .popup
+    @StateObject private var keyRecorder = ScriptKeyRecorder()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -78,6 +83,7 @@ struct SettingsView: View {
         }
         .onDisappear {
             AppPreferences.saveAppearance(appearance)
+            keyRecorder.stop()
         }
         .alert("Relaunch to Change Language", isPresented: $showsLanguageRestart) {
             Button("Relaunch") {
@@ -132,6 +138,76 @@ struct SettingsView: View {
                 Text("Labels")
             } footer: {
                 Text("Turn this off to draw unnamed points, then fill in names later from the inspector or a point's action menu.")
+            }
+
+            Section {
+                Toggle("Enable Scripting", isOn: $scriptingEnabled)
+                Toggle("Suggestions", isOn: $suggestionsEnabled)
+                    .disabled(!scriptingEnabled)
+                Picker("Suggestion style", selection: $suggestionStyle) {
+                    ForEach(ScriptSuggestionStyle.allCases) { style in
+                        Text(verbatim: style.title).tag(style)
+                    }
+                }
+                .pickerStyle(.menu)
+                .disabled(!scriptingEnabled || !suggestionsEnabled)
+            } header: {
+                Text("Script")
+            } footer: {
+                Text("Turn off scripting to hide Script View in every window. Inline ghost suggestions accept with Tab or the Right Arrow.")
+            }
+
+            Section {
+                ForEach(ScriptKeyAction.allCases) { action in
+                    let chords = keyRecorder.bindings[action] ?? []
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(verbatim: action.title)
+                                .font(.callout)
+                            Spacer()
+                            Button(keyRecorder.recordingAction == action
+                                   ? String(localized: "Press a key…")
+                                   : String(localized: "Add Key")) {
+                                keyRecorder.toggleRecording(action)
+                            }
+                            .controlSize(.small)
+                        }
+                        if chords.isEmpty {
+                            Text("No keys assigned")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            HStack(spacing: 6) {
+                                ForEach(chords, id: \.self) { chord in
+                                    Button {
+                                        keyRecorder.remove(chord, from: action)
+                                    } label: {
+                                        Text(verbatim: chord.display)
+                                            .font(.system(.caption, design: .monospaced))
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                    .help(Text(verbatim: String(localized: "Remove Key")))
+                                }
+                            }
+                        }
+                        if keyRecorder.recordingAction == action {
+                            Text("Press the key combination to assign. Click Add Key again to cancel.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                Button("Reset Shortcuts") {
+                    keyRecorder.reset()
+                }
+            } header: {
+                Text("Script Shortcuts")
+            } footer: {
+                Text("Shortcuts apply to Script View immediately. Click a key chip to remove it.")
             }
 
             Section {
@@ -607,6 +683,78 @@ private final class LaunchAtLogin {
                 : "Could not remove Geometry Studio from your login items."
         }
         refresh()
+    }
+}
+
+/// Captures the next key event while recording a script shortcut.
+@MainActor
+final class ScriptKeyRecorder: ObservableObject {
+    @Published var bindings: [ScriptKeyAction: [ScriptKeyChord]] = AppPreferences.scriptKeyBindings()
+    @Published var recordingAction: ScriptKeyAction?
+    private var monitor: Any?
+
+    /// Starts recording for an action, or cancels when it is already recording.
+    func toggleRecording(_ action: ScriptKeyAction) {
+        if recordingAction == action {
+            stop()
+            return
+        }
+        recordingAction = action
+        guard monitor == nil else {
+            return
+        }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else {
+                return event
+            }
+            self.capture(event)
+            return nil
+        }
+    }
+
+    /// Stops recording and removes the key monitor.
+    func stop() {
+        recordingAction = nil
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            self.monitor = nil
+        }
+    }
+
+    /// Removes one key from an action and broadcasts the change.
+    func remove(_ chord: ScriptKeyChord, from action: ScriptKeyAction) {
+        var updated = bindings
+        updated[action]?.removeAll { $0 == chord }
+        commit(updated)
+    }
+
+    /// Restores the built-in shortcut table.
+    func reset() {
+        commit(ScriptKeyAction.defaultBindings)
+    }
+
+    /// Captures the current key event into the recording action.
+    private func capture(_ event: NSEvent) {
+        guard let action = recordingAction,
+              let chord = ScriptKeyChord(event: event) else {
+            stop()
+            return
+        }
+        var updated = bindings
+        var chords = updated[action] ?? []
+        if !chords.contains(chord) {
+            chords.append(chord)
+        }
+        updated[action] = chords
+        commit(updated)
+        stop()
+    }
+
+    /// Saves and broadcasts a changed shortcut table.
+    private func commit(_ updated: [ScriptKeyAction: [ScriptKeyChord]]) {
+        bindings = updated
+        AppPreferences.saveScriptKeyBindings(updated)
+        NotificationCenter.default.post(name: .scriptKeyBindingsChanged, object: nil)
     }
 }
 

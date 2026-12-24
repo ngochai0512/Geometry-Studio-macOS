@@ -31,6 +31,25 @@ enum SketchScript {
         }
     }
 
+    /// Whether a live script diagnostic blocks running or only warns.
+    enum DiagnosticSeverity: String, Sendable {
+        case error
+        case warning
+    }
+
+    /// One live problem found before running a script.
+    struct Diagnostic: Equatable, Sendable {
+        let line: Int
+        let message: String
+        let term: String?
+        let severity: DiagnosticSeverity
+
+        /// The message prefixed with its line number.
+        var displayMessage: String {
+            line > 0 ? "Line \(line): \(message)" : message
+        }
+    }
+
     /// What one expression resolves to while a script runs.
     enum Value {
         case object(UUID)
@@ -179,6 +198,38 @@ enum SketchScript {
 // MARK: - Reading
 
 extension SketchScript {
+
+    /// Returns live diagnostics for a script without changing the sketch.
+    /// Placeholders are masked as wildcard references so partly filled snippets
+    /// validate their typed arguments instead of reporting `<` syntax errors.
+    static func diagnostics(in source: String,
+                            existing: [String: ScriptProduct] = [:]) -> [Diagnostic] {
+        let ranges = ScriptSnippet.placeholderRanges(in: source)
+        var masked = ""
+        var last = source.startIndex
+        var placeholderNames: Set<String> = []
+        for (offset, range) in ranges.enumerated() {
+            masked.append(contentsOf: source[last..<range.lowerBound])
+            let name = "__slot\(offset)"
+            placeholderNames.insert(name)
+            masked.append(name)
+            last = range.upperBound
+        }
+        masked.append(contentsOf: source[last...])
+        let parsed: [Statement]
+        do {
+            parsed = try statements(in: masked)
+        } catch let error as ScriptError {
+            return [Diagnostic(line: error.line, message: error.message,
+                               term: nil, severity: .error)]
+        } catch {
+            return [Diagnostic(line: 0, message: "The script could not be read",
+                               term: nil, severity: .error)]
+        }
+        var analyzer = ScriptDiagnosticAnalyzer(existing: existing,
+                                                placeholders: placeholderNames)
+        return analyzer.analyze(parsed)
+    }
 
     /// Splits a script into statements, dropping blank lines and comments, and
     /// throws the first syntax error with its line number.
@@ -434,6 +485,356 @@ extension SketchScript {
             }
             return symbol
         }
+    }
+}
+
+/// Checks parsed statements for unknown names, wrong argument counts and
+/// kinds, duplicate definitions and names the sketch already contains.
+private struct ScriptDiagnosticAnalyzer {
+    private enum Kind: Equatable {
+        case number
+        case text
+        case product(ScriptProduct)
+        case placeholder
+    }
+
+    private let existing: [String: ScriptProduct]
+    private let placeholders: Set<String>
+    private var bindings: [String: Kind] = [:]
+    private var defined: Set<String> = []
+    private var diagnostics: [SketchScript.Diagnostic] = []
+
+    /// Creates an analyzer over the sketch's existing labels and placeholder
+    /// wildcard names.
+    init(existing: [String: ScriptProduct], placeholders: Set<String>) {
+        self.existing = existing
+        self.placeholders = placeholders
+    }
+
+    /// Analyzes statements top-to-bottom, stopping at the first error exactly
+    /// like script execution does. Warnings do not stop the walk.
+    mutating func analyze(_ statements: [SketchScript.Statement]) -> [SketchScript.Diagnostic] {
+        for statement in statements {
+            if !analyze(statement: statement) {
+                break
+            }
+        }
+        return diagnostics
+    }
+
+    /// Analyzes one statement and returns false when execution would stop.
+    private mutating func analyze(statement: SketchScript.Statement) -> Bool {
+        if let name = statement.name {
+            if defined.contains(name) {
+                report(.error, line: statement.line,
+                       message: "\(name) is defined twice", term: name)
+                return false
+            }
+            defined.insert(name)
+            if let product = existingProduct(named: name) {
+                bindings[name] = .product(product)
+                report(.warning, line: statement.line,
+                       message: "\(name) already exists and will be skipped",
+                       term: name)
+                return true
+            }
+            guard let kind = analyze(statement.expression, line: statement.line) else {
+                return false
+            }
+            switch kind {
+            case .number, .text:
+                report(.error, line: statement.line,
+                       message: "\(name) must name an object", term: name)
+                bindings[name] = kind
+                return false
+            default:
+                bindings[name] = kind
+                return true
+            }
+        }
+        return analyze(statement.expression, line: statement.line) != nil
+    }
+
+    /// Analyzes one expression left-to-right and returns its kind, or nil when
+    /// an error stops execution.
+    private mutating func analyze(_ expression: SketchScript.Expression,
+                                  line: Int) -> Kind? {
+        switch expression {
+        case .number:
+            return .number
+        case .text:
+            return .text
+        case .coordinates:
+            return .product(.point)
+        case .reference(let name):
+            if placeholders.contains(name) {
+                return .placeholder
+            }
+            if let kind = bindings[name] {
+                return kind
+            }
+            if let product = existingProduct(named: name) {
+                return .product(product)
+            }
+            report(.error, line: line, message: "Unknown object \(name)", term: name)
+            return nil
+        case .call(let name, let arguments):
+            guard let spec = ScriptCatalog.command(named: name) else {
+                report(.error, line: line, message: "Unknown command \(name)", term: name)
+                return nil
+            }
+            let minimum = spec.variadic ? spec.minimumArgumentCount : spec.arguments.count
+            let maximum = spec.variadic ? Int.max : spec.arguments.count + spec.optionalCount
+            guard arguments.count >= minimum, arguments.count <= maximum else {
+                let message: String
+                if spec.variadic {
+                    message = "\(name) needs at least \(minimum) arguments"
+                } else if maximum > minimum {
+                    message = "\(name) takes \(minimum) to \(maximum) arguments"
+                } else {
+                    message = "\(name) takes \(minimum) argument\(minimum == 1 ? "" : "s")"
+                }
+                report(.error, line: line, message: message, term: name)
+                return nil
+            }
+
+            // These two commands evaluate both objects, then accept the point
+            // and line in either order.
+            if spec.id == .perpendicularLine || spec.id == .parallelLine {
+                guard let first = analyzeObject(arguments[0], spelling: name, line: line),
+                      let second = analyzeObject(arguments[1], spelling: name, line: line) else {
+                    return nil
+                }
+                if isResolved(first), isResolved(second) {
+                    let valid = (compatible(first, .point) && compatible(second, .straight))
+                        || (compatible(first, .straight) && compatible(second, .point))
+                    guard valid else {
+                        report(.error, line: line,
+                               message: "\(name) needs a point and a straight object",
+                               term: term(for: arguments[0]) ?? term(for: arguments[1]))
+                        return nil
+                    }
+                }
+                return .product(spec.produces)
+            }
+
+            // A tangent evaluates both objects, then its optional number, and
+            // finally checks the point/circle pair.
+            if spec.id == .tangent {
+                guard let first = analyzeObject(arguments[0], spelling: name, line: line),
+                      let second = analyzeObject(arguments[1], spelling: name, line: line) else {
+                    return nil
+                }
+                if arguments.count == 3 {
+                    guard let third = analyze(arguments[2], line: line) else {
+                        return nil
+                    }
+                    if third != .placeholder, !compatible(third, .solutionIndex) {
+                        report(.error, line: line,
+                               message: "\(name): \(describe(arguments[2])) is not a solution number",
+                               term: term(for: arguments[2]))
+                        return nil
+                    }
+                    if case .number(let raw) = arguments[2],
+                       !raw.isFinite || raw < 1 || raw > 100 {
+                        report(.error, line: line,
+                               message: "\(name) needs a tangent number from 1 to 100",
+                               term: name)
+                        return nil
+                    }
+                }
+                if isResolved(first), isResolved(second) {
+                    let valid = (compatible(first, .point) && compatible(second, .circle))
+                        || (compatible(first, .circle) && compatible(second, .circle))
+                    guard valid else {
+                        report(.error, line: line,
+                               message: "\(name) needs a point and a circle, or two circles",
+                               term: term(for: arguments[0]) ?? term(for: arguments[1]))
+                        return nil
+                    }
+                }
+                return .product(spec.produces)
+            }
+
+            // Evaluate and type-check every argument left-to-right.
+            for index in arguments.indices {
+                guard let kind = analyze(arguments[index], line: line) else {
+                    return nil
+                }
+                guard let expected = expectedArgument(for: spec, at: index),
+                      kind != .placeholder else {
+                    continue
+                }
+                guard compatible(kind, expected) else {
+                    report(.error, line: line,
+                           message: "\(name): \(describe(arguments[index])) is not \(argumentDescription(expected))",
+                           term: term(for: arguments[index]))
+                    return nil
+                }
+            }
+
+            if spec.id == .intersection, arguments.count == 3,
+               case .number(let index) = arguments[2],
+               !index.isFinite || index < 1 || index > 100 {
+                report(.error, line: line,
+                       message: "\(name) needs a solution number from 1 to 100", term: name)
+                return nil
+            }
+            if spec.id == .circle, arguments.count == 2,
+               case .number(let radius) = arguments[1],
+               !radius.isFinite || radius <= 0 {
+                report(.error, line: line,
+                       message: "\(name) needs a radius above zero", term: name)
+                return nil
+            }
+            return .product(spec.produces)
+        }
+    }
+
+    /// Evaluates one argument and requires it to resolve to an object.
+    private mutating func analyzeObject(_ expression: SketchScript.Expression,
+                                        spelling: String, line: Int) -> Kind? {
+        guard let kind = analyze(expression, line: line) else {
+            return nil
+        }
+        switch kind {
+        case .number, .text:
+            report(.error, line: line,
+                   message: "\(spelling): \(describe(expression)) is not an object",
+                   term: term(for: expression))
+            return nil
+        default:
+            return kind
+        }
+    }
+
+    /// Returns the argument kind expected at an index, including variadic and
+    /// optional trailing arguments.
+    private func expectedArgument(for spec: ScriptCommand, at index: Int) -> ScriptArgument? {
+        if index < spec.arguments.count {
+            return spec.arguments[index]
+        }
+        if spec.variadic {
+            return spec.arguments.last
+        }
+        if spec.optionalCount > 0, index == spec.arguments.count {
+            return .solutionIndex
+        }
+        return nil
+    }
+
+    /// Reports whether a value kind fits an argument kind. Placeholder slots
+    /// fit every kind so partly filled snippets stay quiet.
+    private func compatible(_ kind: Kind, _ argument: ScriptArgument) -> Bool {
+        switch kind {
+        case .placeholder:
+            return true
+        case .number:
+            switch argument {
+            case .number, .solutionIndex, .pointOrNumber:
+                return true
+            default:
+                return false
+            }
+        case .text:
+            return argument == .text
+        case .product(let product):
+            switch argument {
+            case .number, .text, .solutionIndex:
+                return false
+            case .object:
+                return true
+            case .point, .pointOrNumber:
+                return product == .point
+            case .path:
+                return product == .straight || product == .circle || product == .arc
+                    || product == .polygon || product == .graph || product == .object
+            case .straight:
+                return product == .straight
+            case .circle:
+                return product == .circle
+            case .arc:
+                return product == .arc
+            case .polygon:
+                return product == .polygon
+            }
+        }
+    }
+
+    /// Reports whether an expression has a known kind, not a placeholder slot.
+    private func isResolved(_ kind: Kind) -> Bool {
+        kind != .placeholder
+    }
+
+    /// The phrase following "is not" for an expected argument kind.
+    private func argumentDescription(_ argument: ScriptArgument) -> String {
+        switch argument {
+        case .number:
+            return "a number"
+        case .text:
+            return "text"
+        case .point:
+            return "a point"
+        case .path:
+            return "a path"
+        case .straight:
+            return "a straight object"
+        case .circle:
+            return "a circle"
+        case .arc:
+            return "an arc"
+        case .polygon:
+            return "a polygon"
+        case .object:
+            return "an object"
+        case .solutionIndex:
+            return "a solution number"
+        case .pointOrNumber:
+            return "a point or a number"
+        }
+    }
+
+    /// Describes an expression for an error message.
+    private func describe(_ expression: SketchScript.Expression) -> String {
+        switch expression {
+        case .reference(let name):
+            return name
+        case .number(let value):
+            return SketchScript.numberText(value)
+        case .text(let text):
+            return SketchScript.quoted(text)
+        case .coordinates:
+            return "a coordinate pair"
+        case .call(let name, _):
+            return "\(name)(…)"
+        }
+    }
+
+    /// Returns the source term to underline for an expression, or nil to
+    /// underline the whole line.
+    private func term(for expression: SketchScript.Expression) -> String? {
+        switch expression {
+        case .reference(let name), .call(let name, _):
+            return name
+        default:
+            return nil
+        }
+    }
+
+    /// Finds an existing sketch object's product by exact or case-insensitive
+    /// label.
+    private func existingProduct(named name: String) -> ScriptProduct? {
+        if let product = existing[name] {
+            return product
+        }
+        return existing.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value
+    }
+
+    /// Appends one diagnostic to the result.
+    private mutating func report(_ severity: SketchScript.DiagnosticSeverity,
+                                 line: Int, message: String, term: String? = nil) {
+        diagnostics.append(SketchScript.Diagnostic(line: line, message: message,
+                                                   term: term, severity: severity))
     }
 }
 
@@ -742,30 +1143,33 @@ private struct ScriptRunner {
                                     arguments list: [SketchScript.Expression],
                                     line: Int,
                                     label: String?) throws -> UUID {
-        let command = name.lowercased()
+        guard let spec = ScriptCatalog.command(named: name) else {
+            throw SketchScript.ScriptError(line: line,
+                                            message: "Unknown command \(name)")
+        }
         let signature = name
-        switch command {
-        case "point":
+        switch spec.id {
+        case .point:
             let pair = try argumentCount(list, 2, signature, line)
             let x = try numberArgument(pair, 0, signature, line: line)
             let y = try numberArgument(pair, 1, signature, line: line)
             return try newPoint(x: x, y: y, label: label)
 
-        case "segment", "ray", "line":
+        case .segment, .ray, .line:
             let pair = try argumentCount(list, 2, signature, line)
             let a = try pointArgument(pair, 0, signature, line: line)
             let b = try pointArgument(pair, 1, signature, line: line)
-            let kind: ObjectKind = command == "segment" ? .segment(a: a, b: b)
-                : command == "ray" ? .ray(a: a, b: b) : .line(a: a, b: b)
+            let kind: ObjectKind = spec.id == .segment ? .segment(a: a, b: b)
+                : spec.id == .ray ? .ray(a: a, b: b) : .line(a: a, b: b)
             return append(kind: kind, label: label ?? "")
 
-        case "midpoint":
+        case .midpoint:
             let pair = try argumentCount(list, 2, signature, line)
             let a = try pointArgument(pair, 0, signature, line: line)
             let b = try pointArgument(pair, 1, signature, line: line)
             return append(kind: .midpoint(a: a, b: b), label: label ?? "")
 
-        case "intersect", "intersection":
+        case .intersection:
             guard list.count == 2 || list.count == 3 else {
                 throw SketchScript.ScriptError(
                     line: line,
@@ -788,7 +1192,7 @@ private struct ScriptRunner {
             return append(kind: .intersection(a: first, b: second, index: index),
                           label: label ?? "")
 
-        case "perpendicularline", "perpendicular":
+        case .perpendicularLine:
             let pair = try argumentCount(list, 2, signature, line)
             let first = try objectArgument(pair, 0, signature, line: line)
             let second = try objectArgument(pair, 1, signature, line: line)
@@ -805,7 +1209,7 @@ private struct ScriptRunner {
                 message: "\(signature) needs a point and a straight object"
             )
 
-        case "parallelline", "parallel":
+        case .parallelLine:
             let pair = try argumentCount(list, 2, signature, line)
             let first = try objectArgument(pair, 0, signature, line: line)
             let second = try objectArgument(pair, 1, signature, line: line)
@@ -822,7 +1226,7 @@ private struct ScriptRunner {
                 message: "\(signature) needs a point and a straight object"
             )
 
-        case "anglebisector":
+        case .angleBisector:
             let triple = try argumentCount(list, 3, signature, line)
             let a = try pointArgument(triple, 0, signature, line: line)
             let vertex = try pointArgument(triple, 1, signature, line: line)
@@ -830,14 +1234,14 @@ private struct ScriptRunner {
             return append(kind: .angleBisector(a: a, vertex: vertex, c: c),
                           label: label ?? "")
 
-        case "perpendicularbisector":
+        case .perpendicularBisector:
             let pair = try argumentCount(list, 2, signature, line)
             let a = try pointArgument(pair, 0, signature, line: line)
             let b = try pointArgument(pair, 1, signature, line: line)
             return append(kind: .construction(.perpendicularBisector(a: a, b: b)),
                           label: label ?? "")
 
-        case "circle":
+        case .circle:
             let pair = try argumentCount(list, 2, signature, line)
             let center = try pointArgument(pair, 0, signature, line: line)
             // A numeric second argument is a radius; a point sets the rim.
@@ -857,7 +1261,7 @@ private struct ScriptRunner {
             return append(kind: .circle(center: center, through: through),
                           label: label ?? "")
 
-        case "arc":
+        case .arc:
             let triple = try argumentCount(list, 3, signature, line)
             let circle = try circleArgument(triple, 0, signature, line: line)
             let start = try pointArgument(triple, 1, signature, line: line)
@@ -865,7 +1269,7 @@ private struct ScriptRunner {
             return append(kind: .arcOnCircle(circle: circle, start: start, end: end),
                           label: label ?? "")
 
-        case "arcthrough", "arcthroughpoints":
+        case .arcThrough:
             let triple = try argumentCount(list, 3, signature, line)
             let a = try pointArgument(triple, 0, signature, line: line)
             let b = try pointArgument(triple, 1, signature, line: line)
@@ -873,7 +1277,7 @@ private struct ScriptRunner {
             return append(kind: .arcThroughPoints(a: a, b: b, c: c),
                           label: label ?? "")
 
-        case "polygon":
+        case .polygon:
             guard list.count >= 3 else {
                 throw SketchScript.ScriptError(
                     line: line,
@@ -886,7 +1290,7 @@ private struct ScriptRunner {
             }
             return append(kind: .polygon(vertices: vertices), label: label ?? "")
 
-        case "angle":
+        case .angle:
             let triple = try argumentCount(list, 3, signature, line)
             let a = try pointArgument(triple, 0, signature, line: line)
             let vertex = try pointArgument(triple, 1, signature, line: line)
@@ -899,14 +1303,14 @@ private struct ScriptRunner {
                           label: label ?? derived,
                           dedupe: label == nil)
 
-        case "vector":
+        case .vector:
             let pair = try argumentCount(list, 2, signature, line)
             let from = try pointArgument(pair, 0, signature, line: line)
             let to = try pointArgument(pair, 1, signature, line: line)
             return append(kind: .vector(.fromPoints(from: from, to: to)),
                           label: label ?? "")
 
-        case "tangent", "tangents":
+        case .tangent:
             guard list.count == 2 || list.count == 3 else {
                 throw SketchScript.ScriptError(
                     line: line,
@@ -942,21 +1346,27 @@ private struct ScriptRunner {
                 message: "\(signature) needs a point and a circle, or two circles"
             )
 
-        case "radicalaxis":
+        case .radicalAxis:
             let pair = try argumentCount(list, 2, signature, line)
             let first = try circleArgument(pair, 0, signature, line: line)
             let second = try circleArgument(pair, 1, signature, line: line)
             return append(kind: .construction(.radicalAxis(a: first, b: second)),
                           label: label ?? "")
 
-        case "distance", "length", "perimeter", "circumference", "anglemeasure",
-             "arcangle", "arclength", "area", "radius", "ratio", "coordinates",
-             "abscissa", "ordinate", "polardistance", "polardirection",
-             "coordinatedistance", "equation", "slope":
-            return try newMeasurement(command: command, signature: signature,
+        case .distance, .length, .perimeter, .circumference, .angleMeasure,
+             .arcAngle, .arcLength, .area, .radius, .ratio, .coordinates,
+             .abscissa, .ordinate, .polarDistance, .polarDirection,
+             .coordinateDistance, .equation, .slope:
+            guard let kind = spec.measureKind else {
+                throw SketchScript.ScriptError(
+                    line: line,
+                    message: "\(signature) is not a measurement"
+                )
+            }
+            return try newMeasurement(kind: kind, signature: signature,
                                       arguments: list, line: line, label: label)
 
-        case "function", "plot":
+        case .function:
             let single = try argumentCount(list, 1, signature, line)
             let expression = try textArgument(single, 0, signature, line: line)
             guard Expression(expression) != nil else {
@@ -967,7 +1377,7 @@ private struct ScriptRunner {
             }
             return append(kind: .functionPlot(expression), label: label ?? "")
 
-        case "text", "caption":
+        case .text:
             let triple = try argumentCount(list, 3, signature, line)
             let x = try numberArgument(triple, 0, signature, line: line)
             let y = try numberArgument(triple, 1, signature, line: line)
@@ -975,29 +1385,23 @@ private struct ScriptRunner {
             let unit = max(model.settings.lengthUnit.perUnit, 1e-6)
             return append(kind: .caption(content), label: label ?? "",
                           position: Vec2(x * unit, y * unit))
-
-        default:
-            throw SketchScript.ScriptError(line: line, message: "Unknown command \(name)")
         }
     }
 
-    /// Builds one measurement from its command name and the objects it refers to.
-    private mutating func newMeasurement(command: String, signature: String,
+    /// Builds one measurement from its kind and the objects it refers to.
+    private mutating func newMeasurement(kind: MeasureKind, signature: String,
                                          arguments list: [SketchScript.Expression],
                                          line: Int, label: String?) throws -> UUID {
-        var kind: MeasureKind
         var refs: [UUID] = []
-        switch command {
-        case "distance":
+        switch kind {
+        case .distance:
             let pair = try argumentCount(list, 2, signature, line)
             refs = [try pointArgument(pair, 0, signature, line: line),
                     try pointArgument(pair, 1, signature, line: line)]
-            kind = .distance
-        case "length":
+        case .length:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pathArgument(single, 0, signature, line: line)]
-            kind = .length
-        case "perimeter":
+        case .perimeter:
             let single = try argumentCount(list, 1, signature, line)
             let id = try pathArgument(single, 0, signature, line: line)
             guard isPolygon(id) else {
@@ -1005,71 +1409,55 @@ private struct ScriptRunner {
                                                message: "\(signature) needs a polygon")
             }
             refs = [id]
-            kind = .perimeter
-        case "circumference":
+        case .circumference:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try circleArgument(single, 0, signature, line: line)]
-            kind = .circumference
-        case "anglemeasure":
+        case .angle:
             let triple = try argumentCount(list, 3, signature, line)
             refs = [try pointArgument(triple, 0, signature, line: line),
                     try pointArgument(triple, 1, signature, line: line),
                     try pointArgument(triple, 2, signature, line: line)]
-            kind = .angle
-        case "arcangle":
+        case .arcAngle:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try arcArgument(single, 0, signature, line: line)]
-            kind = .arcAngle
-        case "arclength":
+        case .arcLength:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try arcArgument(single, 0, signature, line: line)]
-            kind = .arcLength
-        case "area":
+        case .area:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pathArgument(single, 0, signature, line: line)]
-            kind = .area
-        case "radius":
+        case .radius:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try circleArgument(single, 0, signature, line: line)]
-            kind = .radius
-        case "ratio":
+        case .ratio:
             let pair = try argumentCount(list, 2, signature, line)
             refs = [try pathArgument(pair, 0, signature, line: line),
                     try pathArgument(pair, 1, signature, line: line)]
-            kind = .ratio
-        case "coordinates":
+        case .coordinates:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .coordinates
-        case "abscissa":
+        case .abscissa:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .abscissa
-        case "ordinate":
+        case .ordinate:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .ordinate
-        case "polardistance":
+        case .polarDistance:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .polarDistance
-        case "polardirection":
+        case .polarDirection:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pointArgument(single, 0, signature, line: line)]
-            kind = .polarDirection
-        case "coordinatedistance":
+        case .coordinateDistance:
             let pair = try argumentCount(list, 2, signature, line)
             refs = [try pointArgument(pair, 0, signature, line: line),
                     try pointArgument(pair, 1, signature, line: line)]
-            kind = .coordinateDistance
-        case "equation":
+        case .equation:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try pathArgument(single, 0, signature, line: line)]
-            kind = .equation
-        default:
+        case .slope:
             let single = try argumentCount(list, 1, signature, line)
             refs = [try straightArgument(single, 0, signature, line: line)]
-            kind = .slope
         }
         return append(kind: .measurement(kind, refs: refs), label: label ?? "")
     }
@@ -1302,5 +1690,461 @@ private struct ScriptRunner {
         model.objects.append(object)
         created.append(object.id)
         return object.id
+    }
+}
+
+// MARK: - Syntax
+
+/// The lexical class of a script token for editor colouring.
+enum ScriptSyntaxKind: Equatable, Sendable, CaseIterable {
+    case comment
+    case string
+    case number
+    case command
+    case identifier
+    case placeholder
+}
+
+/// Light and dark `0xRRGGBB` inks for one syntax token.
+struct ScriptSyntaxInk: Equatable, Sendable {
+    let light: UInt32
+    let dark: UInt32
+}
+
+extension ScriptSyntaxKind {
+    /// The editor ink for this token in each appearance; every colour keeps
+    /// at least 4.5:1 contrast against its appearance's text background.
+    var ink: ScriptSyntaxInk {
+        switch self {
+        case .comment:
+            return ScriptSyntaxInk(light: 0x5A6675, dark: 0xA3AEBB)
+        case .string:
+            return ScriptSyntaxInk(light: 0x187A3C, dark: 0x7EE787)
+        case .number:
+            return ScriptSyntaxInk(light: 0x9A4A00, dark: 0xFFB26B)
+        case .command:
+            return ScriptSyntaxInk(light: 0x0B57D0, dark: 0x7CB7FF)
+        case .identifier:
+            return ScriptSyntaxInk(light: 0x0E6B73, dark: 0x5FD3DC)
+        case .placeholder:
+            return ScriptSyntaxInk(light: 0x55616E, dark: 0x9AA7B4)
+        }
+    }
+}
+
+/// One coloured UTF-16 range in a script.
+struct ScriptSyntaxSpan: Equatable, Sendable {
+    let range: NSRange
+    let kind: ScriptSyntaxKind
+}
+
+/// What the text around a caret is doing for auto-close decisions.
+enum ScriptTextContext: Equatable, Sendable {
+    case code
+    case string
+    case comment
+}
+
+/// Pure script text helpers for syntax highlighting, bracket/quote matching
+/// and editor auto-close. They mirror the parser's strings, comments and
+/// `<#…#>` placeholders without changing the text.
+enum ScriptSyntax {
+
+    /// Returns lexical spans in source order, leaving punctuation and
+    /// whitespace uncoloured.
+    static func spans(in text: String) -> [ScriptSyntaxSpan] {
+        let ns = text as NSString
+        let length = ns.length
+        var result: [ScriptSyntaxSpan] = []
+        var index = 0
+        while index < length {
+            let character = ns.character(at: index)
+            if character == 10 {
+                index += 1
+                continue
+            }
+            if character == 35 {
+                let start = index
+                while index < length, ns.character(at: index) != 10 {
+                    index += 1
+                }
+                result.append(ScriptSyntaxSpan(
+                    range: NSRange(location: start, length: index - start),
+                    kind: .comment
+                ))
+                continue
+            }
+            if character == 34 {
+                let start = index
+                index += 1
+                var escaped = false
+                while index < length {
+                    let current = ns.character(at: index)
+                    if current == 10 {
+                        break
+                    }
+                    if escaped {
+                        escaped = false
+                        index += 1
+                        continue
+                    }
+                    if current == 92 {
+                        escaped = true
+                        index += 1
+                        continue
+                    }
+                    index += 1
+                    if current == 34 {
+                        break
+                    }
+                }
+                result.append(ScriptSyntaxSpan(
+                    range: NSRange(location: start, length: index - start),
+                    kind: .string
+                ))
+                continue
+            }
+            if character == 60, index + 1 < length,
+               ns.character(at: index + 1) == 35,
+               let end = placeholderEnd(in: ns, from: index, limit: length) {
+                result.append(ScriptSyntaxSpan(
+                    range: NSRange(location: index, length: end - index),
+                    kind: .placeholder
+                ))
+                index = end
+                continue
+            }
+            if isIdentifierStart(character) {
+                let start = index
+                index += 1
+                while index < length, isIdentifierBody(ns.character(at: index)) {
+                    index += 1
+                }
+                let name = ns.substring(with: NSRange(location: start, length: index - start))
+                var lookahead = index
+                while lookahead < length {
+                    let next = ns.character(at: lookahead)
+                    if next == 32 || next == 9 {
+                        lookahead += 1
+                    } else {
+                        break
+                    }
+                }
+                let isCall = lookahead < length && ns.character(at: lookahead) == 40
+                    && ScriptCatalog.command(named: name) != nil
+                result.append(ScriptSyntaxSpan(
+                    range: NSRange(location: start, length: index - start),
+                    kind: isCall ? .command : .identifier
+                ))
+                continue
+            }
+            if isNumberStart(in: ns, at: index, limit: length) {
+                let start = index
+                index += 1
+                while index < length, isNumberBody(ns.character(at: index)) {
+                    index += 1
+                }
+                result.append(ScriptSyntaxSpan(
+                    range: NSRange(location: start, length: index - start),
+                    kind: .number
+                ))
+                continue
+            }
+            index += 1
+        }
+        return result
+    }
+
+    /// Returns whether an offset is in code, a string or a comment on its line.
+    static func context(in text: String, at offset: Int) -> ScriptTextContext {
+        let ns = text as NSString
+        let length = ns.length
+        let location = min(max(offset, 0), length)
+        let bounds = lineBounds(in: ns, containing: location)
+        var inString = false
+        var escaped = false
+        var index = bounds.start
+        while index < location {
+            let character = ns.character(at: index)
+            if inString {
+                if escaped {
+                    escaped = false
+                    index += 1
+                    continue
+                }
+                if character == 92 {
+                    escaped = true
+                    index += 1
+                    continue
+                }
+                if character == 34 {
+                    inString = false
+                }
+                index += 1
+                continue
+            }
+            if character == 35 {
+                return .comment
+            }
+            if character == 34 {
+                inString = true
+                index += 1
+                continue
+            }
+            if character == 60, index + 1 < bounds.end,
+               ns.character(at: index + 1) == 35,
+               let end = placeholderEnd(in: ns, from: index, limit: bounds.end) {
+                index = end
+                continue
+            }
+            index += 1
+        }
+        return inString ? .string : .code
+    }
+
+    /// Returns the matching `(`/`)` or `"`/`"` pair around the caret, if any.
+    static func matchingPair(in text: String,
+                             selection: NSRange) -> (NSRange, NSRange)? {
+        guard selection.length == 0 else {
+            return nil
+        }
+        let ns = text as NSString
+        let length = ns.length
+        let location = selection.location
+        guard location >= 0, location <= length else {
+            return nil
+        }
+        var target: (index: Int, character: unichar)?
+        if location < length {
+            let character = ns.character(at: location)
+            if character == 40 || character == 41 || character == 34 {
+                target = (location, character)
+            }
+        }
+        if target == nil, location > 0 {
+            let character = ns.character(at: location - 1)
+            if character == 40 || character == 41 || character == 34 {
+                target = (location - 1, character)
+            }
+        }
+        guard let target else {
+            return nil
+        }
+        if target.character == 34 {
+            return quotePair(in: text, target: target.index)
+        }
+        return parenPair(in: text, target: target.index)
+    }
+
+    /// Returns the UTF-16 offset where each line starts, including a trailing
+    /// empty line after a final newline.
+    static func lineStarts(in text: String) -> [Int] {
+        let ns = text as NSString
+        let length = ns.length
+        var result = [0]
+        var index = 0
+        while index < length {
+            if ns.character(at: index) == 10 {
+                result.append(index + 1)
+            }
+            index += 1
+        }
+        return result
+    }
+
+    /// Returns the matching parentheses around a target bracket, skipping
+    /// strings, comments and placeholders.
+    private static func parenPair(in text: String, target: Int) -> (NSRange, NSRange)? {
+        let ns = text as NSString
+        let length = ns.length
+        var stack: [Int] = []
+        var inString = false
+        var escaped = false
+        var index = 0
+        while index < length {
+            let character = ns.character(at: index)
+            if inString {
+                if escaped {
+                    escaped = false
+                    index += 1
+                    continue
+                }
+                if character == 92 {
+                    escaped = true
+                    index += 1
+                    continue
+                }
+                if character == 34 {
+                    inString = false
+                }
+                index += 1
+                continue
+            }
+            if character == 35 {
+                while index < length, ns.character(at: index) != 10 {
+                    index += 1
+                }
+                continue
+            }
+            if character == 34 {
+                inString = true
+                index += 1
+                continue
+            }
+            if character == 60, index + 1 < length,
+               ns.character(at: index + 1) == 35,
+               let end = placeholderEnd(in: ns, from: index, limit: length) {
+                index = end
+                continue
+            }
+            if character == 40 {
+                stack.append(index)
+            } else if character == 41, let open = stack.popLast() {
+                if open == target || index == target {
+                    return (NSRange(location: open, length: 1),
+                            NSRange(location: index, length: 1))
+                }
+            }
+            index += 1
+        }
+        return nil
+    }
+
+    /// Returns the quote pair on a target quote's line, skipping escapes,
+    /// comments and placeholders.
+    private static func quotePair(in text: String, target: Int) -> (NSRange, NSRange)? {
+        let ns = text as NSString
+        let bounds = lineBounds(in: ns, containing: target)
+        var pairs: [(Int, Int)] = []
+        var open: Int?
+        var escaped = false
+        var index = bounds.start
+        while index < bounds.end {
+            let character = ns.character(at: index)
+            if let start = open {
+                if escaped {
+                    escaped = false
+                    index += 1
+                    continue
+                }
+                if character == 92 {
+                    escaped = true
+                    index += 1
+                    continue
+                }
+                if character == 34 {
+                    pairs.append((start, index))
+                    open = nil
+                }
+                index += 1
+                continue
+            }
+            if character == 35 {
+                break
+            }
+            if character == 60, index + 1 < bounds.end,
+               ns.character(at: index + 1) == 35,
+               let end = placeholderEnd(in: ns, from: index, limit: bounds.end) {
+                index = end
+                continue
+            }
+            if character == 34 {
+                open = index
+            }
+            index += 1
+        }
+        for (start, end) in pairs where start == target || end == target {
+            return (NSRange(location: start, length: 1),
+                    NSRange(location: end, length: 1))
+        }
+        return nil
+    }
+
+    /// Returns the bounds of the line containing a UTF-16 offset, excluding
+    /// the newline.
+    private static func lineBounds(in ns: NSString,
+                                   containing offset: Int) -> (start: Int, end: Int) {
+        let length = ns.length
+        var start = offset
+        while start > 0, ns.character(at: start - 1) != 10 {
+            start -= 1
+        }
+        var end = offset
+        while end < length, ns.character(at: end) != 10 {
+            end += 1
+        }
+        return (start, end)
+    }
+
+    /// Returns the offset just past `<#…#>` when it closes on the same line.
+    private static func placeholderEnd(in ns: NSString, from start: Int,
+                                       limit: Int) -> Int? {
+        let marker = start + 1
+        guard marker < limit, ns.character(at: marker) == 35 else {
+            return nil
+        }
+        var index = marker + 1
+        while index + 1 < limit {
+            let character = ns.character(at: index)
+            if character == 10 {
+                return nil
+            }
+            if character == 35, ns.character(at: index + 1) == 62 {
+                return index + 2
+            }
+            index += 1
+        }
+        return nil
+    }
+
+    /// Reports whether a UTF-16 code unit can start an identifier.
+    private static func isIdentifierStart(_ character: unichar) -> Bool {
+        guard let scalar = UnicodeScalar(Int(character)) else {
+            return false
+        }
+        return CharacterSet.letters.contains(scalar) || character == 95
+    }
+
+    /// Reports whether a UTF-16 code unit can continue an identifier.
+    private static func isIdentifierBody(_ character: unichar) -> Bool {
+        guard let scalar = UnicodeScalar(Int(character)) else {
+            return false
+        }
+        return CharacterSet.alphanumerics.contains(scalar) || character == 95
+    }
+
+    /// Reports whether a number can start at an index, matching the parser.
+    private static func isNumberStart(in ns: NSString, at index: Int, limit: Int) -> Bool {
+        let character = ns.character(at: index)
+        if isDigit(character) {
+            return true
+        }
+        if character == 46 {
+            return index + 1 < limit && isDigit(ns.character(at: index + 1))
+        }
+        if character == 43 || character == 45 {
+            guard index + 1 < limit else {
+                return false
+            }
+            let next = ns.character(at: index + 1)
+            if isDigit(next) {
+                return true
+            }
+            if next == 46 {
+                return index + 2 < limit && isDigit(ns.character(at: index + 2))
+            }
+        }
+        return false
+    }
+
+    /// Reports whether a UTF-16 code unit can continue a number literal.
+    private static func isNumberBody(_ character: unichar) -> Bool {
+        isDigit(character) || character == 46 || character == 101 || character == 69
+            || character == 43 || character == 45
+    }
+
+    /// Reports whether a UTF-16 code unit is an ASCII digit.
+    private static func isDigit(_ character: unichar) -> Bool {
+        character >= 48 && character <= 57
     }
 }
