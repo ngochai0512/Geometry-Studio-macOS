@@ -3,9 +3,10 @@
 import SwiftUI
 import AppKit
 
-/// The right-hand inspector: one persistent panel with the selected object's
-/// details above the layer list. Canvas settings live in Settings and the grid
-/// menu; marks live next to the transform actions.
+/// The right-hand inspector: a scrolling properties pane above a pinned layer
+/// pane, so layers stay reachable while editing an object. Canvas settings
+/// live in Settings and the grid menu; marks live next to the transform
+/// actions.
 struct InspectorView: View {
     @Bindable var model: SketchModel
     @State var browserQuery = ""
@@ -25,16 +26,25 @@ struct InspectorView: View {
 
             Divider()
 
-            List(selection: objectSelection) {
-                objectSection
-                numericSection
-                actionsSection
-                animationSection
-                stylingSection
-                layersSection
+            VSplitView {
+                List {
+                    objectSection
+                    numericSection
+                    actionsSection
+                    animationSection
+                    stylingSection
+                }
+                .listStyle(.sidebar)
+                .scrollContentBackground(.hidden)
+                .frame(minHeight: 180, maxHeight: .infinity)
+
+                List(selection: objectSelection) {
+                    layersSection
+                }
+                .listStyle(.sidebar)
+                .scrollContentBackground(.hidden)
+                .frame(minHeight: 160, idealHeight: 230, maxHeight: 420)
             }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
         }
     }
 

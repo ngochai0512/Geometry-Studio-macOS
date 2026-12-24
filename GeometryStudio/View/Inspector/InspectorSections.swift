@@ -295,21 +295,41 @@ extension InspectorView {
     var actionsSection: some View {
         if !model.selection.isEmpty {
             Section("Actions") {
-                HStack(spacing: 8) {
-                    Button {
+                // One grid keeps every direct action the same size and weight;
+                // the two menus sit below as full-width rows.
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading),
+                                    GridItem(.flexible(), alignment: .leading)],
+                          alignment: .leading, spacing: 6) {
+                    actionButton("Hide", "eye.slash") {
                         model.hideSelection()
-                    } label: {
-                        Label("Hide", systemImage: "eye.slash")
                     }
-                    Button {
+                    actionButton("Labels", "textformat.abc") {
                         model.toggleLabels(for: model.selection)
-                    } label: {
-                        Label("Labels", systemImage: "textformat.abc")
                     }
-                    Button(role: .destructive) {
+                    actionButton("Duplicate", "plus.square.on.square") {
+                        model.duplicateSelection()
+                    }
+                    actionButton(lockLabel, selectionIsLocked ? "lock.open" : "lock") {
+                        model.toggleLockSelection()
+                    }
+                    actionButton("Front", "chevron.up.square") {
+                        model.bringSelectionToFront()
+                    }
+                    actionButton("Back", "chevron.down.square") {
+                        model.sendSelectionToBack()
+                    }
+                    actionButton(model.selectionIsSingleGroup ? "Ungroup" : "Group",
+                                 "square.on.square.dashed") {
+                        if model.selectionIsSingleGroup {
+                            model.ungroupSelection()
+                        } else {
+                            model.groupSelection()
+                        }
+                    }
+                    .disabled(!model.canGroupSelection && !model.canUngroupSelection)
+                    .help("Group the selection as one, or ungroup it")
+                    actionButton("Delete", "trash", role: .destructive) {
                         model.deleteSelection()
-                    } label: {
-                        Label("Delete", systemImage: "trash")
                     }
                 }
                 .buttonStyle(.bordered)
@@ -331,9 +351,11 @@ extension InspectorView {
                     Button("Clear Marks") { model.clearMarks() }
                 } label: {
                     Label("Transform Selection", systemImage: "arrow.triangle.2.circlepath")
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .menuStyle(.button)
-                .buttonStyle(.borderless)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .selectionDisabled()
 
                 Menu {
@@ -347,35 +369,9 @@ extension InspectorView {
                         .disabled(model.marks.isEmpty)
                 } label: {
                     Label("Marks", systemImage: "point.3.connected.trianglepath.dotted")
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .menuStyle(.button)
-                .buttonStyle(.borderless)
-                .selectionDisabled()
-
-                // Four labelled buttons do not fit one inspector row; two
-                // columns keep every word visible at the narrowest width.
-                Toggle(isOn: groupedBinding) {
-                    Label("Grouped", systemImage: "square.on.square.dashed")
-                }
-                .disabled(!model.canGroupSelection && !model.canUngroupSelection)
-                .help("Group the selection as one, or ungroup it")
-                .accessibilityLabel("Grouped")
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading),
-                                    GridItem(.flexible(), alignment: .leading)],
-                          alignment: .leading, spacing: 6) {
-                    actionButton("Duplicate", "plus.square.on.square") {
-                        model.duplicateSelection()
-                    }
-                    actionButton(lockLabel, selectionIsLocked ? "lock.open" : "lock") {
-                        model.toggleLockSelection()
-                    }
-                    actionButton("Front", "chevron.up.square") {
-                        model.bringSelectionToFront()
-                    }
-                    actionButton("Back", "chevron.down.square") {
-                        model.sendSelectionToBack()
-                    }
-                }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .selectionDisabled()
@@ -724,8 +720,9 @@ extension InspectorView {
     /// Builds a leading-aligned button with a symbol and a short label that
     /// shrinks to 75% instead of truncating in the narrow inspector.
     private func actionButton(_ title: LocalizedStringKey, _ symbol: String,
+                              role: ButtonRole? = nil,
                               action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button(role: role, action: action) {
             Label(title, systemImage: symbol)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)

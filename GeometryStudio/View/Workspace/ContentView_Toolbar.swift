@@ -192,7 +192,10 @@ extension ContentView {
                     .foregroundStyle(notice.url == nil ? .orange : .green)
                 Text(verbatim: notice.message)
                     .font(.callout)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 360, alignment: .leading)
                 if let url = notice.url {
                     Button("Show in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
@@ -209,9 +212,9 @@ extension ContentView {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .background(.regularMaterial, in: Capsule())
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             .overlay {
-                Capsule()
+                RoundedRectangle(cornerRadius: 14)
                     .stroke(.quaternary, lineWidth: 1)
             }
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)

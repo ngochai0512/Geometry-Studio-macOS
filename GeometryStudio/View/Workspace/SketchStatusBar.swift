@@ -18,8 +18,10 @@ struct SketchStatusBar: View {
                 .lineLimit(1)
             Text(verbatim: model.tool.hint)
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .truncationMode(.tail)
+                .layoutPriority(-1)
 
             if !model.draft.isEmpty {
                 Divider().frame(height: 14)
@@ -42,22 +44,26 @@ struct SketchStatusBar: View {
                 Text("x \(fmt(hover.x / model.settings.lengthUnit.perUnit))   y \(fmt(hover.y / model.settings.lengthUnit.perUnit))")
                     .font(.system(.caption, design: .monospaced, weight: .medium))
                     .foregroundStyle(.secondary)
+                    .fixedSize()
             }
 
             if !model.selection.isEmpty {
                 Text("\(model.selection.count) selected")
                     .font(.system(.caption, design: .rounded, weight: .semibold))
                     .foregroundStyle(Color.accentColor)
+                    .fixedSize()
                 if let metrics = model.selectionMetrics() {
                     Text(verbatim: selectionMetricsText(metrics))
                         .font(.system(.caption, design: .monospaced, weight: .medium))
                         .foregroundStyle(.secondary)
+                        .fixedSize()
                 }
             }
 
             Text("\(model.objects.filter(\.visible).count) objects")
                 .font(.system(.caption, design: .rounded, weight: .medium))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
+                .fixedSize()
 
             if !fadingStatus.isEmpty {
                 Divider().frame(height: 14)
@@ -65,6 +71,8 @@ struct SketchStatusBar: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(1)
                     .transition(.opacity)
             }
         }

@@ -11,8 +11,9 @@ extension InspectorView {
     // MARK: - Selection binding
 
     /// The layer list selects through a set; the model keeps click order so a
-    /// construction sees the first picked object. Stay on the sketch tab while it
-    /// applies: switching mid-update can crash SwiftUI.
+    /// construction sees the first picked object. The list lives in its own
+    /// pinned pane, separate from the properties list, so selection updates do
+    /// not rebuild the controls mid-update.
     var objectSelection: Binding<Set<UUID>> {
         Binding(
             get: { Set(model.selection) },
@@ -89,21 +90,6 @@ extension InspectorView {
     /// True when the selection holds a point whose marker shape can change.
     var anySelectedIsPoint: Bool {
         model.selectedObjects.contains(where: { $0.isPointLike })
-    }
-
-    /// Grouped checkbox state: on when the selection is one shared group.
-    /// Turning it on groups the selection, turning it off ungroups it.
-    var groupedBinding: Binding<Bool> {
-        Binding(
-            get: { model.selectionIsSingleGroup },
-            set: { grouped in
-                if grouped {
-                    model.groupSelection()
-                } else {
-                    model.ungroupSelection()
-                }
-            }
-        )
     }
 
     var tickCountBinding: Binding<Int> {

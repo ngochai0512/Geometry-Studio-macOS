@@ -57,7 +57,7 @@ struct SettingsView: View {
                 .padding(12)
             }
         }
-        .frame(width: 540, height: 540)
+        .frame(minWidth: 540, idealWidth: 540, minHeight: 540, idealHeight: 540)
         .onAppear {
             settings = ActiveSketch.model?.settings ?? AppPreferences.canvasSettings()
             appearance = AppPreferences.appearance()
