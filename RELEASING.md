@@ -40,7 +40,8 @@ hardened runtime in `project.yml`, which notarization requires.
 4. Builds a DMG containing the app and an `/Applications` symlink. When signed, the DMG is
    signed, notarized and stapled too.
 5. Creates the GitHub release and attaches the zip, the DMG and the checksums; an unsigned
-   release body says so instead of generating notes.
+   release body says so instead of generating notes. Tags with a pre-release suffix such as
+   `v0.8.0-beta.1` are published as GitHub pre-releases.
 
 ## Local check without secrets
 

@@ -218,9 +218,14 @@ jobs:
           else
             NOTES+=(--notes "Unsigned development build: no Developer ID certificate is configured, so macOS Gatekeeper warns on first launch. See RELEASING.md.")
           fi
+          TAGS=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            TAGS+=(--prerelease)
+          fi
           gh release create "$GITHUB_REF_NAME" \
             build/GeometryStudio-*.zip \
             build/GeometryStudio-*.dmg \
             build/checksums.txt \
             --title "Geometry Studio ${GITHUB_REF_NAME#v}" \
-            "${NOTES[@]}"
+            "${NOTES[@]}" \
+            "${TAGS[@]}"
