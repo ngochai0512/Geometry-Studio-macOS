@@ -120,7 +120,7 @@ struct ScriptTests {
         let leftFirst = SketchScript.diagnostics(in: "Segment(5, C)", existing: existing)
         #expect(leftFirst.count == 1)
         #expect(leftFirst.first?.message.contains("is not a point") == true)
-        let topFirst = SketchScript.diagnostics(in: "A = 5\nNope(B)", existing: existing)
+        let topFirst = SketchScript.diagnostics(in: "C = 5\nNope(B)", existing: existing)
         #expect(topFirst.count == 1)
         #expect(topFirst.first?.line == 1)
         let warningThenError = SketchScript.diagnostics(in: "A = (1, 2)\nSegment(5, B)",
