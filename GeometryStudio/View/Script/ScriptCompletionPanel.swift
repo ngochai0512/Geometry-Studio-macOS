@@ -9,22 +9,45 @@ struct ScriptCompletionList: View {
     let suggestions: [ScriptCompletionSuggestion]
     /// The highlighted row.
     let selectedIndex: Int
+    /// The panel width chosen for the current suggestions.
+    let width: CGFloat
     /// Called when the pointer moves over a row.
     let onHover: @MainActor (Int) -> Void
     /// Called when a row is clicked.
     let onAccept: @MainActor (Int) -> Void
 
-    /// The fixed height of one suggestion row.
-    static let rowHeight: CGFloat = 28
-    /// The padding around the rows.
+    /// The narrowest and widest panel accepted for any content.
+    static let minimumWidth: CGFloat = 300
+    static let maximumWidth: CGFloat = 460
+    /// The padding around the rows and inside each row.
     static let padding: CGFloat = 4
-    /// The panel width shared by the list and its window.
-    static let width: CGFloat = 360
+    static let rowVerticalPadding: CGFloat = 5
+    /// The row height derived from the body font and vertical padding.
+    static var rowHeight: CGFloat {
+        let font = NSFont.preferredFont(forTextStyle: .body, options: [:])
+        return ceil(font.ascender - font.descender + font.leading) + rowVerticalPadding * 2 + 2
+    }
 
     /// Returns the positive height that fits a number of rows.
     static func height(for count: Int) -> CGFloat {
         let rows = min(max(count, 1), ScriptCompletion.maximumSuggestionCount)
         return max(1, CGFloat(rows) * rowHeight + padding * 2)
+    }
+
+    /// Measures the widest row and clamps the panel between its minimum and
+    /// maximum widths so long details truncate instead of clipping the layout.
+    static func preferredWidth(for suggestions: [ScriptCompletionSuggestion]) -> CGFloat {
+        let titleFont = NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        let detailFont = NSFont.preferredFont(forTextStyle: .caption1, options: [:])
+        func textWidth(_ text: String, font: NSFont) -> CGFloat {
+            (text as NSString).size(withAttributes: [.font: font]).width
+        }
+        let widestRow = suggestions.map { suggestion in
+            16 + 8 + textWidth(suggestion.title, font: titleFont)
+                + 8 + textWidth(suggestion.detail, font: detailFont)
+        }.max() ?? 0
+        let total = widestRow + padding * 2 + 8 * 2 + 4
+        return min(max(ceil(total), minimumWidth), maximumWidth)
     }
 
     var body: some View {
@@ -46,7 +69,7 @@ struct ScriptCompletionList: View {
                 proxy.scrollTo(suggestions[index].id)
             }
         }
-        .frame(width: Self.width, height: Self.height(for: suggestions.count))
+        .frame(width: width, height: Self.height(for: suggestions.count))
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
         .overlay {
             RoundedRectangle(cornerRadius: 10)
@@ -79,9 +102,9 @@ struct ScriptCompletionList: View {
                 .frame(minWidth: 0, alignment: .trailing)
         }
         .padding(.horizontal, 8)
-        .frame(height: Self.rowHeight)
+        .padding(.vertical, Self.rowVerticalPadding)
+        .frame(minHeight: Self.rowHeight, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .clipped()
         .background {
             RoundedRectangle(cornerRadius: 6)
                 .fill(selected ? Color.accentColor.opacity(0.18) : Color.clear)
@@ -121,12 +144,13 @@ final class ScriptCompletionPanelController {
     private var lastAnnouncedList = ""
     private var lastSuggestions: [ScriptCompletionSuggestion] = []
     private var lastSelectedIndex = -1
+    private var lastWidth: CGFloat = 0
     private var hasContent = false
 
     /// Creates the hidden panel.
     init() {
         let panel = CompletionPanel(
-            contentRect: NSRect(x: 0, y: 0, width: ScriptCompletionList.width, height: 100),
+            contentRect: NSRect(x: 0, y: 0, width: ScriptCompletionList.minimumWidth, height: 100),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -147,6 +171,7 @@ final class ScriptCompletionPanelController {
         hostingView = CompletionHostingView(rootView: ScriptCompletionList(
             suggestions: [],
             selectedIndex: 0,
+            width: ScriptCompletionList.minimumWidth,
             onHover: { _ in },
             onAccept: { _ in }
         ))
@@ -169,21 +194,24 @@ final class ScriptCompletionPanelController {
               onHover: @escaping @MainActor (Int) -> Void,
               onAccept: @escaping @MainActor (Int) -> Void) {
         let announcedList = suggestions.map(\.title).joined(separator: "\n")
+        let width = ScriptCompletionList.preferredWidth(for: suggestions)
         let announce = announcedList != lastAnnouncedList
         lastAnnouncedList = announcedList
         if !hasContent || suggestions != lastSuggestions
-            || selectedIndex != lastSelectedIndex {
+            || selectedIndex != lastSelectedIndex || width != lastWidth {
             hasContent = true
             lastSuggestions = suggestions
             lastSelectedIndex = selectedIndex
+            lastWidth = width
             hostingView.rootView = ScriptCompletionList(
                 suggestions: suggestions,
                 selectedIndex: selectedIndex,
+                width: width,
                 onHover: onHover,
                 onAccept: onAccept
             )
         }
-        let size = NSSize(width: max(ScriptCompletionList.width, 1),
+        let size = NSSize(width: max(width, 1),
                           height: max(ScriptCompletionList.height(for: suggestions.count), 1))
         var origin = NSPoint(x: anchor.minX, y: anchor.minY - size.height - 4)
         if let screen = window.screen ?? NSScreen.main {
@@ -221,6 +249,7 @@ final class ScriptCompletionPanelController {
         hasContent = false
         lastSuggestions = []
         lastSelectedIndex = -1
+        lastWidth = 0
         guard panel.isVisible || panel.parent != nil else {
             return
         }
@@ -265,6 +294,7 @@ private final class CompletionHostingView<Content: View>: NSHostingView<Content>
     let context = ScriptCompletion.context(in: source, caret: caret)
     let suggestions = context.map { ScriptCompletion.suggestions(for: $0) } ?? []
     ScriptCompletionList(suggestions: suggestions, selectedIndex: 0,
+                         width: ScriptCompletionList.preferredWidth(for: suggestions),
                          onHover: { _ in }, onAccept: { _ in })
         .padding(20)
 }

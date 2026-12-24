@@ -138,6 +138,14 @@ struct ScriptSheet: View {
         text.isEmpty && suggestionsEnabled && !completionHintSeen
     }
 
+    /// Leading inset of the editor's first character column, measured from
+    /// the gutter width plus the text inset and line-fragment padding.
+    private var hintTextLeading: CGFloat {
+        let lines = max(1, ScriptSyntax.lineStarts(in: text).count)
+        return ScriptLineNumberRulerView.thickness(forLineCount: lines)
+            + ScriptEditor.textInset.width + ScriptEditor.textLineFragmentPadding
+    }
+
     /// First-use guidance shown over an empty editor.
     private var firstUseHint: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -146,8 +154,8 @@ struct ScriptSheet: View {
         }
         .font(.callout)
         .foregroundStyle(.secondary)
-        .padding(.leading, 48)
-        .padding(.top, 12)
+        .padding(.leading, hintTextLeading)
+        .padding(.top, ScriptEditor.textInset.height + 4)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
     }
@@ -206,50 +214,58 @@ struct ScriptSheet: View {
         reportLine = nil
     }
 
-    /// The action row: Generate, Copy, Print, the parse status, Run and Done.
+    /// The footer: file and print actions with Run and Done on the first row,
+    /// then the parse status and caret position on a second row so long
+    /// diagnostics have room to wrap.
     private func footer(diagnostics: [SketchScript.Diagnostic]) -> some View {
         let info = status(diagnostics: diagnostics)
-        return HStack(spacing: 8) {
-            Button {
-                requestGenerate()
-            } label: {
-                Label("Generate", systemImage: "wand.and.stars")
-            }
-            .help("Replace the editor with a script of the current sketch")
-            Button {
-                copyScript()
-            } label: {
-                Label("Copy", systemImage: "doc.on.doc")
-            }
-            .disabled(text.isEmpty || ScriptSnippet.hasPlaceholder(text))
-            .help(Text(verbatim: String(localized: "Fill the highlighted arguments first")))
-            Button {
-                printScript()
-            } label: {
-                Label("Print", systemImage: "printer")
-            }
-            .disabled(text.isEmpty || ScriptSnippet.hasPlaceholder(text))
-            .help(Text(verbatim: String(localized: "Fill the highlighted arguments first")))
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Button {
+                    requestGenerate()
+                } label: {
+                    Label("Generate", systemImage: "wand.and.stars")
+                }
+                .help("Replace the editor with a script of the current sketch")
+                Button {
+                    copyScript()
+                } label: {
+                    Label("Copy", systemImage: "doc.on.doc")
+                }
+                .disabled(text.isEmpty || ScriptSnippet.hasPlaceholder(text))
+                .help(Text(verbatim: String(localized: "Fill the highlighted arguments first")))
+                Button {
+                    printScript()
+                } label: {
+                    Label("Print", systemImage: "printer")
+                }
+                .disabled(text.isEmpty || ScriptSnippet.hasPlaceholder(text))
+                .help(Text(verbatim: String(localized: "Fill the highlighted arguments first")))
 
-            statusLabel(info)
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
+                Spacer(minLength: 8)
 
-            Text(verbatim: String(format: String(localized: "Ln %lld, Col %lld"),
-                                  caretLine, caretColumn))
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .fixedSize()
-
-            Button("Run") {
-                requestRun(diagnostics: diagnostics)
+                Button("Run") {
+                    requestRun(diagnostics: diagnostics)
+                }
+                .keyboardShortcut(.return, modifiers: [.command])
+                .help("Run the script (⌘⏎)")
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                          || diagnostics.contains { $0.severity == .error })
+                Button("Done") {
+                    close()
+                }
             }
-            .keyboardShortcut(.return, modifiers: [.command])
-            .help("Run the script (⌘⏎)")
-            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                      || diagnostics.contains { $0.severity == .error })
-            Button("Done") {
-                close()
+
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                statusLabel(info)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+
+                Text(verbatim: String(format: String(localized: "Ln %lld, Col %lld"),
+                                      caretLine, caretColumn))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
             }
         }
         .padding(12)
@@ -266,8 +282,9 @@ struct ScriptSheet: View {
                 Text(verbatim: status.message)
                     .font(.caption)
                     .foregroundStyle(color)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .truncationMode(.middle)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .buttonStyle(.plain)
             .help(Text(verbatim: String(format: String(localized: "Show line %lld"),
@@ -276,8 +293,9 @@ struct ScriptSheet: View {
             Text(verbatim: status.message)
                 .font(.caption)
                 .foregroundStyle(color)
-                .lineLimit(1)
+                .lineLimit(2)
                 .truncationMode(.middle)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

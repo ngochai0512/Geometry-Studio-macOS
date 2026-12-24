@@ -19,14 +19,30 @@ extension ScriptSyntaxKind {
 /// highlights the line containing the caret.
 @MainActor
 final class ScriptLineNumberRulerView: NSRulerView {
+    /// The smallest gutter keeps room for three digits; wider line counts and
+    /// larger fonts grow it through `thickness(forLineCount:)`.
+    static let minimumDigits = 3
+    static let horizontalPadding: CGFloat = 16
+
     private weak var textView: NSTextView?
+
+    /// Returns the gutter thickness that fits a line count in the ruler font.
+    static func thickness(forLineCount lineCount: Int) -> CGFloat {
+        let lines = max(1, lineCount)
+        let digits = max(minimumDigits, String(lines).count)
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize,
+                                                    weight: .regular)
+        let sample = String(repeating: "8", count: digits) as NSString
+        let width = sample.size(withAttributes: [.font: font]).width
+        return ceil(width + horizontalPadding)
+    }
 
     /// Creates a ruler attached to a scroll view and text view.
     init(scrollView: NSScrollView, textView: NSTextView) {
         self.textView = textView
         super.init(scrollView: scrollView, orientation: .verticalRuler)
         clientView = textView
-        ruleThickness = 36
+        ruleThickness = Self.thickness(forLineCount: 1)
         scrollView.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(
             self,
@@ -61,12 +77,7 @@ final class ScriptLineNumberRulerView: NSRulerView {
             return
         }
         let lines = max(1, ScriptSyntax.lineStarts(in: textView.string).count)
-        let digits = max(3, String(lines).count)
-        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize,
-                                                    weight: .regular)
-        let sample = String(repeating: "8", count: digits) as NSString
-        let width = sample.size(withAttributes: [.font: font]).width
-        let thickness = ceil(width + 16)
+        let thickness = Self.thickness(forLineCount: lines)
         if abs(ruleThickness - thickness) > 0.5 {
             ruleThickness = thickness
             scrollView?.tile()
@@ -163,7 +174,7 @@ final class ScriptLineNumberRulerView: NSRulerView {
                 .font: lineNumber == activeLine ? activeFont : regularFont,
                 .foregroundColor: lineNumber == activeLine
                     ? NSColor.labelColor
-                    : NSColor.tertiaryLabelColor
+                    : NSColor.secondaryLabelColor
             ]
             let size = label.size(withAttributes: attributes)
             let point = NSPoint(x: bounds.maxX - 8 - size.width,
@@ -270,7 +281,7 @@ final class ScriptCompletionTextView: NSTextView {
             string: ghostText,
             attributes: [
                 .font: font,
-                .foregroundColor: NSColor.tertiaryLabelColor
+                .foregroundColor: NSColor.secondaryLabelColor
             ]
         )
         let location = selectedRange().location

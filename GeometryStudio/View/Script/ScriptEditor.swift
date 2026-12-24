@@ -19,6 +19,12 @@ struct ScriptJumpRequest: Equatable {
 /// as the user types and accepts them with Return, Tab or a click.
 struct ScriptEditor: NSViewRepresentable {
 
+    /// The padding between the text view's edge and its text container, and
+    /// the container's own line-fragment inset. Shared with Script View so
+    /// overlays align with the first character column.
+    static let textInset = NSSize(width: 6, height: 6)
+    static let textLineFragmentPadding: CGFloat = 5
+
     /// The script text, kept in sync with the text view.
     @Binding var text: String
     /// Whether completion suggestions are enabled in this editor.
@@ -104,7 +110,8 @@ struct ScriptEditor: NSViewRepresentable {
         textView.isAutomaticSpellingCorrectionEnabled = false
         textView.isContinuousSpellCheckingEnabled = false
         textView.isGrammarCheckingEnabled = false
-        textView.textContainerInset = NSSize(width: 6, height: 6)
+        textView.textContainerInset = Self.textInset
+        textView.textContainer?.lineFragmentPadding = Self.textLineFragmentPadding
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
