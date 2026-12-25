@@ -23,7 +23,8 @@ enum ScreenshotScene: String, CaseIterable {
         case .help:
             return CGSize(width: 1100, height: 760)
         case .settings:
-            return CGSize(width: 640, height: 700)
+            // The compact Settings pane (500 pt wide) plus room for its tab bar.
+            return CGSize(width: 500, height: 540)
         }
     }
 

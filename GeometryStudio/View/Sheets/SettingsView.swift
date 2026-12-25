@@ -14,6 +14,14 @@ struct SettingsView: View {
         case canvas
     }
 
+    /// Size of the Settings window, identical on every tab: the width fits the
+    /// settings rows comfortably and the height keeps the window compact while
+    /// showing a full block. A pane with more options than fit scrolls.
+    private enum PaneSize {
+        static let width: CGFloat = 500
+        static let height: CGFloat = 430
+    }
+
     @State private var settings = AppPreferences.canvasSettings()
     /// The canvas settings last loaded from, or saved for, the active sketch.
     /// A programmatic reload after switching windows equals this value, so it
@@ -49,6 +57,9 @@ struct SettingsView: View {
                     canvasTab
                 }
             }
+            // One height for every tab, so the window keeps the same size when
+            // the selection changes; longer panes scroll inside.
+            .frame(height: PaneSize.height)
 
             Divider()
 
@@ -60,7 +71,7 @@ struct SettingsView: View {
             }
             .padding(12)
         }
-        .frame(minWidth: 540, idealWidth: 540, minHeight: 540, idealHeight: 540)
+        .frame(width: PaneSize.width)
         .onAppear {
             reloadAll()
         }
