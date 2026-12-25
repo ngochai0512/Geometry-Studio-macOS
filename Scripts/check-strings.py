@@ -8,8 +8,12 @@ literals, so those programmatic entries disappear unless they carry
 `"extractionState": "manual"`. SwiftUI-literal entries carry it too: the
 editor's rescan marks extracted entries it does not find as stale, losing
 their translations. This check fails when a programmatic key is missing or
-editable, and `--fix` restores them without touching anything else,
-preserving the file's Xcode formatting.
+editable, when any catalog entry has no Vietnamese translation, or when an
+entry has no source reference at all (which Xcode reports as "References to
+this key could not be found in source code"); `--fix` restores missing or
+editable entries without touching anything else, preserving the file's Xcode
+formatting. Translations are never invented by the fixer, and entries with no
+source reference must be deleted or re-referenced by hand.
 
 Exit status: 0 when covered, 1 when the catalog differs, 2 on unreadable
 input.
@@ -28,7 +32,8 @@ CATALOG = ROOT / "App" / "Localizable.xcstrings"
 SOURCE = ROOT / "GeometryStudio"
 LITERAL = re.compile(r'String\(localized:\s*"((?:[^"\\]|\\.)*)"')
 STRING_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
-INTERPOLATION = re.compile(r"\\\(.*?\)")
+FORMAT_SPECIFIER = re.compile(r"%(?:\d+\$)?[-+0-9.#]*l?[dDuUxXoOfeEgGcCsSpaA@]")
+PLACEHOLDER = "\ue000"
 EMPTY_ENTRY = re.compile(r'(?m)^([ ]*)"((?:[^"\\]|\\.)*)" : \{\}(,?)$')
 
 
@@ -46,16 +51,48 @@ def read_keys(source):
     return sorted(keys)
 
 
-def read_literals(source):
-    """Returns every string-literal content in the source under `source`,
-    with interpolations written as `%@`, the catalog spelling."""
-    literals = set()
+def strip_interpolations(text):
+    """Returns `text` with every `\\( … )` interpolation, including nested
+    parentheses, replaced by one placeholder character."""
+    out = []
+    index = 0
+    while index < len(text):
+        if text[index:index + 2] == "\\(":
+            depth = 1
+            index += 2
+            while index < len(text) and depth > 0:
+                if text[index] == "(":
+                    depth += 1
+                elif text[index] == ")":
+                    depth -= 1
+                index += 1
+            out.append(PLACEHOLDER)
+        else:
+            out.append(text[index])
+            index += 1
+    return "".join(out)
+
+
+def normalized_format(text):
+    """Returns `text` with printf-style format specifiers replaced by the
+    placeholder, so `%lld items` and `\\(count) items` compare equal."""
+    return FORMAT_SPECIFIER.sub(PLACEHOLDER, text)
+
+
+def read_literal_forms(source):
+    """Returns every string-literal content in the source under `source` with
+    interpolations written as the placeholder, and separately just the forms
+    that contain an interpolation."""
+    plain = set()
+    interpolated = set()
     for path in swift_files(source):
         for raw in STRING_LITERAL.findall(path.read_text(encoding="utf-8")):
-            content = INTERPOLATION.sub("%@", raw)
-            content = content.replace('\\"', '"').replace("\\\\", "\\")
-            literals.add(content)
-    return literals
+            content = raw.replace('\\"', '"').replace("\\\\", "\\")
+            stripped = strip_interpolations(content)
+            plain.add(stripped)
+            if PLACEHOLDER in stripped:
+                interpolated.add(stripped)
+    return plain, interpolated
 
 
 def load_catalog(path):
@@ -108,7 +145,7 @@ def main():
     try:
         catalog = load_catalog(args.catalog)
         keys = read_keys(args.source)
-        literals = read_literals(args.source)
+        literals, interpolated = read_literal_forms(args.source)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -127,44 +164,72 @@ def main():
         for key in keys
         if key in strings and strings[key].get("extractionState") != "manual"
     ]
-
-    # Report manual entries the source no longer declares, but keep them:
-    # they may be deliberate or about to be translated. SwiftUI-literal
-    # entries are manual too, so a key quoted anywhere in source counts as
-    # declared even when it is not passed to `String(localized:)`.
-    manual = {
+    # Every entry the catalog ships must carry a Vietnamese translation, so a
+    # new English-only string cannot slip into the localized interface.
+    untranslated = sorted(
         key
         for key, entry in strings.items()
-        if entry.get("extractionState") == "manual"
-    }
+        if not entry.get("localizations", {})
+        .get("vi", {})
+        .get("stringUnit", {})
+        .get("value", "")
+        .strip()
+    )
 
-    stale = sorted(manual - set(keys) - literals)
+    # Entries Xcode would flag as having no source reference: neither a
+    # `String(localized:)` key nor matched by any literal in source, treating
+    # format specifiers and SwiftUI interpolations as the same placeholder.
+    unreferenced = sorted(
+        key
+        for key in strings
+        if key not in keys
+        and strip_interpolations(key) not in literals
+        and not (
+            PLACEHOLDER in normalized_format(key)
+            and normalized_format(key) in interpolated
+        )
+    )
 
     for key in missing:
         print(f"missing from catalog: {key}")
     for key in editable:
         print(f"not marked manual: {key}")
-    if stale:
-        print(f"note: {len(stale)} manual entries have no literal in source")
+    for key in untranslated:
+        print(f"missing Vietnamese translation: {key}")
+    for key in unreferenced:
+        print(f"no source reference: {key}")
 
-    if not missing and not editable:
+    if not missing and not editable and not untranslated and not unreferenced:
         print(
             f"string catalog: {len(strings)} entries, "
-            f"{len(keys)} programmatic keys covered"
+            f"{len(keys)} programmatic keys covered, all translated, all referenced"
         )
         return 0
 
-    if not args.fix:
-        print("Run with --fix to restore the entries.", file=sys.stderr)
-        return 1
+    if args.fix and (missing or editable):
+        for key in missing:
+            strings[key] = {"extractionState": "manual"}
+        for key in editable:
+            strings[key]["extractionState"] = "manual"
+        write_catalog(args.catalog, catalog)
+        print(f"restored {len(missing) + len(editable)} entries in {args.catalog}")
 
-    for key in missing:
-        strings[key] = {"extractionState": "manual"}
-    for key in editable:
-        strings[key]["extractionState"] = "manual"
-    write_catalog(args.catalog, catalog)
-    print(f"restored {len(missing) + len(editable)} entries in {args.catalog}")
-    return 0
+    if unreferenced:
+        print(
+            f"{len(unreferenced)} entries have no source reference in {args.catalog}; "
+            "delete them or restore the source reference that used them",
+            file=sys.stderr,
+        )
+    if untranslated:
+        print(
+            f"{len(untranslated)} entries need a Vietnamese translation in {args.catalog}",
+            file=sys.stderr,
+        )
+    failed = bool(untranslated or unreferenced)
+    if not args.fix and (missing or editable):
+        print("Run with --fix to restore the entries.", file=sys.stderr)
+        failed = True
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

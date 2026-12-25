@@ -58,7 +58,7 @@ canvas defaults. Window appearance moved to #45, where the canvas theme lives.
 | 18 | Polar distance/direction, abscissa/ordinate, coordinate distance | `MeasureKind` | S |
 | 19 | Vector objects, vector sum and difference | `ObjectKind`, canvas arrows | S |
 | 20 | Tick marks, angle-marker styles, richer point shapes and sizes | `Model/Geometry/Style.swift`, `CanvasDrawing` | S |
-| 21 | Construction protocol: ordered list of every construction step | `View/Sheets/SketchSheets.swift` (ProtocolSheet) | S |
+| 21 | Construction protocol: ordered list of every construction step | `View/Sheets/ProtocolSheet.swift` | S |
 | 22 | Describe / Information tool: click an object, read its definition | `Model/Evaluation/GeometryEval_Definition.swift` + inspector | S |
 | 23 | Measure-all, and label placement rules | `GeometryEval.measurement` | S |
 | 24 | Coordinate systems as objects: multiple axes, polar grid, per-graph units | `ObjectKind` + `CanvasDrawing` | M |
@@ -73,10 +73,10 @@ Item 12 ships as two fill modes on the arc object: Sector (centre wedge) and Seg
 | # | Feature | Where it landed | Effort |
 | --- | --- | --- | --- |
 | 26 | Custom tools: save a construction as a reusable tool, toolbox of user tools, persisted in the document | `Model/Document/Document.swift` + `SketchModel_Construction` + Tools sheet | L |
-| 27 | Script View: textual script of a construction, copy/print script, run script | new `Model/Script.swift` | M/L |
+| 27 | Script View: textual script of a construction, copy/print script, run script | `Model/Script.swift` plus `Script_{Parsing,Writing,Running,Syntax}.swift` | M/L |
 | 29 | Measurement tables: sample a driver point along its path and tabulate the selected measurements | `ObjectKind`, `GeometryEval` | M |
 | 30 | Object action menu: double-click an object for edit, hide, lock, duplicate, layering, animate, trace and delete | `Controller/CanvasGestures.swift` | S/M |
-| 31 | Hot text: measurements embedded in prose, live-updating | `GeometryEval`, `SketchSheets` | M |
+| 31 | Hot text: measurements embedded in prose, live-updating | `GeometryEval`, `AddTextSheet` | M |
 | 35 | Motion controller: play/pause, speed, direction, animate along a path | `SketchModel_Animation` | S/M |
 | 36 | Locus upgrades: adaptive sampling, gooseneck handling, trace fade and length | `SketchModel_Animation`, `GeometryEval_Loci` | S/M |
 

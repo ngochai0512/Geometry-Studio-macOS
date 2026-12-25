@@ -16,8 +16,9 @@ struct EvalResult {
 }
 
 /// A cache that outlives a single draw. The model owns one box and hands it to
-/// every evaluator; entries are dropped whenever the objects or settings that
-/// produced them change, so a redraw that changes nothing reuses the results.
+/// every evaluator; entries are dropped whenever the objects or the evaluation
+/// settings that produced them change, so a redraw that changes nothing — or a
+/// pan, grid or theme change — reuses the results.
 final class EvalCacheBox {
     /// One object's conservative extent: a finite box, or a shape that may
     /// reach anywhere (text, angles, rays, function plots) and must therefore
@@ -25,6 +26,25 @@ final class EvalCacheBox {
     enum Extent {
         case finite(WorldRect)
         case unbounded
+    }
+
+    /// The canvas settings that can change an evaluated result: units, angle
+    /// mode and precision for formatted text, and zoom because locus sampling
+    /// keeps its tolerance in screen points. View settings such as the pan
+    /// centre, grid, axes, theme or snapping never invalidate cached results.
+    struct SettingsKey: Equatable {
+        var lengthUnit: LengthUnit
+        var angleUnit: AngleUnit
+        var precision: Int
+        var scale: Double
+
+        /// Extracts the evaluation-relevant fields from full canvas settings.
+        init(_ settings: CanvasSettings) {
+            lengthUnit = settings.lengthUnit
+            angleUnit = settings.angleUnit
+            precision = settings.precision
+            scale = settings.scale
+        }
     }
 
     private struct GridCell: Hashable {
@@ -41,7 +61,7 @@ final class EvalCacheBox {
     private var results: [UUID: EvalResult] = [:]
     private var extents: [UUID: Extent] = [:]
     private var objectsRevision = Int.min
-    private var settings: CanvasSettings?
+    private var settingsKey: SettingsKey?
     private var objectCount = 0
 
     private var cells: [GridCell: [UUID]] = [:]
@@ -50,12 +70,15 @@ final class EvalCacheBox {
     private var cellSize = 0.0
     private var indexed = false
 
-    /// Drops every entry when the objects or settings that produced it changed,
-    /// then records the revisions now in force. Objects nothing has evaluated
-    /// yet start unbounded, so a query still considers them instead of skipping
-    /// them for want of an extent; store() replaces the placeholder later.
+    /// Drops every entry when the objects or the evaluation-relevant settings
+    /// that produced it changed, then records the revisions now in force.
+    /// View-only changes such as panning, grid or theme keep the cache. Objects
+    /// nothing has evaluated yet start unbounded, so a query still considers
+    /// them instead of skipping them for want of an extent; store() replaces
+    /// the placeholder later.
     func prepare(objectsRevision: Int, settings: CanvasSettings, objectIDs: [UUID]) {
-        if self.objectsRevision != objectsRevision || self.settings != settings {
+        let key = SettingsKey(settings)
+        if self.objectsRevision != objectsRevision || settingsKey != key {
             results.removeAll(keepingCapacity: true)
             extents.removeAll(keepingCapacity: true)
             cells.removeAll(keepingCapacity: true)
@@ -63,7 +86,7 @@ final class EvalCacheBox {
             unboundedIDs.removeAll(keepingCapacity: true)
             indexed = false
             self.objectsRevision = objectsRevision
-            self.settings = settings
+            self.settingsKey = key
         }
         var addedPlaceholder = false
         for id in objectIDs where extents[id] == nil {

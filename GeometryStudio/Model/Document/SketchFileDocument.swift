@@ -236,10 +236,13 @@ struct SketchSnapshot {
         }
         let count = warnings.count
         let heading = count == 1
-            ? "One object could not be imported and was skipped."
-            : "\(count) objects could not be imported and were skipped."
+            ? String(localized: "One object could not be imported and was skipped.")
+            : String(format: String(localized: "%lld objects could not be imported and were skipped."),
+                     count)
         let shown = warnings.prefix(4).joined(separator: " ")
-        let rest = count > 4 ? " …and \(count - 4) more." : ""
+        let rest = count > 4
+            ? String(format: String(localized: " …and %lld more."), count - 4)
+            : ""
         return "\(heading) \(shown)\(rest)"
     }
 }
@@ -302,8 +305,10 @@ enum SketchArchive {
             guard let result = SketchDocument.salvage(from: entry.data) else {
                 throw error
             }
-            let note = "Geometry Studio recovered \(result.recovered) of \(result.total) "
-                + "objects from a damaged document. Save a copy before making changes."
+            let note = String(
+                format: String(localized: "Geometry Studio recovered %lld of %lld objects from a damaged document. Save a copy before making changes."),
+                result.recovered, result.total
+            )
             return Contents(sketch: result.document, recoveryNote: note)
         }
         guard sketch.format == SketchDocument.formatIdentifier else {

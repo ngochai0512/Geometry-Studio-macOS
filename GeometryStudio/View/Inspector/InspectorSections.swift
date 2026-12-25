@@ -16,22 +16,23 @@ enum ObjectBrowserFilter: String, CaseIterable, Identifiable {
         rawValue
     }
 
+    /// The localized name shown in the Layers filter menu.
     var title: String {
         switch self {
         case .all:
-            return "All"
+            return String(localized: "All")
         case .points:
-            return "Points"
+            return String(localized: "Points")
         case .paths:
-            return "Paths"
+            return String(localized: "Paths")
         case .regions:
-            return "Regions"
+            return String(localized: "Regions")
         case .measures:
-            return "Measures & Text"
+            return String(localized: "Measures & Text")
         case .hidden:
-            return "Hidden"
+            return String(localized: "Hidden")
         case .locked:
-            return "Locked"
+            return String(localized: "Locked")
         }
     }
 }
@@ -520,14 +521,27 @@ extension InspectorView {
             TextField("Search objects", text: $browserQuery)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel("Search objects")
-            LabeledContent("Filter") {
-                Picker("Filter", selection: $browserFilter) {
-                    ForEach(ObjectBrowserFilter.allCases) { filter in
-                        Text(verbatim: filter.title).tag(filter)
+            // A bordered menu instead of a list-row picker: the row picker
+            // rendered as bare text with no control affordance or chevron.
+            HStack(spacing: 8) {
+                Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                Menu {
+                    Picker("Filter", selection: $browserFilter) {
+                        ForEach(ObjectBrowserFilter.allCases) { filter in
+                            Text(verbatim: filter.title).tag(filter)
+                        }
                     }
+                } label: {
+                    Text(verbatim: browserFilter.title)
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
+                .menuStyle(.button)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize()
+                .accessibilityLabel(Text(verbatim: String(localized: "Filter objects")))
+                .help(Text(verbatim: String(localized: "Filter objects")))
             }
             if filteredObjects.isEmpty {
                 Text("No objects match.")
@@ -540,7 +554,7 @@ extension InspectorView {
             if !objects.isEmpty {
                 DisclosureGroup(isExpanded: expandedGroup(title)) {
                     ForEach(objects.sorted(by: { $0.order < $1.order })) { object in
-                        objectRow(object)
+                        objectRow(object, detail: disambiguatingDetail(for: object, in: objects))
                             .tag(object.id)
                     }
                 } label: {
@@ -607,29 +621,43 @@ extension InspectorView {
 
     // MARK: - Row and section helpers
 
+    /// The Layers groups with their localized titles, in display order.
     private var objectGroups: [(String, [SketchObject])] {
         [
-            ("Points", filteredObjects.filter { $0.isPointLike }),
-            ("Lines", filteredObjects.filter {
+            (String(localized: "Points"), filteredObjects.filter { $0.isPointLike }),
+            (String(localized: "Lines"), filteredObjects.filter {
                 isLineObject($0) && !isVectorObject($0) && !isConstructionObject($0)
                     && !isGraphObject($0)
             }),
-            ("Arcs", filteredObjects.filter { isArcObject($0) }),
-            ("Circles & Regions", filteredObjects.filter {
+            (String(localized: "Arcs"), filteredObjects.filter { isArcObject($0) }),
+            (String(localized: "Circles & Regions"), filteredObjects.filter {
                 isRegionObject($0) && !isGraphObject($0)
             }),
-            ("Vectors & Constructions", filteredObjects.filter {
+            (String(localized: "Vectors & Constructions"), filteredObjects.filter {
                 isVectorObject($0) || isConstructionObject($0)
             }),
-            ("Graph", filteredObjects.filter {
+            (String(localized: "Graph"), filteredObjects.filter {
                 isGraphObject($0) || isCoordinateObject($0)
             }),
-            ("Images & Loci", filteredObjects.filter {
+            (String(localized: "Images & Loci"), filteredObjects.filter {
                 isTransformedObject($0) || isLocusObject($0)
             }),
-            ("Parameters", filteredObjects.filter { isParameterObject($0) }),
-            ("Measures & Text", filteredObjects.filter { isMeasureObject($0) })
+            (String(localized: "Parameters"), filteredObjects.filter { isParameterObject($0) }),
+            (String(localized: "Measures & Text"), filteredObjects.filter { isMeasureObject($0) })
         ]
+    }
+
+    /// Returns the object's construction description when another row in the
+    /// same group shares its display name, so two "Perpendicular" rows can be
+    /// told apart; nil when the name is already unique or the definition adds
+    /// nothing.
+    private func disambiguatingDetail(for object: SketchObject, in group: [SketchObject]) -> String? {
+        let name = model.displayName(for: object)
+        guard group.filter({ model.displayName(for: $0) == name }).count > 1 else {
+            return nil
+        }
+        let definition = model.definition(for: object)
+        return definition == name ? nil : definition
     }
 
     private var traceLabel: LocalizedStringKey {
@@ -669,18 +697,25 @@ extension InspectorView {
         }
     }
 
-    /// Builds one Layers row: icon, name and the hidden or locked badge, with a
-    /// context menu of the common actions for that object.
-    private func objectRow(_ object: SketchObject) -> some View {
+    /// Builds one Layers row: icon, name, an optional construction detail when
+    /// the name is shared, and the hidden or locked badge, with a context menu
+    /// of the common actions for that object.
+    private func objectRow(_ object: SketchObject, detail: String?) -> some View {
         HStack(spacing: 7) {
-            Label {
+            Image(systemName: model.symbol(for: object))
+            VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: model.displayName(for: object))
                     .foregroundStyle(object.visible ? .primary : .secondary)
                     .lineLimit(1)
-            } icon: {
-                Image(systemName: model.symbol(for: object))
+                if let detail {
+                    Text(verbatim: detail)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
             }
-            Spacer()
+            Spacer(minLength: 4)
             if object.isLocked {
                 Image(systemName: "lock.fill")
                     .foregroundStyle(.tertiary)

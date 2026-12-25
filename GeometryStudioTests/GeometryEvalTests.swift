@@ -545,6 +545,34 @@ struct EvalCacheTests {
         #expect(second.nearbyIDs(around: .zero, tolerance: 0.5) != nil)
     }
 
+    /// Verifies view-only settings keep the cached results, so panning the
+    /// canvas never re-evaluates the sketch, while an evaluation setting such
+    /// as precision still clears the cache.
+    @Test("view settings keep the cache and evaluation settings clear it")
+    func viewSettingsKeepCache() {
+        let point = freePoint(Vec2(0, 0))
+        let box = EvalCacheBox()
+        var settings = CanvasSettings()
+        var first = GeometryEval(objects: [point], settings: settings,
+                                 cache: box, objectsRevision: 1)
+        _ = first.evaluate(point.id)
+        #expect(box.seededResults[point.id] != nil)
+
+        // Panning, grid style and theme are view state: cached results stay.
+        settings.center = Vec2(120, -40)
+        settings.gridType = .polar
+        settings.theme = .dark
+        _ = GeometryEval(objects: [point], settings: settings,
+                         cache: box, objectsRevision: 1)
+        #expect(box.seededResults[point.id] != nil)
+
+        // Precision changes formatted measurement text, so the cache clears.
+        settings.precision = 4
+        _ = GeometryEval(objects: [point], settings: settings,
+                         cache: box, objectsRevision: 1)
+        #expect(box.seededResults[point.id] == nil)
+    }
+
     /// Verifies the index keeps nearby shapes, drops far ones, and always keeps
     /// a shape with no finite bounds, such as a line.
     @Test("the index keeps nearby and unbounded objects only")

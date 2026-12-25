@@ -4,21 +4,23 @@ import AppKit
 import SwiftUI
 
 struct AboutView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
         VStack(spacing: 16) {
             AboutContent()
 
-            Button("Done") { dismiss() }
-                .keyboardShortcut(.defaultAction)
+            Button("Done") {
+                dismissWindow(id: "about")
+            }
+            .keyboardShortcut(.defaultAction)
         }
         .padding(26)
         .frame(minWidth: 380)
     }
 }
 
-/// The app's identity block, shared by the About sheet and the settings pane.
+/// The app's identity block, shown by the About window.
 struct AboutContent: View {
     var body: some View {
         VStack(spacing: 16) {
@@ -45,7 +47,7 @@ struct AboutContent: View {
             VStack(alignment: .leading, spacing: 7) {
                 Label("Native Swift and SwiftUI", systemImage: "swift")
                 Label("Built for Apple Silicon", systemImage: "cpu")
-				Label("Fast and reliable", systemImage: "bolt")
+                Label("Fast and reliable", systemImage: "bolt")
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)

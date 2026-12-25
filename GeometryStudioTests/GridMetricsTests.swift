@@ -146,4 +146,18 @@ struct GridMetricsTests {
         #expect(GridMetrics.formatLabel(worldValue: -50_800,
                                         worldUnitsPerDisplayUnit: 2.54) == "-2·10⁴")
     }
+
+    /// Verifies each toolbar zoom preset applies the percentage its label
+    /// promises, relative to actual-size zoom, so a preset can never show a
+    /// different zoom from the one it sets.
+    @Test("zoom presets apply their labelled percentage")
+    func zoomPresets() {
+        #expect(SketchMetrics.zoomPresetFactors == [0.5, 0.75, 1, 1.5, 2])
+        for factor in SketchMetrics.zoomPresetFactors {
+            let shown = SketchMetrics.zoomScale(forFactor: factor)
+                / SketchMetrics.pixelsPerCentimetre * 100
+            #expect(abs(shown - factor * 100) < 1e-9)
+        }
+        #expect(SketchMetrics.zoomScale(forFactor: 1) == SketchMetrics.pixelsPerCentimetre)
+    }
 }

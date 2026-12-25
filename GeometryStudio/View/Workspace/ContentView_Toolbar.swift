@@ -18,7 +18,7 @@ extension ContentView {
         toolsToolbarContent
 
         ToolbarItem(id: "zoom", placement: .primaryAction, showsByDefault: true) {
-            zoomMenu
+            ZoomMenuButton(model: model)
         }
 
         ToolbarItem(id: "constructMeasure", placement: .primaryAction, showsByDefault: true) {
@@ -124,37 +124,6 @@ extension ContentView {
         }
         .help(Text(verbatim: String(localized: "More Tools")))
         .id(model.tool)
-    }
-
-    /// One compact zoom menu showing the current percentage, with zoom steps,
-    /// presets, fit/selection and Center Origin inside it.
-    private var zoomMenu: some View {
-        let percent = model.settings.scale / SketchMetrics.pixelsPerCentimetre * 100
-        return Menu {
-            Button("Zoom In") { model.zoom(by: 1.19) }
-            Button("Zoom Out") { model.zoom(by: 0.84) }
-            Divider()
-            Button(zoomPercent(50)) { model.setZoom(31) }
-            Button(zoomPercent(75)) { model.setZoom(46.5) }
-            Button(zoomPercent(100)) { model.setZoom(SketchMetrics.pixelsPerCentimetre) }
-            Button(zoomPercent(150)) { model.setZoom(93) }
-            Button(zoomPercent(200)) { model.setZoom(124) }
-            Divider()
-            Button("Fit Sketch") { model.fitCanvas(size: model.canvasSize) }
-            Button("Zoom to Selection") { model.zoomToSelection(size: model.canvasSize) }
-                .disabled(model.selection.isEmpty)
-            Button("Actual Size") { model.setZoom(SketchMetrics.pixelsPerCentimetre) }
-            Divider()
-            Button("Center Origin") { model.centerOrigin() }
-        } label: {
-            Label {
-                Text(verbatim: zoomPercent(percent))
-            } icon: {
-                Image(systemName: "magnifyingglass")
-            }
-            .labelStyle(.titleAndIcon)
-        }
-        .help("Zoom")
     }
 
     /// The Script View button inside the grouped action cluster.
@@ -309,7 +278,7 @@ extension ContentView {
             Divider()
 
             Button("Canvas Settings…") {
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                openSettings()
             }
         } label: {
             Label(model.settings.grid ? "Grid" : "Grid Off",
@@ -357,6 +326,63 @@ extension ContentView {
         }
         .help("Measure the selection")
     }
+}
+
+/// The toolbar zoom menu. A view of its own so only this control re-renders
+/// when the viewport is panned or zoomed; the window body no longer observes
+/// the viewport.
+struct ZoomMenuButton: View {
+    let model: SketchModel
+
+    var body: some View {
+        // Reading viewportRevision ties this control to pan and zoom ticks.
+        let _ = model.viewportRevision
+        let percent = model.viewport.scale / SketchMetrics.pixelsPerCentimetre * 100
+        Menu {
+            Button("Zoom In") { model.zoom(by: 1.19) }
+            Button("Zoom Out") { model.zoom(by: 0.84) }
+            Divider()
+            ForEach(SketchMetrics.zoomPresetFactors, id: \.self) { factor in
+                zoomPresetButton(factor)
+            }
+            Divider()
+            Button("Fit Sketch") { model.fitCanvas(size: model.canvasSize) }
+            Button("Zoom to Selection") { model.zoomToSelection(size: model.canvasSize) }
+                .disabled(model.selection.isEmpty)
+            Divider()
+            Button("Center Origin") { model.centerOrigin() }
+        } label: {
+            Label {
+                Text(verbatim: zoomPercent(percent))
+            } icon: {
+                Image(systemName: "magnifyingglass")
+            }
+            .labelStyle(.titleAndIcon)
+        }
+        .help("Zoom")
+    }
+
+    /// One zoom preset row: the percentage label, ticked when the view is at
+    /// that zoom. The scale comes from `SketchMetrics.zoomScale(forFactor:)`,
+    /// so the label and the zoom it applies always agree.
+    private func zoomPresetButton(_ factor: Double) -> some View {
+        let value = SketchMetrics.zoomScale(forFactor: factor)
+        let title = zoomPercent(factor * 100)
+        let isCurrent = abs(model.viewport.scale - value) < 0.0001
+        return Button {
+            model.setZoom(value)
+        } label: {
+            if isCurrent {
+                Label {
+                    Text(verbatim: title)
+                } icon: {
+                    Image(systemName: "checkmark")
+                }
+            } else {
+                Text(verbatim: title)
+            }
+        }
+    }
 
     /// Formats a zoom preset for the current locale, so languages that place a
     /// space before the percent sign still read correctly.
@@ -365,258 +391,9 @@ extension ContentView {
     }
 }
 
-// MARK: - Shared command tables
-
-/// One Construct item. Both the toolbar menu and the menu bar render from this
-/// table so titles, actions and availability cannot drift apart.
-enum ConstructCommand: String, CaseIterable, Identifiable {
-    case midpoint
-    case perpendicular
-    case parallel
-    case bisector
-    case intersection
-    case segment
-    case circle
-    case circleRadius
-    case arcOnCircle
-    case arcThroughPoints
-    case polygon
-    case pointOnPath
-    case perpendicularBisector
-    case tangents
-    case radicalAxis
-    case vector
-    case vectorSum
-    case vectorDifference
-    case parameter
-    case coordinateSystem
-    case locus
-    case constructionProtocol
-
-    var id: String {
-        rawValue
-    }
-
-    var title: String {
-        switch self {
-        case .midpoint:
-            return String(localized: "Midpoint")
-        case .perpendicular:
-            return String(localized: "Perpendicular Line")
-        case .parallel:
-            return String(localized: "Parallel Line")
-        case .bisector:
-            return String(localized: "Angle Bisector")
-        case .intersection:
-            return String(localized: "Intersection")
-        case .segment:
-            return String(localized: "Segment")
-        case .circle:
-            return String(localized: "Circle by Center + Point")
-        case .circleRadius:
-            return String(localized: "Circle by Center + Radius…")
-        case .arcOnCircle:
-            return String(localized: "Arc on Circle")
-        case .arcThroughPoints:
-            return String(localized: "Arc Through 3 Points")
-        case .polygon:
-            return String(localized: "Polygon Interior")
-        case .pointOnPath:
-            return String(localized: "Point on Object")
-        case .perpendicularBisector:
-            return String(localized: "Perpendicular Bisector")
-        case .tangents:
-            return String(localized: "Tangents")
-        case .radicalAxis:
-            return String(localized: "Radical Axis")
-        case .vector:
-            return String(localized: "Vector")
-        case .vectorSum:
-            return String(localized: "Vector Sum")
-        case .vectorDifference:
-            return String(localized: "Vector Difference")
-        case .parameter:
-            return String(localized: "Parameter")
-        case .coordinateSystem:
-            return String(localized: "Coordinate System")
-        case .locus:
-            return String(localized: "Locus")
-        case .constructionProtocol:
-            return String(localized: "Construction Protocol…")
-        }
-    }
-
-    var dividerBefore: Bool {
-        switch self {
-        case .segment, .perpendicularBisector, .locus, .constructionProtocol:
-            return true
-        default:
-            return false
-        }
-    }
-
-    /// Reports whether a command can run against the current selection.
-    /// Each case reads its matching `canConstruct…` flag, while parameter, coordinate
-    /// system and the protocol always qualify.
-    @MainActor
-    func isAvailable(in model: SketchModel) -> Bool {
-        switch self {
-        case .midpoint:
-            return model.canConstructMidpoint
-        case .perpendicular:
-            return model.canConstructPerpendicular
-        case .parallel:
-            return model.canConstructParallel
-        case .bisector:
-            return model.canConstructBisector
-        case .intersection:
-            return model.canConstructIntersection
-        case .segment:
-            return model.canConstructSegment
-        case .circle:
-            return model.canConstructCircle
-        case .circleRadius:
-            return model.canConstructCircleRadius
-        case .arcOnCircle:
-            return model.canConstructArcOnCircle
-        case .arcThroughPoints:
-            return model.canConstructArcThroughPoints
-        case .polygon:
-            return model.canConstructPolygon
-        case .pointOnPath:
-            return model.canConstructPointOnPath
-        case .perpendicularBisector:
-            return model.canConstructPerpendicularBisector
-        case .tangents:
-            return model.canConstructTangents
-        case .radicalAxis:
-            return model.canConstructRadicalAxis
-        case .vector:
-            return model.canConstructVector
-        case .vectorSum, .vectorDifference:
-            return model.canConstructVectorSum
-        case .parameter, .coordinateSystem, .constructionProtocol:
-            return true
-        case .locus:
-            return model.canConstructLocus
-        }
-    }
-
-    /// Runs the command on the model. Radius and protocol post the notification
-    /// that ContentView turns into a sheet; Coordinate System is drawn as a submenu.
-    @MainActor
-    func perform(on model: SketchModel) {
-        switch self {
-        case .midpoint:
-            model.constructMidpoint()
-        case .perpendicular:
-            model.constructPerpendicular()
-        case .parallel:
-            model.constructParallel()
-        case .bisector:
-            model.constructBisector()
-        case .intersection:
-            model.constructIntersection()
-        case .segment:
-            model.constructSegment()
-        case .circle:
-            model.constructCircle()
-        case .circleRadius:
-            NotificationCenter.default.post(name: .openCircleRadius, object: nil)
-        case .arcOnCircle:
-            model.constructArcOnCircle()
-        case .arcThroughPoints:
-            model.constructArcThroughPoints()
-        case .polygon:
-            model.constructPolygon()
-        case .pointOnPath:
-            model.constructPointOnPath()
-        case .perpendicularBisector:
-            model.constructPerpendicularBisector()
-        case .tangents:
-            model.constructTangents()
-        case .radicalAxis:
-            model.constructRadicalAxis()
-        case .vector:
-            model.constructVector()
-        case .vectorSum:
-            model.constructVectorSum(subtract: false)
-        case .vectorDifference:
-            model.constructVectorSum(subtract: true)
-        case .parameter:
-            model.addParameter()
-        case .coordinateSystem:
-            break // Rendered as its own submenu.
-        case .locus:
-            model.constructLocus()
-        case .constructionProtocol:
-            NotificationCenter.default.post(name: .openProtocol, object: nil)
-        }
-    }
-}
-
-/// Builds the Construct menu items from the shared table: Coordinate System
-/// becomes a submenu, Midpoint carries ⇧⌘M, and rows disable when the selection
-/// cannot build them or there is no model.
-@MainActor
-@ViewBuilder
-func constructCommandMenu(for model: SketchModel?) -> some View {
-    ForEach(ConstructCommand.allCases) { command in
-        if command.dividerBefore {
-            Divider()
-        }
-        if command == .coordinateSystem {
-            Menu("Coordinate System") {
-                Button("Cartesian") { model?.constructCoordinateSystem(.cartesian) }
-                Button("Polar") { model?.constructCoordinateSystem(.polar) }
-            }
-            .disabled(model == nil)
-        } else if command == .midpoint {
-            Button(command.title) {
-                if let model {
-                    command.perform(on: model)
-                }
-            }
-            .keyboardShortcut("m", modifiers: [.command, .shift])
-            .disabled(model.map { !command.isAvailable(in: $0) } ?? true)
-        } else {
-            Button(command.title) {
-                if let model {
-                    command.perform(on: model)
-                }
-            }
-            .disabled(model.map { !command.isAvailable(in: $0) } ?? true)
-        }
-    }
-}
-
-/// Builds the Measure menu items: Coordinates begins a new group, Measure All
-/// and Calculate follow their own dividers, and rows disable when unavailable.
-@MainActor
-@ViewBuilder
-func measureCommandMenu(for model: SketchModel?) -> some View {
-    ForEach(MeasureKind.allCases) { kind in
-        if kind == .coordinates {
-            Divider()
-        }
-        Button(kind.title) {
-            if let model {
-                model.measure(kind)
-            }
-        }
-        .disabled(model.map { !$0.canMeasure(kind) } ?? true)
-    }
-    Divider()
-    Button("Measure All") { model?.measureAll() }
-        .disabled(model.map { !$0.canMeasureSelection } ?? true)
-    Divider()
-    Button("Calculate…") {
-        NotificationCenter.default.post(name: .openCalculation, object: nil)
-    }
-    .disabled(model == nil)
-    Divider()
-    Button("Measurement Table") { model?.addMeasurementTable() }
-        .disabled(model.map { !$0.canAddMeasurementTable } ?? true)
+#Preview("Zoom menu") {
+    ZoomMenuButton(model: SketchModel.sample())
+        .padding(24)
 }
 
 #Preview("Toolbar menus") {

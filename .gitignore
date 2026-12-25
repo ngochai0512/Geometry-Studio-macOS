@@ -83,6 +83,12 @@ default.profraw
 *.gcno
 
 # =========================
+# Python (Scripts/)
+# =========================
+__pycache__/
+*.py[cod]
+
+# =========================
 # Local configuration
 # =========================
 .env

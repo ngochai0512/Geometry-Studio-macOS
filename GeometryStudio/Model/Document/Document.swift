@@ -327,26 +327,31 @@ struct DocumentRepair: Equatable {
     var summary: String {
         var parts: [String] = []
         if duplicateIDs == 1 {
-            parts.append("1 duplicate object ID was replaced")
+            parts.append(String(localized: "1 duplicate object ID was replaced"))
         } else if duplicateIDs > 1 {
-            parts.append("\(duplicateIDs) duplicate object IDs were replaced")
+            parts.append(String(format: String(localized: "%lld duplicate object IDs were replaced"),
+                                duplicateIDs))
         }
         if danglingReferences == 1 {
-            parts.append("1 reference points at a missing object")
+            parts.append(String(localized: "1 reference points at a missing object"))
         } else if danglingReferences > 1 {
-            parts.append("\(danglingReferences) references point at missing objects")
+            parts.append(String(format: String(localized: "%lld references point at missing objects"),
+                                danglingReferences))
         }
         if repairedValues == 1 {
-            parts.append("1 invalid value was reset")
+            parts.append(String(localized: "1 invalid value was reset"))
         } else if repairedValues > 1 {
-            parts.append("\(repairedValues) invalid values were reset")
+            parts.append(String(format: String(localized: "%lld invalid values were reset"),
+                                repairedValues))
         }
         if droppedToolOutputs == 1 {
-            parts.append("1 stale custom-tool output was removed")
+            parts.append(String(localized: "1 stale custom-tool output was removed"))
         } else if droppedToolOutputs > 1 {
-            parts.append("\(droppedToolOutputs) stale custom-tool outputs were removed")
+            parts.append(String(format: String(localized: "%lld stale custom-tool outputs were removed"),
+                                droppedToolOutputs))
         }
-        return "Geometry Studio checked this sketch: \(parts.joined(separator: "; "))."
+        return String(format: String(localized: "Geometry Studio checked this sketch: %@."),
+                      parts.joined(separator: "; "))
     }
 }
 

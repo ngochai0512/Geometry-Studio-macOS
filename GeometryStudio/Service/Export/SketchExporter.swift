@@ -108,8 +108,8 @@ enum SketchExporter {
             return
         }
 
-        // Build and write the archive.
-        let result = GeoGebraFile.write(model.document)
+        // Build and write the archive, with the live viewport as the view window.
+        let result = GeoGebraFile.write(model.documentWithViewport)
         do {
             try result.data.write(to: url, options: .atomic)
         } catch {

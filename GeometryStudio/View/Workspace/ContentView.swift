@@ -8,6 +8,7 @@ struct ContentView: View {
     @Bindable var model: SketchModel
     @Environment(\.controlActiveState) var controlActiveState
     @Environment(\.newDocument) var newDocument
+    @Environment(\.openSettings) var openSettings
     var presentsOnboarding: Bool = true
     /// Stable document identity for persisted Script View drafts.
     var scriptDraftKey: String?
@@ -195,10 +196,16 @@ struct ContentView: View {
     /// centre, and shows an export notice only in the window that raised it.
     func notifications<V: View>(_ content: V) -> some View {
         content
-            .onReceive(NotificationCenter.default.publisher(for: .openCircleRadius)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openCircleRadius)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 showCircleRadius = true
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openProtocol)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openProtocol)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 showProtocol = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .exportFinished)) { note in
@@ -218,37 +225,71 @@ struct ContentView: View {
                     exportNotice = ExportNotice(message: message, url: nil)
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openTextAnnotation)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openTextAnnotation)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 textAnchor = model.settings.center
                 textDraft = ""
                 showTextSheet = true
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openFunction)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openFunction)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 // Start each plot from an empty field so a previous expression
                 // is never extended by accident.
                 functionText = ""
                 showFunction = true
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openCalculation)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openCalculation)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 calculationText = ""
                 showCalculation = true
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openCommandPalette)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openCommandPalette)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 showPalette = true
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openUndoHistory)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openUndoHistory)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 showHistory = true
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openCustomTools)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openCustomTools)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 showCustomTools = true
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openScript)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openScript)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 openScriptWindow()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openTips)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .openTips)) { note in
+                guard targetsThisWindow(note) else {
+                    return
+                }
                 welcomeFirstRun = false
                 showWelcome = true
             }
+    }
+
+    /// Whether a notification targets this window. Commands post the model they
+    /// act on as the object, so other open document windows ignore the sheet
+    /// they would otherwise open too; a nil object targets every window.
+    func targetsThisWindow(_ note: Notification) -> Bool {
+        guard let target = note.object as? SketchModel else {
+            return true
+        }
+        return target === model
     }
 
     /// Presents every modal sheet the window owns; closing the welcome sheet marks
@@ -298,7 +339,6 @@ struct ContentView: View {
             .sheet(isPresented: $showCustomTools) {
                 CustomToolsSheet(model: model)
             }
-            .sheet(isPresented: $model.showAbout) { AboutView() }
     }
 
     /// Enters or leaves presentation mode, taking the window full screen.

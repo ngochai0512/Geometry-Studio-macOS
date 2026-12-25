@@ -30,28 +30,31 @@ extension RecoveryCheckpoint {
     }
 }
 
-/// Identifies which checkpoint belongs to which document. An unsaved window has
-/// no file URL, so every untitled window shares the untitled identity.
+/// Identifies which checkpoint belongs to which document. A saved window is
+/// keyed by its file; an unsaved window carries its own id, so several untitled
+/// windows never overwrite each other's checkpoints.
 enum DocumentIdentity: Hashable {
     case file(URL)
-    case untitled
+    case untitled(UUID)
 
-    /// Creates the identity for a document configuration's URL.
-    init(fileURL: URL?) {
+    /// Creates the identity for a document configuration's URL, or from the
+    /// window's persisted id while it has never been saved.
+    init(fileURL: URL?, untitledID: UUID) {
         if let fileURL {
             self = .file(fileURL)
         } else {
-            self = .untitled
+            self = .untitled(untitledID)
         }
     }
 
     /// The stem of this identity's checkpoint file. A file identity hashes its
     /// standardized path with FNV-1a, because Swift's `Hasher` is seeded per
-    /// process and would name a different file on every launch.
+    /// process and would name a different file on every launch. An untitled
+    /// window uses its stable id, so two unsaved windows never share a file.
     var key: String {
         switch self {
-        case .untitled:
-            return "untitled"
+        case .untitled(let id):
+            return "untitled-\(id.uuidString.lowercased())"
         case .file(let url):
             return Self.fnv1a(url.standardizedFileURL.path)
         }

@@ -18,4 +18,9 @@ extension Notification.Name {
     static let exportFinished = Notification.Name("exportFinished")
     static let openCustomTools = Notification.Name("openCustomTools")
     static let scriptKeyBindingsChanged = Notification.Name("scriptKeyBindingsChanged")
+    /// Posted when the key document window changes, so Settings can follow it.
+    static let activeSketchChanged = Notification.Name("activeSketchChanged")
+    /// Posted when the app could not open a fresh copy of itself after a
+    /// language change, so Settings can tell the user to relaunch by hand.
+    static let relaunchFailed = Notification.Name("relaunchFailed")
 }

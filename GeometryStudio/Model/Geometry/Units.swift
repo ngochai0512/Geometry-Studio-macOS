@@ -50,6 +50,14 @@ enum SketchMetrics {
     static let centimetresPerInch = 2.54
     /// 100% zoom: 72 points per inch ÷ 2.54 cm per inch.
     static let pixelsPerCentimetre = pointsPerInch / centimetresPerInch
+    /// The zoom presets in the toolbar, as fractions of 100 % zoom.
+    static let zoomPresetFactors: [Double] = [0.5, 0.75, 1, 1.5, 2]
+
+    /// Returns the scale, in points per world unit, that shows `factor` of
+    /// 100 % zoom. The toolbar presets and their tick marks share this rule.
+    static func zoomScale(forFactor factor: Double) -> Double {
+        pixelsPerCentimetre * factor
+    }
 
     /// Vector arrowheads on the canvas: screen length range and half-angle.
     /// One set of values so the printed and on-screen heads stay identical.

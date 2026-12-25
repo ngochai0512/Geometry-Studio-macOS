@@ -4,12 +4,52 @@
 import AppKit
 import SwiftUI
 
+/// The interface scenes the debug screenshot runner can render. Each one
+/// exercises a different surface of the app, so a visual regression in the
+/// inspector, dark mode, help window or settings is caught by the same check.
+enum ScreenshotScene: String, CaseIterable {
+    case main
+    case dark
+    case selected
+    case help
+    case settings
+
+    /// The rendered size of the scene: the document scenes use the standard
+    /// check size, while the standalone windows use their own proportions.
+    var size: CGSize {
+        switch self {
+        case .main, .dark, .selected:
+            return CGSize(width: 1280, height: 820)
+        case .help:
+            return CGSize(width: 1100, height: 760)
+        case .settings:
+            return CGSize(width: 640, height: 700)
+        }
+    }
+
+    /// The color scheme the scene renders in.
+    var colorScheme: ColorScheme {
+        switch self {
+        case .dark:
+            return .dark
+        default:
+            return .light
+        }
+    }
+}
+
 enum ScreenshotRunner {
-    /// Renders the sample sketch headlessly and writes it to `outputPath`.
-    /// Runs a borderless, non-activating 1280×820 window for 120 frames at 60 Hz,
-    /// captures it, quits, and reports a failed write on stderr.
+    /// Renders one interface scene headlessly and writes it to `outputPath`.
+    /// Runs a borderless, non-activating window sized to the scene for 120
+    /// frames at 60 Hz, captures it, quits, and reports a failed write on
+    /// stderr. An unknown `sceneName` lists the valid scenes and exits with 2.
     @MainActor
-    static func run(outputPath: String) {
+    static func run(outputPath: String, sceneName: String = ScreenshotScene.main.rawValue) {
+        guard let scene = ScreenshotScene(rawValue: sceneName) else {
+            let names = ScreenshotScene.allCases.map(\.rawValue).joined(separator: ", ")
+            fputs("Unknown screenshot scene '\(sceneName)'. Available scenes: \(names).\n", stderr)
+            exit(2)
+        }
         // Run as an accessory so the check never steals focus.
         NSApplication.shared.setActivationPolicy(.accessory)
 
@@ -18,16 +58,13 @@ enum ScreenshotRunner {
         // cannot touch the window, the hosted view or the SwiftUI content; a
         // main-actor task keeps all three in the main-actor region.
         Task { @MainActor in
-            // Build the sample content at the fixed check size, in light mode.
-            let width: CGFloat = 1280
-            let height: CGFloat = 820
-            let model = SketchModel.sample()
-            let content = ContentView(model: model, presentsOnboarding: false)
-                .frame(width: width, height: height)
-                .environment(\.colorScheme, .light)
+            let size = scene.size
+            let width = size.width
+            let height = size.height
+            let rootView = makeContent(for: scene, size: size)
 
             // Host the view in a borderless window that takes no input.
-            let hosting = NSHostingView(rootView: content)
+            let hosting = NSHostingView(rootView: rootView)
             hosting.frame = NSRect(x: 0, y: 0, width: width, height: height)
             hosting.wantsLayer = true
 
@@ -51,7 +88,7 @@ enum ScreenshotRunner {
                 try? await Task.sleep(for: .seconds(1.0 / 60.0))
             }
 
-            let saved = capture(window: window, hosting: hosting, fallbackContent: content,
+            let saved = capture(window: window, hosting: hosting, fallbackContent: rootView,
                                 width: width, height: height, path: outputPath)
             if !saved {
                 fputs("Could not save the screenshot to \(outputPath)\n", stderr)
@@ -60,6 +97,49 @@ enum ScreenshotRunner {
         }
 
         NSApplication.shared.run()
+    }
+
+    /// Builds the root view for one scene at the given size: the sample sketch
+    /// in light, dark or with a segment selected, or the Help and Settings
+    /// windows.
+    @MainActor
+    private static func makeContent(for scene: ScreenshotScene, size: CGSize) -> AnyView {
+        let scheme = scene.colorScheme
+        switch scene {
+        case .main, .dark:
+            return AnyView(
+                ContentView(model: SketchModel.sample(), presentsOnboarding: false)
+                    .frame(width: size.width, height: size.height)
+                    .environment(\.colorScheme, scheme)
+            )
+        case .selected:
+            let model = SketchModel.sample()
+            if let segment = model.objects.first(where: { object in
+                if case .segment = object.kind {
+                    return true
+                }
+                return false
+            }) {
+                model.select(segment.id)
+            }
+            return AnyView(
+                ContentView(model: model, presentsOnboarding: false)
+                    .frame(width: size.width, height: size.height)
+                    .environment(\.colorScheme, scheme)
+            )
+        case .help:
+            return AnyView(
+                HelpView()
+                    .frame(width: size.width, height: size.height)
+                    .environment(\.colorScheme, scheme)
+            )
+        case .settings:
+            return AnyView(
+                SettingsView()
+                    .frame(width: size.width, height: size.height)
+                    .environment(\.colorScheme, scheme)
+            )
+        }
     }
 
     /// Captures the hosted view as PNG and writes it to `path`.

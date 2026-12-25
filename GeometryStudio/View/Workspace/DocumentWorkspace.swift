@@ -13,6 +13,11 @@ struct DocumentWorkspace: View {
     @Environment(\.dismiss) private var dismiss
     /// A checkpoint awaiting the user's decision.
     @State private var pendingRecovery: RecoveryCheckpoint?
+    /// This untitled window's own recovery identity; SceneStorage restores it
+    /// after a relaunch so the window finds its checkpoint and no other
+    /// window's.
+    @State private var untitledID = UUID()
+    @SceneStorage("untitledCheckpointID") private var storedUntitledID = ""
 
     /// Creates the workspace for one document, building the model once from
     /// `document.sketch` and keeping it in `@State` for the window's lifetime.
@@ -46,6 +51,7 @@ struct DocumentWorkspace: View {
                 }
             }
             .task {
+                restoreUntitledIdentityIfNeeded()
                 await prepareWorkspace()
             }
             .onChange(of: configuration?.fileURL) { _, url in
@@ -93,11 +99,22 @@ struct DocumentWorkspace: View {
             }
     }
 
-    /// The checkpoint identity for this window: its file, or the shared untitled
-    /// identity while it has never been saved.
+    /// The checkpoint identity for this window: its file, or this window's own
+    /// untitled id while it has never been saved.
     @MainActor
     private var identity: DocumentIdentity {
-        DocumentIdentity(fileURL: configuration?.fileURL)
+        DocumentIdentity(fileURL: configuration?.fileURL, untitledID: untitledID)
+    }
+
+    /// Adopts the untitled identity remembered across launches, or records the
+    /// fresh one so the next launch can find this window's checkpoint.
+    @MainActor
+    private func restoreUntitledIdentityIfNeeded() {
+        if let stored = UUID(uuidString: storedUntitledID) {
+            untitledID = stored
+        } else {
+            storedUntitledID = untitledID.uuidString
+        }
     }
 
     /// Remembers this file for the next launch, offers a recovery checkpoint
@@ -183,7 +200,7 @@ struct DocumentWorkspace: View {
         }
         let checkpoint = RecoveryCheckpoint(savedAt: Date(),
                                             title: model.document.title,
-                                            sketch: model.document)
+                                            sketch: model.documentWithViewport)
         do {
             try RecoveryStore.save(checkpoint, for: identity)
         } catch {

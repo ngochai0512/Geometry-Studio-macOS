@@ -58,15 +58,16 @@ extension SketchCanvas {
                     }
                     if dragStartScreen == nil {
                         dragStartScreen = value.startLocation
-                        panStartCenter = model.settings.center
+                        panStartCenter = model.viewport.center
                     }
                     let dx = value.location.x - value.startLocation.x
                     let dy = value.location.y - value.startLocation.y
-                    model.settings.center = panStartCenter - Vec2(
+                    // Panning writes only the live viewport: no document change
+                    // is published, so the inspector and toolbar stay still.
+                    model.updateViewport(center: panStartCenter - Vec2(
                         dx / model.scaleX,
                         -dy / model.scaleY
-                    )
-                    model.clampCenter()
+                    ), scale: model.viewport.scale)
                     return
                 }
 
@@ -445,7 +446,7 @@ extension SketchCanvas {
         MagnifyGesture()
             .onChanged { value in
                 if magnifyBase == nil {
-                    magnifyBase = model.settings.scale
+                    magnifyBase = model.viewport.scale
                 }
                 let scale = (magnifyBase ?? SketchMetrics.pixelsPerCentimetre) * value.magnification
                 model.setZoom(scale)

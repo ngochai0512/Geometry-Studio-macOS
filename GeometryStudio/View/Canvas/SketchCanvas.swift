@@ -83,7 +83,9 @@ struct SketchCanvas: View {
 
     /// The Canvas closure draws outside the body's observation scope, so read its
     /// inputs here to tie redraws to model changes. Hover is a drawing input only
-    /// while a draft is being placed or the point tool previews its snap.
+    /// while a draft is being placed or the point tool previews its snap. The
+    /// viewport revision ties redraws to pan and zoom, which live outside the
+    /// document so the rest of the window does not observe them.
     private var observedDrawingState: (
         SketchDocument,
         [UUID],
@@ -94,12 +96,13 @@ struct SketchCanvas: View {
         SketchTool,
         [SmartGuide],
         UUID?,
-        Double
+        Double,
+        Int
     ) {
         let hover = (model.draft.isEmpty && model.tool != .point) ? nil : model.hoverWorld
         return (model.document, model.selection, model.draft, hover,
                 model.tracedIDs, model.tracePaths, model.tool, model.smartGuides,
-                hoveredObjectID, model.verticalScale)
+                hoveredObjectID, model.verticalScale, model.viewportRevision)
     }
 
     var body: some View {
@@ -208,9 +211,6 @@ struct SketchCanvas: View {
             }
             .onAppear {
                 model.canvasSize = geo.size
-                if model.objects.isEmpty && model.settings.scale == SketchMetrics.pixelsPerCentimetre {
-                    model.setZoom(SketchMetrics.pixelsPerCentimetre)
-                }
             }
             .onChange(of: geo.size) { _, newSize in
                 if model.canvasSize != newSize {

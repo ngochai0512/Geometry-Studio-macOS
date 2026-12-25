@@ -58,5 +58,10 @@ struct GeometryStudioApp: App {
         }
         .defaultSize(width: 980, height: 680)
         .windowResizability(.contentMinSize)
+
+        Window("About Geometry Studio", id: "about") {
+            AboutView()
+        }
+        .windowResizability(.contentSize)
     }
 }

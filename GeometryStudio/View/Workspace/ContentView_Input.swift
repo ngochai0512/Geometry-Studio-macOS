@@ -131,152 +131,31 @@ extension ContentView {
         }
     }
 
+    /// Palette rows built from the shared command tables, grouped in the
+    /// palette's category order. Recents are tracked by the stable command id.
     var paletteCommands: [PaletteCommand] {
-        var commands: [PaletteCommand] = [
-            PaletteCommand(title: "Duplicate Selection", category: "Edit",
-                           symbol: "plus.square.on.square", shortcut: "⌘D") { model.duplicateSelection() },
-            PaletteCommand(title: "Group Selection", category: "Edit",
-                           symbol: "square.on.square.dashed", shortcut: "⌘G") { model.groupSelection() },
-            PaletteCommand(title: "Ungroup Selection", category: "Edit",
-                           symbol: "square.dashed", shortcut: "⇧⌘G") { model.ungroupSelection() },
-            PaletteCommand(title: "Copy Objects", category: "Edit",
-                           symbol: "doc.on.doc", shortcut: "⌘C") { model.copySelection() },
-            PaletteCommand(title: "Cut Objects", category: "Edit",
-                           symbol: "scissors", shortcut: "⌘X") { model.cutSelection() },
-            PaletteCommand(title: "Paste Objects", category: "Edit",
-                           symbol: "doc.on.clipboard", shortcut: "⌘V") { model.pasteObjects() },
-            PaletteCommand(title: "Paste in Place", category: "Edit",
-                           symbol: "doc.on.clipboard", shortcut: "⇧⌘V") { model.pasteObjects(inPlace: true) },
-            PaletteCommand(title: "Lock or Unlock Selection", category: "Edit",
-                           symbol: "lock") { model.toggleLockSelection() },
-            PaletteCommand(title: "Send to Back", category: "Edit",
-                           symbol: "chevron.down.square") { model.sendSelectionToBack() },
-            PaletteCommand(title: "Bring to Front", category: "Edit",
-                           symbol: "chevron.up.square") { model.bringSelectionToFront() },
-            PaletteCommand(title: "Undo History…", category: "Edit",
-                           symbol: "clock.arrow.circlepath") { showHistory = true }
-        ]
-        if scriptingEnabled {
-            commands.append(PaletteCommand(title: "Script View", category: "Edit",
-                                           symbol: "chevron.left.forwardslash.chevron.right",
-                                           shortcut: "⌥⌘S") { openScriptWindow() })
+        var commands: [PaletteCommand] = []
+        for category in CommandCategory.allCases {
+            let shared = SketchCommand.commands(in: category).filter { command in
+                command != .scriptView || scriptingEnabled
+            }
+            commands.append(contentsOf: shared.map { $0.paletteCommand(for: model) })
+            if category == .construct {
+                commands.append(contentsOf: ConstructCommand.allCases.map {
+                    $0.paletteCommand(for: model)
+                })
+            }
+            if category == .measure {
+                commands.append(contentsOf: MeasureKind.allCases.map { kind in
+                    PaletteCommand(id: "measure.\(kind.rawValue)",
+                                   title: kind.title,
+                                   category: category.title,
+                                   symbol: kind.symbol) {
+                        model.measure(kind)
+                    }
+                })
+            }
         }
-        commands.append(contentsOf: [
-            PaletteCommand(title: "Midpoint", category: "Construct",
-                           symbol: "circle.dotted") { model.constructMidpoint() },
-            PaletteCommand(title: "Perpendicular Line", category: "Construct",
-                           symbol: "arrow.up.and.line.horizontal.and.arrow.down") { model.constructPerpendicular() },
-            PaletteCommand(title: "Parallel Line", category: "Construct",
-                           symbol: "equal") { model.constructParallel() },
-            PaletteCommand(title: "Angle Bisector", category: "Construct",
-                           symbol: "angle") { model.constructBisector() },
-            PaletteCommand(title: "Intersection", category: "Construct",
-                           symbol: "circle.circle") { model.constructIntersection() },
-            PaletteCommand(title: "Segment", category: "Construct",
-                           symbol: "line.diagonal") { model.constructSegment() },
-            PaletteCommand(title: "Circle by Center + Point", category: "Construct",
-                           symbol: "circle") { model.constructCircle() },
-            PaletteCommand(title: "Circle by Center + Radius…", category: "Construct",
-                           symbol: "circle.dashed") { showCircleRadius = true },
-            PaletteCommand(title: "Arc on Circle", category: "Construct",
-                           symbol: "circle.dotted") { model.constructArcOnCircle() },
-            PaletteCommand(title: "Arc Through 3 Points", category: "Construct",
-                           symbol: "circle.dashed") { model.constructArcThroughPoints() },
-            PaletteCommand(title: "Polygon Interior", category: "Construct",
-                           symbol: "pentagon") { model.constructPolygon() },
-            PaletteCommand(title: "Point on Object", category: "Construct",
-                           symbol: "smallcircle.filled.circle") { model.constructPointOnPath() },
-            PaletteCommand(title: "Perpendicular Bisector", category: "Construct",
-                           symbol: "line.diagonal") { model.constructPerpendicularBisector() },
-            PaletteCommand(title: "Tangents", category: "Construct",
-                           symbol: "line.diagonal.arrow") { model.constructTangents() },
-            PaletteCommand(title: "Radical Axis", category: "Construct",
-                           symbol: "line.diagonal") { model.constructRadicalAxis() },
-            PaletteCommand(title: "Vector", category: "Construct",
-                           symbol: "arrow.right") { model.constructVector() },
-            PaletteCommand(title: "Vector Sum", category: "Construct",
-                           symbol: "arrow.triangle.merge") { model.constructVectorSum(subtract: false) },
-            PaletteCommand(title: "Vector Difference", category: "Construct",
-                           symbol: "arrow.triangle.branch") { model.constructVectorSum(subtract: true) },
-            PaletteCommand(title: "Parameter", category: "Construct",
-                           symbol: "slider.horizontal.3") { model.addParameter() },
-            PaletteCommand(title: "Cartesian Coordinate System", category: "Construct",
-                           symbol: "grid") { model.constructCoordinateSystem(.cartesian) },
-            PaletteCommand(title: "Polar Coordinate System", category: "Construct",
-                           symbol: "circle.grid.cross") { model.constructCoordinateSystem(.polar) },
-            PaletteCommand(title: "Locus", category: "Construct",
-                           symbol: "scribble") { model.constructLocus() },
-            PaletteCommand(title: "Construction Protocol…", category: "Construct",
-                           symbol: "list.number") { showProtocol = true },
-            PaletteCommand(title: "Distance", category: "Measure",
-                           symbol: "ruler") { model.measure(.distance) },
-            PaletteCommand(title: "Length", category: "Measure",
-                           symbol: "ruler") { model.measure(.length) },
-            PaletteCommand(title: "Perimeter", category: "Measure",
-                           symbol: "ruler") { model.measure(.perimeter) },
-            PaletteCommand(title: "Circumference", category: "Measure",
-                           symbol: "ruler") { model.measure(.circumference) },
-            PaletteCommand(title: "Angle", category: "Measure",
-                           symbol: "angle") { model.measure(.angle) },
-            PaletteCommand(title: "Area", category: "Measure",
-                           symbol: "square.dashed") { model.measure(.area) },
-            PaletteCommand(title: "Radius", category: "Measure",
-                           symbol: "circle") { model.measure(.radius) },
-            PaletteCommand(title: "Ratio", category: "Measure",
-                           symbol: "divide") { model.measure(.ratio) },
-            PaletteCommand(title: "Coordinates", category: "Measure",
-                           symbol: "location") { model.measure(.coordinates) },
-            PaletteCommand(title: "Equation", category: "Measure",
-                           symbol: "function") { model.measure(.equation) },
-            PaletteCommand(title: "Slope", category: "Measure",
-                           symbol: "line.diagonal") { model.measure(.slope) },
-            PaletteCommand(title: "Measure All", category: "Measure",
-                           symbol: "ruler.fill") { model.measureAll() },
-            PaletteCommand(title: "Calculate…", category: "Measure",
-                           symbol: "function") {
-                calculationText = ""
-                showCalculation = true
-            },
-            PaletteCommand(title: "Measurement Table", category: "Measure",
-                           symbol: "tablecells") { model.addMeasurementTable() },
-            PaletteCommand(title: "Plot Function…", category: "Graph",
-                           symbol: "function") {
-                functionText = ""
-                showFunction = true
-            },
-            PaletteCommand(title: "Custom Tools…", category: "Construct",
-                           symbol: "hammer") { showCustomTools = true },
-            PaletteCommand(title: "Zoom to Selection", category: "View",
-                           symbol: "arrow.up.left.and.arrow.down.right") {
-                model.zoomToSelection(size: model.canvasSize)
-            },
-            PaletteCommand(title: "Actual Size", category: "View",
-                           symbol: "1.magnifyingglass", shortcut: "⌘0") {
-                model.setZoom(SketchMetrics.pixelsPerCentimetre)
-            },
-            PaletteCommand(title: "Fit Sketch", category: "View",
-                           symbol: "arrow.up.left.and.arrow.down.right", shortcut: "⇧⌘F") {
-                model.fitCanvas(size: model.canvasSize)
-            },
-            PaletteCommand(title: "Center Origin", category: "View",
-                           symbol: "scope") { model.centerOrigin() },
-            PaletteCommand(title: "Toggle Grid", category: "View",
-                           symbol: "squareshape.split.2x2") { model.settings.grid.toggle() },
-            PaletteCommand(title: "Toggle Axes", category: "View",
-                           symbol: "chart.xyaxis.line") { model.settings.axes.toggle() },
-            PaletteCommand(title: "Toggle Grid Snapping", category: "View",
-                           symbol: "grid.circle") { model.settings.snap.toggle() },
-            PaletteCommand(title: "Toggle Point Snapping", category: "View",
-                           symbol: "scope") { model.settings.snapToPoints.toggle() },
-            PaletteCommand(title: "Toggle Intersection Snapping", category: "View",
-                           symbol: "circle.circle") { model.settings.snapToIntersections.toggle() },
-            PaletteCommand(title: "Toggle Inspector", category: "View",
-                           symbol: "sidebar.right", shortcut: "⌥⌘I") { model.inspectorVisible.toggle() },
-            PaletteCommand(title: "Undo", category: "Edit",
-                           symbol: "arrow.uturn.backward", shortcut: "⌘Z") { model.undo() },
-            PaletteCommand(title: "Redo", category: "Edit",
-                           symbol: "arrow.uturn.forward", shortcut: "⇧⌘Z") { model.redo() }
-        ])
         return commands
     }
 

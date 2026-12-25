@@ -38,23 +38,24 @@ enum ZipArchive {
         var errorDescription: String? {
             switch self {
             case .notAnArchive:
-                return "This file is not a readable archive."
+                return String(localized: "This file is not a readable archive.")
             case .unsupportedCompression(let method):
-                return "The archive uses compression method \(method), which this build cannot read."
+                return String(format: String(localized: "The archive uses compression method %lld, which this build cannot read."),
+                              Int(method))
             case .unsupportedZip64:
-                return "This archive uses ZIP64 or multiple disks, which this build cannot read."
+                return String(localized: "This archive uses ZIP64 or multiple disks, which this build cannot read.")
             case .corruptArchive(let detail):
-                return "The archive is damaged: \(detail)."
+                return String(format: String(localized: "The archive is damaged: %@."), detail)
             case .invalidEntryName(let name):
-                return "The archive contains an unsafe entry name: \(name)."
+                return String(format: String(localized: "The archive contains an unsafe entry name: %@."), name)
             case .duplicateEntry(let name):
-                return "The archive contains two entries named \(name)."
+                return String(format: String(localized: "The archive contains two entries named %@."), name)
             case .tooLarge(let name):
-                return "The archive entry \(name) is larger than this build will read."
+                return String(format: String(localized: "The archive entry %@ is larger than this build will read."), name)
             case .tooManyEntries:
-                return "The archive contains too many entries for this build."
+                return String(localized: "The archive contains too many entries for this build.")
             case .encryptedEntry(let name):
-                return "The archive entry \(name) is encrypted, which this build cannot read."
+                return String(format: String(localized: "The archive entry %@ is encrypted, which this build cannot read."), name)
             }
         }
     }

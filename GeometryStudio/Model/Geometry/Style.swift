@@ -69,26 +69,26 @@ struct RGBA: Codable, Hashable {
     static let violet = RGBA(0.45, 0.3, 0.8)
 
     static let palette: [(String, RGBA)] = [
-        ("Ink", .ink),
-        ("Blue", .accent),
-        ("Teal", .teal),
-        ("Violet", .violet),
-        ("Orange", .orange),
-        ("Magenta", .magenta),
-        ("Red", RGBA(0.85, 0.18, 0.16)),
-        ("Green", RGBA(0.12, 0.62, 0.25))
+        (String(localized: "Ink"), .ink),
+        (String(localized: "Blue"), .accent),
+        (String(localized: "Teal"), .teal),
+        (String(localized: "Violet"), .violet),
+        (String(localized: "Orange"), .orange),
+        (String(localized: "Magenta"), .magenta),
+        (String(localized: "Red"), RGBA(0.85, 0.18, 0.16)),
+        (String(localized: "Green"), RGBA(0.12, 0.62, 0.25))
     ]
 
     /// Neutral shades offered for the grid, darkest first.
     static let gridPalette: [(String, RGBA)] = [
-        ("Charcoal", RGBA(hex: 0x1C1C1F)),
-        ("Graphite", RGBA(hex: 0x2F2F33)),
-        ("Slate", RGBA(hex: 0x6E6D73)),
-        ("Ash", RGBA(hex: 0x85848A)),
-        ("Silver", RGBA(hex: 0xB4B3BA)),
-        ("Mist", RGBA(hex: 0xD1D0D6)),
-        ("Cloud", RGBA(hex: 0xE6E6EB)),
-        ("Paper", RGBA(hex: 0xF3F2F7))
+        (String(localized: "Charcoal"), RGBA(hex: 0x1C1C1F)),
+        (String(localized: "Graphite"), RGBA(hex: 0x2F2F33)),
+        (String(localized: "Slate"), RGBA(hex: 0x6E6D73)),
+        (String(localized: "Ash"), RGBA(hex: 0x85848A)),
+        (String(localized: "Silver"), RGBA(hex: 0xB4B3BA)),
+        (String(localized: "Mist"), RGBA(hex: 0xD1D0D6)),
+        (String(localized: "Cloud"), RGBA(hex: 0xE6E6EB)),
+        (String(localized: "Paper"), RGBA(hex: 0xF3F2F7))
     ]
 }
 
@@ -350,14 +350,14 @@ enum CanvasTheme: String, Codable, CaseIterable, Identifiable {
 
     /// Common paper and notebook tints offered for the Paper theme.
     static let paperTints: [(String, RGBA)] = [
-        ("Paper", RGBA(0.97, 0.95, 0.90)),
-        ("White", RGBA(1, 1, 1)),
-        ("Cream", RGBA(0.99, 0.94, 0.84)),
-        ("Legal", RGBA(1.00, 0.97, 0.74)),
-        ("Manila", RGBA(0.96, 0.90, 0.76)),
-        ("Grey", RGBA(0.94, 0.94, 0.94)),
-        ("Blue", RGBA(0.91, 0.95, 0.99)),
-        ("Green", RGBA(0.92, 0.96, 0.92))
+        (String(localized: "Paper"), RGBA(0.97, 0.95, 0.90)),
+        (String(localized: "White"), RGBA(1, 1, 1)),
+        (String(localized: "Cream"), RGBA(0.99, 0.94, 0.84)),
+        (String(localized: "Legal"), RGBA(1.00, 0.97, 0.74)),
+        (String(localized: "Manila"), RGBA(0.96, 0.90, 0.76)),
+        (String(localized: "Grey"), RGBA(0.94, 0.94, 0.94)),
+        (String(localized: "Blue"), RGBA(0.91, 0.95, 0.99)),
+        (String(localized: "Green"), RGBA(0.92, 0.96, 0.92))
     ]
 
     /// Returns the theme actually drawn with: `automatic` follows the system

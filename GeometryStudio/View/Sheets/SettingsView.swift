@@ -14,12 +14,18 @@ struct SettingsView: View {
         case canvas
     }
 
-    @State private var settings = ActiveSketch.model?.settings ?? AppPreferences.canvasSettings()
+    @State private var settings = AppPreferences.canvasSettings()
+    /// The canvas settings last loaded from, or saved for, the active sketch.
+    /// A programmatic reload after switching windows equals this value, so it
+    /// is never mistaken for an edit and never written back as defaults.
+    @State private var loadedSettings = AppPreferences.canvasSettings()
     @State private var appearance = AppPreferences.appearance()
     @State private var launchAtLogin = LaunchAtLogin()
     @State private var defaultFormat = AppPreferences.defaultDocumentFormat()
     @State private var language = AppPreferences.language()
     @State private var showsLanguageRestart = false
+    @State private var showsRestoreConfirm = false
+    @State private var relaunchNotice: String?
     @State private var tab: SettingsTab = .general
     @AppStorage(AppPreferences.Keys.haptics) private var hapticsEnabled = true
     @AppStorage(AppPreferences.Keys.scriptingEnabled) private var scriptingEnabled = true
@@ -44,28 +50,35 @@ struct SettingsView: View {
                 }
             }
 
-            if showsSketchActions {
-                Divider()
+            Divider()
 
-                HStack(spacing: 10) {
-                    Button("Restore Defaults") {
-                        settings = CanvasSettings()
-                        persist(settings)
-                    }
-                    Spacer()
+            HStack(spacing: 10) {
+                Button("Restore Original Settings…") {
+                    showsRestoreConfirm = true
                 }
-                .padding(12)
+                Spacer()
             }
+            .padding(12)
         }
         .frame(minWidth: 540, idealWidth: 540, minHeight: 540, idealHeight: 540)
         .onAppear {
-            settings = ActiveSketch.model?.settings ?? AppPreferences.canvasSettings()
-            appearance = AppPreferences.appearance()
-            defaultFormat = AppPreferences.defaultDocumentFormat()
-            language = AppPreferences.language()
-            launchAtLogin.refresh()
+            reloadAll()
+        }
+        // Settings follows the key document window, rather than keeping the
+        // settings of whichever sketch happened to be active when it opened.
+        .onReceive(NotificationCenter.default.publisher(for: .activeSketchChanged)) { _ in
+            // The notification can be posted while another view is updating, so
+            // the reload waits for the next main-actor turn.
+            Task { @MainActor in
+                loadActiveSketchSettings()
+            }
         }
         .onChange(of: settings) { _, newValue in
+            // Reloading another sketch's settings is not an edit of this sketch.
+            guard newValue != loadedSettings else {
+                return
+            }
+            loadedSettings = newValue
             persist(newValue)
         }
         .onChange(of: appearance) { oldValue, newValue in
@@ -81,6 +94,17 @@ struct SettingsView: View {
         .onChange(of: defaultFormat) { _, newValue in
             AppPreferences.saveDefaultDocumentFormat(newValue)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .relaunchFailed)) { _ in
+            relaunchNotice = String(localized: "Geometry Studio could not relaunch automatically. Quit and reopen it to apply the new language.")
+        }
+        .onChange(of: language) { _, newValue in
+            AppPreferences.saveLanguage(newValue)
+            // Wait a turn so a confirmation dialog that triggered the change
+            // finishes closing before the relaunch alert asks for attention.
+            Task { @MainActor in
+                promptLanguageRelaunch()
+            }
+        }
         .onDisappear {
             AppPreferences.saveAppearance(appearance)
             keyRecorder.stop()
@@ -93,6 +117,94 @@ struct SettingsView: View {
         } message: {
             Text("Geometry Studio needs to relaunch to apply the language.")
         }
+        .alert("Relaunch Required", isPresented: relaunchNoticePresented) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: relaunchNotice ?? "")
+        }
+        .confirmationDialog("Return every setting to its original value?",
+                            isPresented: $showsRestoreConfirm, titleVisibility: .visible) {
+            Button("Reset Settings", role: .destructive) {
+                restoreOriginalSettings()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every setting in this window returns to its original value, except Start at login, which macOS manages. Canvas, unit and appearance defaults apply to the open sketch and to new sketches; language, file, feedback and script options reset for the whole app.")
+        }
+    }
+
+    /// Re-reads every preference from its source: the active sketch for canvas
+    /// settings, stored preferences for the rest, and the system for the login item.
+    private func reloadAll() {
+        loadActiveSketchSettings()
+        appearance = AppPreferences.appearance()
+        defaultFormat = AppPreferences.defaultDocumentFormat()
+        language = AppPreferences.language()
+        launchAtLogin.refresh()
+    }
+
+    /// Shows the active sketch's canvas settings, or the new-sketch defaults when
+    /// no document window is open. Storing the value as `loadedSettings` marks it
+    /// as a reload, so `onChange` does not save it as an edit.
+    private func loadActiveSketchSettings() {
+        let active = ActiveSketch.model?.settings ?? AppPreferences.canvasSettings()
+        loadedSettings = active
+        if settings != active {
+            settings = active
+        }
+    }
+
+    /// Puts every setting this window controls back to its original value: the
+    /// canvas and unit defaults (also applied to the open sketch), appearance
+    /// defaults and graph style, the default file format, feedback, scripting
+    /// options and script shortcuts, and the system language. The login item is
+    /// owned by the system and is left as it is.
+    private func restoreOriginalSettings() {
+        // Canvas, units, canvas and tracing return to the original defaults.
+        let original = CanvasSettings()
+        loadedSettings = original
+        settings = original
+        persist(original)
+        // Appearance returns to the original defaults, and graphs in the open
+        // sketch follow the restored thickness and line style.
+        let originalAppearance = AppearancePreferences()
+        appearance = originalAppearance
+        AppPreferences.saveAppearance(originalAppearance)
+        ActiveSketch.model?.applyGraphStyle(lineWidth: originalAppearance.graphLineWidth,
+                                            dash: originalAppearance.graphDash)
+        // Files, feedback and the script options return to their original values.
+        defaultFormat = .geometryStudio
+        hapticsEnabled = true
+        scriptingEnabled = true
+        suggestionsEnabled = true
+        suggestionStyle = .popup
+        keyRecorder.reset()
+        // The language follows the system again; `onChange` saves it and asks
+        // for the relaunch when it actually changed.
+        language = .system
+    }
+
+    /// Whether the relaunch notice alert is showing, as a settable binding.
+    private var relaunchNoticePresented: Binding<Bool> {
+        Binding(
+            get: { relaunchNotice != nil },
+            set: { showing in
+                if !showing {
+                    relaunchNotice = nil
+                }
+            }
+        )
+    }
+
+    /// Offers the relaunch alert for a bundled app, or explains how to apply the
+    /// language when running as a bare executable (where there is no bundle to
+    /// reopen).
+    private func promptLanguageRelaunch() {
+        if Bundle.main.bundleURL.pathExtension == "app" {
+            showsLanguageRestart = true
+        } else {
+            relaunchNotice = String(localized: "Quit and reopen Geometry Studio to apply the new language.")
+        }
     }
 
     private var generalTab: some View {
@@ -104,10 +216,6 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .onChange(of: language) { _, newValue in
-                    AppPreferences.saveLanguage(newValue)
-                    showsLanguageRestart = true
-                }
             } header: {
                 Text("Language")
             } footer: {
@@ -462,17 +570,6 @@ struct SettingsView: View {
         .padding(12)
     }
 
-    /// The sketch footer only makes sense while editing canvas preferences;
-    /// the Appearance pane has nothing to restore or create.
-    private var showsSketchActions: Bool {
-        switch tab {
-        case .general, .units, .canvas:
-            return true
-        case .appearance:
-            return false
-        }
-    }
-
     private var launchAtLoginBinding: Binding<Bool> {
         Binding(
             get: { launchAtLogin.isEnabled },
@@ -504,17 +601,27 @@ struct SettingsView: View {
     }
 
     /// Opens a fresh copy of the app and quits this one, so the `AppleLanguages`
-    /// override chosen in Settings is read at launch.
+    /// override chosen in Settings is read at launch. Only a bundled app can
+    /// reopen itself; anything else, or a failed open, tells the user how to
+    /// apply the language instead of failing silently.
     private func relaunch() {
+        guard Bundle.main.bundleURL.pathExtension == "app" else {
+            promptLanguageRelaunch()
+            return
+        }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
                                            configuration: configuration) { _, error in
-            guard error == nil else {
-                return
-            }
+            // Carry only a plain flag across the callback; the window reacts to
+            // the notification on the main actor.
+            let failed = error != nil
             Task { @MainActor in
-                NSApp.terminate(nil)
+                if failed {
+                    NotificationCenter.default.post(name: .relaunchFailed, object: nil)
+                } else {
+                    NSApp.terminate(nil)
+                }
             }
         }
     }
@@ -679,8 +786,8 @@ private final class LaunchAtLogin {
             // The toggle keeps the system's real state; the message explains
             // why it sprang back without exposing technical error text.
             errorMessage = enabled
-                ? "Could not add Geometry Studio to your login items. Move the app to Applications and try again."
-                : "Could not remove Geometry Studio from your login items."
+                ? String(localized: "Could not add Geometry Studio to your login items. Move the app to Applications and try again.")
+                : String(localized: "Could not remove Geometry Studio from your login items.")
         }
         refresh()
     }
@@ -692,6 +799,9 @@ final class ScriptKeyRecorder: ObservableObject {
     @Published var bindings: [ScriptKeyAction: [ScriptKeyChord]] = AppPreferences.scriptKeyBindings()
     @Published var recordingAction: ScriptKeyAction?
     private var monitor: Any?
+    /// The Settings window that owns this recorder; keys from other windows are
+    /// passed through untouched.
+    private weak var recordingWindow: NSWindow?
 
     /// Starts recording for an action, or cancels when it is already recording.
     func toggleRecording(_ action: ScriptKeyAction) {
@@ -700,11 +810,16 @@ final class ScriptKeyRecorder: ObservableObject {
             return
         }
         recordingAction = action
+        recordingWindow = NSApp.keyWindow
         guard monitor == nil else {
             return
         }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else {
+                return event
+            }
+            // Ignore keys aimed at another window, such as a document being edited.
+            guard event.window === self.recordingWindow else {
                 return event
             }
             self.capture(event)
@@ -715,6 +830,7 @@ final class ScriptKeyRecorder: ObservableObject {
     /// Stops recording and removes the key monitor.
     func stop() {
         recordingAction = nil
+        recordingWindow = nil
         if let monitor {
             NSEvent.removeMonitor(monitor)
             self.monitor = nil

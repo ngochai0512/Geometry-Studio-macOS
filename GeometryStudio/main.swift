@@ -12,8 +12,15 @@ let arguments = CommandLine.arguments
 if let flag = arguments.firstIndex(of: "--screenshot"),
    arguments.index(after: flag) < arguments.endIndex {
     let output = arguments[arguments.index(after: flag)]
+    // An optional `--scene <name>` selects which interface surface to render;
+    // the default is the main sketch view.
+    var scene = ScreenshotScene.main.rawValue
+    if let sceneFlag = arguments.firstIndex(of: "--scene"),
+       arguments.index(after: sceneFlag) < arguments.endIndex {
+        scene = arguments[arguments.index(after: sceneFlag)]
+    }
     MainActor.assumeIsolated {
-        ScreenshotRunner.run(outputPath: output)
+        ScreenshotRunner.run(outputPath: output, sceneName: scene)
     }
 } else if let flag = arguments.firstIndex(of: "--stress") {
     var count = 10_000

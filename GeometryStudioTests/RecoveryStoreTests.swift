@@ -54,19 +54,24 @@ struct RecoveryStoreTests {
                                           current: changed))
     }
 
-    /// Verifies identity keys are stable for the same path, distinct for
-    /// different paths, and fixed for an untitled window. A per-process hash
-    /// would break the first and third properties.
+    /// Verifies identity keys are stable for the same path or untitled id, and
+    /// distinct for different paths and different untitled windows. A per-process
+    /// hash would break the first property; sharing one untitled key would make
+    /// two unsaved windows overwrite each other's checkpoint.
     @Test("identity keys are stable and distinct")
     func identityKeys() {
-        let first = DocumentIdentity(fileURL: URL(filePath: "/tmp/one.gso"))
-        let same = DocumentIdentity(fileURL: URL(filePath: "/tmp/one.gso"))
-        let other = DocumentIdentity(fileURL: URL(filePath: "/tmp/two.gso"))
+        let first = DocumentIdentity(fileURL: URL(filePath: "/tmp/one.gso"), untitledID: UUID())
+        let same = DocumentIdentity(fileURL: URL(filePath: "/tmp/one.gso"), untitledID: UUID())
+        let other = DocumentIdentity(fileURL: URL(filePath: "/tmp/two.gso"), untitledID: UUID())
+        let untitledA = UUID()
+        let untitledB = UUID()
 
         #expect(first.key == same.key)
         #expect(first.key != other.key)
-        #expect(DocumentIdentity(fileURL: nil).key == "untitled")
-        #expect(DocumentIdentity(fileURL: nil) == .untitled)
+        #expect(DocumentIdentity(fileURL: nil, untitledID: untitledA).key == "untitled-\(untitledA.uuidString.lowercased())")
+        #expect(DocumentIdentity(fileURL: nil, untitledID: untitledA) == .untitled(untitledA))
+        #expect(DocumentIdentity(fileURL: nil, untitledID: untitledA).key
+                != DocumentIdentity(fileURL: nil, untitledID: untitledB).key)
     }
 
     /// Verifies a checkpoint round-trips through its JSON form with the sketch,

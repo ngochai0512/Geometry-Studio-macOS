@@ -5,6 +5,10 @@ import SwiftUI
 /// The bottom strip. The tool hint is persistent on the left, live pointer and
 /// selection numbers sit in the middle, and save/status messages fade on the
 /// right instead of lingering forever.
+///
+/// Nothing in the strip has a fixed width: the hint truncates first, then the
+/// pointer readout, and then the object count, so larger text sizes and narrow
+/// windows compress the bar instead of clipping it.
 struct SketchStatusBar: View {
     let model: SketchModel
 
@@ -21,49 +25,56 @@ struct SketchStatusBar: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .layoutPriority(-1)
+                .layoutPriority(-2)
 
             if !model.draft.isEmpty {
                 Divider().frame(height: 14)
                 Text("\(model.draft.count) picked")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 if model.tool == .polygon && model.draft.count >= 3 {
                     Button("Close Polygon") { model.finishPolygon() }
                         .buttonStyle(.borderless)
                         .font(.caption.weight(.semibold))
+                        .lineLimit(1)
                 }
                 Button("Cancel") { model.cancelDraft() }
                     .buttonStyle(.borderless)
                     .font(.caption)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 6)
 
             if let hover = model.hoverWorld {
-                Text("x \(fmt(hover.x / model.settings.lengthUnit.perUnit))   y \(fmt(hover.y / model.settings.lengthUnit.perUnit))")
+                Text(verbatim: pointerReadout(hover))
                     .font(.system(.caption, design: .monospaced, weight: .medium))
                     .foregroundStyle(.secondary)
-                    .fixedSize()
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(-1)
             }
 
             if !model.selection.isEmpty {
                 Text("\(model.selection.count) selected")
                     .font(.system(.caption, design: .rounded, weight: .semibold))
                     .foregroundStyle(Color.accentColor)
-                    .fixedSize()
+                    .lineLimit(1)
+                    .layoutPriority(1)
                 if let metrics = model.selectionMetrics() {
                     Text(verbatim: selectionMetricsText(metrics))
                         .font(.system(.caption, design: .monospaced, weight: .medium))
                         .foregroundStyle(.secondary)
-                        .fixedSize()
+                        .lineLimit(1)
+                        .layoutPriority(1)
                 }
             }
 
             Text("\(model.objects.filter(\.visible).count) objects")
                 .font(.system(.caption, design: .rounded, weight: .medium))
                 .foregroundStyle(.secondary)
-                .fixedSize()
+                .lineLimit(1)
 
             if !fadingStatus.isEmpty {
                 Divider().frame(height: 14)
@@ -95,6 +106,13 @@ struct SketchStatusBar: View {
         }
     }
 
+    /// Formats the pointer position in the sketch's length unit with its
+    /// precision setting, clamped to 0…6 decimal places, followed by the unit.
+    private func pointerReadout(_ hover: Vec2) -> String {
+        let unit = model.settings.lengthUnit
+        return "x \(fmt(hover.x / unit.perUnit))   y \(fmt(hover.y / unit.perUnit)) \(unit.short)"
+    }
+
     /// Formats a length for the pointer readout with the sketch's precision
     /// setting, clamped to 0…6 decimal places.
     private func fmt(_ v: Double) -> String {
@@ -119,5 +137,11 @@ struct SketchStatusBar: View {
 
 #Preview("Status bar") {
     SketchStatusBar(model: SketchModel.sample())
+        .frame(width: 900)
+}
+
+#Preview("Status bar at large text") {
+    SketchStatusBar(model: SketchModel.sample())
+        .dynamicTypeSize(.accessibility2)
         .frame(width: 900)
 }

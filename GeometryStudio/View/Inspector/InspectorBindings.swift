@@ -14,13 +14,24 @@ extension InspectorView {
     /// construction sees the first picked object. The list lives in its own
     /// pinned pane, separate from the properties list, so selection updates do
     /// not rebuild the controls mid-update.
+    ///
+    /// The model write is deferred to the next main-actor turn: writing it
+    /// inside the table view's own selection callback reprograms the selection
+    /// mid-update, which AppKit reports as a reentrant NSTableView delegate
+    /// operation.
     var objectSelection: Binding<Set<UUID>> {
         Binding(
             get: { Set(model.selection) },
             set: { newValue in
                 let kept = model.selection.filter { newValue.contains($0) }
                 let added = model.objects.map(\.id).filter { newValue.contains($0) && !kept.contains($0) }
-                model.selection = model.expandedSelection(kept + added)
+                let next = model.expandedSelection(kept + added)
+                guard next != model.selection else {
+                    return
+                }
+                Task { @MainActor in
+                    model.selection = next
+                }
             }
         )
     }

@@ -4,10 +4,25 @@ import Observation
 import SwiftUI
 
 /// The sketch in the key document window. Settings is a separate scene, so it
-/// uses this weak reference to apply changes to the active document.
+/// uses this weak reference to read and apply changes to the active document.
+/// Setting a different sketch posts `activeSketchChanged` so open views can
+/// follow the newly active document instead of holding a stale copy.
 @MainActor
 enum ActiveSketch {
-    static weak var model: SketchModel?
+    private static weak var current: SketchModel?
+
+    static var model: SketchModel? {
+        get {
+            current
+        }
+        set {
+            guard current !== newValue else {
+                return
+            }
+            current = newValue
+            NotificationCenter.default.post(name: .activeSketchChanged, object: newValue)
+        }
+    }
 }
 
 /// One entry in the undo history panel.
@@ -16,11 +31,36 @@ struct UndoHistoryEntry: Identifiable, Hashable {
     var name: String
 }
 
+/// The live canvas view: the world point at the canvas centre and the zoom in
+/// points per world unit. This is view state, not document state — panning and
+/// zooming change it on every pointer tick without touching the sketch.
+struct CanvasViewport: Equatable {
+    var center: Vec2
+    var scale: Double
+}
+
+/// How long the viewport waits for movement to pause before it is written into
+/// the document's settings, so a pan or zoom marks the sketch changed once
+/// instead of once per tick.
+private let viewportCommitDelay = Duration.milliseconds(600)
+
 @MainActor
 @Observable
 final class SketchModel {
     // MARK: state
     var document: SketchDocument
+    /// The live viewport: pan centre and zoom. Stored outside the observed
+    /// document so panning and zooming never invalidate views or the file
+    /// document that observe the sketch.
+    @ObservationIgnored
+    var viewport: CanvasViewport
+    /// Bumped on every pan or zoom tick so the canvas and the zoom control
+    /// redraw, while document observers (inspector, toolbar, status bar, file
+    /// document) stay idle. Changed only by `updateViewport` and `adoptViewport`.
+    var viewportRevision = 0
+    /// The pending debounced write of the viewport into `document.settings`.
+    @ObservationIgnored
+    private var viewportCommitTask: Task<Void, Never>?
     var selection: [UUID] = []
     var tool: SketchTool = .select
     var draft: [UUID] = []
@@ -46,7 +86,6 @@ final class SketchModel {
     var verticalScale: Double = 1
     var inspectorVisible = true
     var statusMessage: String = ""
-    var showAbout = false
     /// Transient guides drawn while a point is placed or dragged.
     var smartGuides: [SmartGuide] = []
     /// A parallel record of undo step names for the history panel. Snapshots
@@ -113,16 +152,100 @@ final class SketchModel {
     /// the action names have an observable dependency to refresh on.
     var undoRevision = 0
 
-    /// Creates a model around a sketch document, which is stored by value.
-    /// Selection, tool and undo history start empty.
+    /// Creates a model around a sketch document, which is stored by value, and
+    /// starts the viewport at the document's saved centre and zoom. Selection,
+    /// tool and undo history start empty.
     init(document: SketchDocument = SketchDocument()) {
         self.document = document
+        self.viewport = CanvasViewport(center: document.settings.center,
+                                       scale: document.settings.scale)
     }
 
     /// Releases the animation clock so it cannot keep firing into a freed model.
     /// Isolated so the non-`Sendable` timer is touched only on the main actor.
     isolated deinit {
         animationTimer?.invalidate()
+    }
+
+    // MARK: viewport
+
+    /// Applies a candidate pan centre and zoom, clamped to the zoom range and
+    /// the Double-safe pan window. Announces the change through
+    /// `viewportRevision` and schedules the write-back only when it differs.
+    func updateViewport(center: Vec2, scale: Double) {
+        guard scale.isFinite, center.x.isFinite, center.y.isFinite else {
+            return
+        }
+        let clampedScale = min(max(scale, GridMetrics.minimumScale), GridMetrics.maximumScale)
+        let clamped = clampedCenter(center, scale: clampedScale)
+        guard clamped != viewport.center || clampedScale != viewport.scale else {
+            return
+        }
+        viewport = CanvasViewport(center: clamped, scale: clampedScale)
+        viewportRevision &+= 1
+        scheduleViewportCommit()
+    }
+
+    /// Replaces the viewport from a freshly adopted document. Announces the
+    /// change to the canvas but does not schedule a write-back, because the
+    /// document already holds these values.
+    func adoptViewport(center: Vec2, scale: Double) {
+        viewportCommitTask?.cancel()
+        viewportCommitTask = nil
+        let safeScale = scale.isFinite
+            ? min(max(scale, GridMetrics.minimumScale), GridMetrics.maximumScale)
+            : SketchMetrics.pixelsPerCentimetre
+        let safeCenter = (center.x.isFinite && center.y.isFinite) ? center : Vec2(0, 0)
+        viewport = CanvasViewport(center: safeCenter, scale: safeScale)
+        viewportRevision &+= 1
+    }
+
+    /// Returns `center` limited so the world origin stays within
+    /// `GridMetrics.maximumPanPoints` screen points of the viewport at `scale`,
+    /// accounting for any vertical stretch.
+    func clampedCenter(_ center: Vec2, scale: Double) -> Vec2 {
+        let maxX = GridMetrics.maximumPanPoints / max(scale, GridMetrics.minimumScale)
+        let vertical = max(verticalScale, 1e-9)
+        let maxY = GridMetrics.maximumPanPoints / max(scale * vertical, GridMetrics.minimumScale)
+        return Vec2(min(max(center.x, -maxX), maxX),
+                    min(max(center.y, -maxY), maxY))
+    }
+
+    /// Schedules the debounced write of the live viewport into the document's
+    /// settings. Each tick cancels the previous wait; a cancelled wait simply
+    /// hands over to the newer schedule.
+    func scheduleViewportCommit() {
+        viewportCommitTask?.cancel()
+        viewportCommitTask = Task { @MainActor [weak self] in
+            // A newer pan or zoom tick cancels this wait and takes over.
+            try? await Task.sleep(for: viewportCommitDelay)
+            guard let self, !Task.isCancelled else {
+                return
+            }
+            self.commitViewportToDocument()
+        }
+    }
+
+    /// Writes the live viewport into `document.settings` when it differs, so a
+    /// save, recovery checkpoint or export sees the current view. This is the
+    /// only place the viewport touches the observed document.
+    func commitViewportToDocument() {
+        guard document.settings.center != viewport.center
+            || document.settings.scale != viewport.scale else {
+            return
+        }
+        document.settings.center = viewport.center
+        document.settings.scale = viewport.scale
+    }
+
+    /// The document with the live viewport written into its settings, for
+    /// callers that persist or serialise the sketch without waiting for the
+    /// debounced commit (recovery checkpoints, GeoGebra export).
+    var documentWithViewport: SketchDocument {
+        var copy = document
+        copy.settings.center = viewport.center
+        copy.settings.scale = viewport.scale
+        return copy
     }
 
     // MARK: animation clock
@@ -163,12 +286,30 @@ final class SketchModel {
             objectsRevision &+= 1
         }
     }
+    /// The canvas settings of this sketch with the live viewport (pan and zoom)
+    /// overlaid. Reading this does not tie the caller to pan or zoom: the
+    /// viewport lives outside the observed document. Writing the viewport
+    /// fields updates the live viewport without publishing a document change;
+    /// every other field reaches the document only when it actually changes.
     var settings: CanvasSettings {
         get {
-            document.settings
+            var value = document.settings
+            value.center = viewport.center
+            value.scale = viewport.scale
+            return value
         }
         set {
-            document.settings = newValue
+            if newValue.center != viewport.center || newValue.scale != viewport.scale {
+                updateViewport(center: newValue.center, scale: newValue.scale)
+            }
+            // Keep the stored viewport fields as they are until the debounced
+            // commit; the rest of the settings is document state.
+            var updated = newValue
+            updated.center = document.settings.center
+            updated.scale = document.settings.scale
+            if updated != document.settings {
+                document.settings = updated
+            }
         }
     }
     var marks: TransformMarks {
@@ -218,6 +359,7 @@ final class SketchModel {
         stopAnimationClock()
         animationPointID = nil
         document = newDocument
+        adoptViewport(center: newDocument.settings.center, scale: newDocument.settings.scale)
         objectsRevision &+= 1
         selection = []
         draft = []

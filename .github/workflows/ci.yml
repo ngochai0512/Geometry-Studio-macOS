@@ -61,16 +61,20 @@ jobs:
       - name: Check string catalog
         run: python3 Scripts/check-strings.py
 
+      # The zero-warning rule is enforced: both compiler invocations treat any
+      # new warning as an error.
       - name: Build package
         run: |
           swift build --scratch-path "$RUNNER_TEMP/swift-build" \
-            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110
+            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110 \
+            -Xswiftc -warnings-as-errors
 
       - name: Test package
         run: |
           set +e
           swift test --scratch-path "$RUNNER_TEMP/swift-build" \
             -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110 \
+            -Xswiftc -warnings-as-errors \
             2>&1 | tee "$RUNNER_TEMP/test.log"
           status=${PIPESTATUS[0]}
           set -e
@@ -93,6 +97,7 @@ jobs:
             -destination 'platform=macOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
             build
 
       - name: Package DMG
@@ -111,7 +116,14 @@ jobs:
           hdiutil verify "$RUNNER_TEMP/GeometryStudio.dmg"
           ls -lh "$RUNNER_TEMP/GeometryStudio.dmg"
 
+      # Every screenshot scene is rendered, so the inspector, dark mode, help
+      # window and settings are checked alongside the main canvas.
       - name: Screenshot smoke test
         run: |
-          "$RUNNER_TEMP/swift-build/debug/GeometryStudio" --screenshot "$RUNNER_TEMP/geometry-studio.png"
-          test -s "$RUNNER_TEMP/geometry-studio.png"
+          mkdir -p "$RUNNER_TEMP/shots"
+          for scene in main dark selected help settings; do
+            "$RUNNER_TEMP/swift-build/debug/GeometryStudio" \
+              --screenshot "$RUNNER_TEMP/shots/$scene.png" --scene "$scene"
+            test -s "$RUNNER_TEMP/shots/$scene.png"
+          done
+          ls -lh "$RUNNER_TEMP/shots"

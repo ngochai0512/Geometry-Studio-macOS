@@ -116,6 +116,58 @@ struct CanvasInteractionTests {
         #expect(model.settings.scale == 100)
     }
 
+    /// Verifies panning and zooming change only the live viewport: the document
+    /// stays untouched while moving, so document observers and the file document
+    /// never see a pan tick, and committing writes the viewport into the
+    /// document's settings once.
+    @Test("panning updates the viewport without publishing a document change")
+    func viewportIsSeparateFromDocument() {
+        let model = SketchModel()
+        model.setZoom(40)
+        model.commitViewportToDocument()
+        let before = model.document
+
+        model.pan(dx: 30, dy: -20)
+        #expect(model.viewport.center != before.settings.center)
+        #expect(model.settings.center == model.viewport.center)
+        #expect(model.document == before)
+        #expect(model.documentWithViewport.settings.center == model.viewport.center)
+
+        model.commitViewportToDocument()
+        #expect(model.document.settings.center == model.viewport.center)
+        #expect(model.document.settings.scale == 40)
+    }
+
+    /// Verifies adopting a document (revert or external change) takes its saved
+    /// centre and zoom as the live viewport.
+    @Test("adopting a document adopts its saved viewport")
+    func adoptAdoptsViewport() {
+        let model = SketchModel()
+        var document = SketchDocument()
+        document.settings.center = Vec2(12, -8)
+        document.settings.scale = 55
+        model.adopt(document)
+        #expect(model.viewport.center == Vec2(12, -8))
+        #expect(model.viewport.scale == 55)
+        #expect(model.settings.center == Vec2(12, -8))
+    }
+
+    /// Verifies changing a non-viewport setting still reaches the document
+    /// straight away, while changing the centre or zoom stays view-only.
+    @Test("settings writes split viewport fields from document fields")
+    func settingsSplitViewportWrites() {
+        let model = SketchModel()
+        let before = model.document
+        model.settings.scale = 60
+        #expect(model.document == before)
+        #expect(model.viewport.scale == 60)
+
+        model.settings.showLabels = false
+        #expect(model.document.settings.showLabels == false)
+        #expect(model.document.settings.scale == before.settings.scale)
+        #expect(model.viewport.scale == 60)
+    }
+
     /// Renders the actual canvas after drawing an angle and checks that both
     /// legs are visible at their midpoints. This exercises the tool, the
     /// evaluator and the SwiftUI drawing path together.

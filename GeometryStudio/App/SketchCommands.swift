@@ -29,31 +29,37 @@ struct SketchCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("About Geometry Studio") { model?.showAbout = true }
+            // The About window is its own scene, so it opens from any window,
+            // including when no sketch is key.
+            Button("About Geometry Studio") {
+                openWindow(id: "about")
+            }
         }
 
         CommandGroup(replacing: .pasteboard) {
-            Button("Cut") {
+            Button(SketchCommand.cut.title) {
                 forwardToText(#selector(NSText.cut(_:))) { model?.cutSelection() }
             }
-            .keyboardShortcut("x", modifiers: .command)
+            .commandShortcut(.cut)
             .disabled(model?.selection.isEmpty != false && !isEditingText)
 
-            Button("Copy") {
+            Button(SketchCommand.copy.title) {
                 forwardToText(#selector(NSText.copy(_:))) { model?.copySelection() }
             }
-            .keyboardShortcut("c", modifiers: .command)
+            .commandShortcut(.copy)
             .disabled(model?.selection.isEmpty != false && !isEditingText)
 
-            Button("Paste") {
+            Button(SketchCommand.paste.title) {
                 forwardToText(#selector(NSText.paste(_:))) { model?.pasteObjects() }
             }
-            .keyboardShortcut("v", modifiers: .command)
+            .commandShortcut(.paste)
             .disabled(model?.canPasteObjects != true && !isEditingText)
 
-            Button("Paste in Place") { model?.pasteObjects(inPlace: true) }
-                .keyboardShortcut("v", modifiers: [.command, .shift])
-                .disabled(model?.canPasteObjects != true)
+            Button(SketchCommand.pasteInPlace.title) {
+                model?.pasteObjects(inPlace: true)
+            }
+            .commandShortcut(.pasteInPlace)
+            .disabled(model?.canPasteObjects != true)
 
             Divider()
 
@@ -79,23 +85,10 @@ struct SketchCommands: Commands {
 
             Divider()
 
-            Button("Duplicate") { model?.duplicateSelection() }
-                .keyboardShortcut("d", modifiers: .command)
-                .disabled(model?.selection.isEmpty != false)
-
-            Button("Group") { model?.groupSelection() }
-                .keyboardShortcut("g", modifiers: .command)
-                .disabled(model?.canGroupSelection != true)
-
-            Button("Ungroup") { model?.ungroupSelection() }
-                .keyboardShortcut("g", modifiers: [.command, .shift])
-                .disabled(model?.canUngroupSelection != true)
-
-            Button("Undo History…") {
-                NotificationCenter.default.post(name: .openUndoHistory, object: nil)
-            }
-            .keyboardShortcut("z", modifiers: [.command, .option])
-            .disabled(model == nil)
+            menuButton(.duplicate)
+            menuButton(.group)
+            menuButton(.ungroup)
+            menuButton(.undoHistory)
         }
 
         CommandGroup(after: .saveItem) {
@@ -151,17 +144,11 @@ struct SketchCommands: Commands {
                 graphCommands
             }
             Divider()
-            Button("Add Caption") {
-                NotificationCenter.default.post(name: .openTextAnnotation, object: nil)
-            }
-            .disabled(model == nil)
+            menuButton(.addCaption)
         }
 
         CommandMenu("Tools") {
-            Button("Custom Tools…") {
-                NotificationCenter.default.post(name: .openCustomTools, object: nil)
-            }
-            .disabled(model == nil)
+            menuButton(.customTools)
             if let tools = model?.customTools, !tools.isEmpty {
                 Divider()
                 ForEach(tools) { tool in
@@ -213,31 +200,19 @@ struct SketchCommands: Commands {
             .keyboardShortcut("?", modifiers: .command)
             Divider()
             Button(Strings.Help.tipsMenuTitle) {
-                NotificationCenter.default.post(name: .openTips, object: nil)
+                NotificationCenter.default.post(name: .openTips, object: model)
             }
         }
     }
 
     /// Graph commands: plot a function and its derivative, integral, tangent,
-    /// value table, roots and intersections, grouped under Construct.
+    /// value table, roots and intersections, grouped under Construct. Rows come
+    /// from the shared command table so the palette and menu stay in step.
     @ViewBuilder
     private var graphCommands: some View {
-        Button("Plot Function…") {
-            NotificationCenter.default.post(name: .openFunction, object: nil)
+        ForEach(SketchCommand.commands(in: .graph)) { command in
+            menuButton(command)
         }
-        .disabled(model == nil)
-        Button("Plot Derivative") { model?.addDerivativePlot() }
-            .disabled(model == nil || model?.canPlotFromFunction != true)
-        Button("Shade Integral") { model?.addIntegralPlot() }
-            .disabled(model == nil || model?.canPlotFromFunction != true)
-        Button("Tangent at x") { model?.addTangentAt() }
-            .disabled(model == nil || model?.canPlotFromFunction != true)
-        Button("Value Table") { model?.addValueTable() }
-            .disabled(model == nil || model?.canPlotFromFunction != true)
-        Button("Find Roots") { model?.findFunctionRoots() }
-            .disabled(model == nil || model?.canPlotFromFunction != true)
-        Button("Find Intersections") { model?.findFunctionIntersections() }
-            .disabled(model == nil || model?.canPlotFromFunction != true)
     }
 
     /// Animation and trace commands, grouped under Transform.
@@ -270,34 +245,17 @@ struct SketchCommands: Commands {
             .disabled(model == nil)
     }
 
-    /// Canvas, editing and window commands for the standard View menu.
+    /// Canvas, editing and window commands for the standard View menu. Zoom
+    /// actions and Script View come from the shared command table; axes scale,
+    /// snapping and presentation rows are menu-only controls.
     @ViewBuilder
     private var viewCommands: some View {
-        Button("Zoom In") { model?.zoom(by: 1.19) }
-            .keyboardShortcut("+", modifiers: .command)
-            .disabled(model == nil)
-        Button("Zoom Out") { model?.zoom(by: 0.84) }
-            .keyboardShortcut("-", modifiers: .command)
-            .disabled(model == nil)
-        Button("Actual Size") { model?.setZoom(SketchMetrics.pixelsPerCentimetre) }
-            .keyboardShortcut("0", modifiers: .command)
-            .disabled(model == nil)
-        Button("Center Origin") { model?.centerOrigin() }
-            .disabled(model == nil)
-        Button("Fit Sketch") {
-            if let model {
-                model.fitCanvas(size: model.canvasSize)
-            }
-        }
-        .keyboardShortcut("f", modifiers: [.command, .shift])
-        .disabled(model == nil)
-        Button("Zoom to Selection") {
-            if let model {
-                model.zoomToSelection(size: model.canvasSize)
-            }
-        }
-        .keyboardShortcut("0", modifiers: [.command, .shift])
-        .disabled(model?.selection.isEmpty != false)
+        menuButton(.zoomIn)
+        menuButton(.zoomOut)
+        menuButton(.actualSize)
+        menuButton(.centerOrigin)
+        menuButton(.fitSketch)
+        menuButton(.zoomToSelection)
         Menu("Axes Scale") {
             ForEach(GridMetrics.verticalScaleChoices, id: \.self) { choice in
                 Button {
@@ -376,7 +334,7 @@ struct SketchCommands: Commands {
         Button(model?.inspectorVisible == true ? String(localized: "Hide Inspector") : String(localized: "Show Inspector")) {
             model?.inspectorVisible.toggle()
         }
-        .keyboardShortcut("i", modifiers: [.command, .option])
+        .commandShortcut(.toggleInspector)
         .disabled(model == nil)
         Divider()
         Button(model?.presentationMode == true ? String(localized: "Exit Presentation") : String(localized: "Enter Presentation")) {
@@ -386,26 +344,46 @@ struct SketchCommands: Commands {
         .disabled(model == nil)
         Divider()
         Button("Command Palette…") {
-            NotificationCenter.default.post(name: .openCommandPalette, object: nil)
+            NotificationCenter.default.post(name: .openCommandPalette, object: model)
         }
         .keyboardShortcut("k", modifiers: .command)
         .disabled(model == nil)
         if scriptingEnabled {
-            Button("Script View") {
-                NotificationCenter.default.post(name: .openScript, object: nil)
-            }
-            .keyboardShortcut("s", modifiers: [.command, .option])
-            .disabled(model == nil)
+            menuButton(.scriptView)
             if suggestionsEnabled {
                 Button("Complete Script") {
                     _ = NSApp.sendAction(#selector(NSTextView.complete(_:)), to: nil, from: nil)
                 }
-                .keyboardShortcut(.escape, modifiers: [.option])
+                .keyboardShortcut(.escape, modifiers: .option)
             }
         }
         Divider()
         Button("Customize Toolbar…") {
             (NSApp.keyWindow ?? NSApp.mainWindow)?.runToolbarCustomizationPalette(nil)
+        }
+    }
+
+    /// One menu item built from the shared table: title, shortcut, availability
+    /// and action all come from the command, so the menu and palette agree.
+    @MainActor
+    private func menuButton(_ command: SketchCommand) -> some View {
+        Button(command.title) {
+            command.perform(on: model)
+        }
+        .commandShortcut(command)
+        .disabled(!command.isAvailable(in: model))
+    }
+}
+
+/// Applies a table command's shortcut to a menu item, or leaves it unmodified
+/// when the command has no shortcut.
+private extension View {
+    @ViewBuilder
+    func commandShortcut(_ command: SketchCommand) -> some View {
+        if let shortcut = command.shortcut {
+            keyboardShortcut(KeyEquivalent(shortcut.key), modifiers: shortcut.modifiers)
+        } else {
+            self
         }
     }
 }

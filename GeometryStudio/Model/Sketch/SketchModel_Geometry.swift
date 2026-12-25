@@ -51,31 +51,31 @@ extension SketchModel {
     }
 
     /// Converts a world point to screen coordinates for a canvas of `size`.
-    /// The world origin sits at the canvas centre and `settings.scale` gives
-    /// points per world unit; y flips because screen y grows downward. The
-    /// vertical axis may be stretched independently by `verticalScale`.
+    /// The viewport centre sits at the canvas centre and the viewport scale
+    /// gives points per world unit; y flips because screen y grows downward.
+    /// The vertical axis may be stretched independently by `verticalScale`.
     func screenPoint(_ p: Vec2, size: CGSize) -> CGPoint {
-        CGPoint(x: size.width / 2 + (p.x - settings.center.x) * scaleX,
-                y: size.height / 2 - (p.y - settings.center.y) * scaleY)
+        CGPoint(x: size.width / 2 + (p.x - viewport.center.x) * scaleX,
+                y: size.height / 2 - (p.y - viewport.center.y) * scaleY)
     }
 
     /// Converts a screen point to world coordinates for a canvas of `size`.
     /// The inverse of `screenPoint`: offset from the canvas centre, divide by
     /// the axis scale, and flip y back to the mathematical orientation.
     func worldPoint(_ p: CGPoint, size: CGSize) -> Vec2 {
-        Vec2(settings.center.x + (p.x - size.width / 2) / scaleX,
-             settings.center.y - (p.y - size.height / 2) / scaleY)
+        Vec2(viewport.center.x + (p.x - size.width / 2) / scaleX,
+             viewport.center.y - (p.y - size.height / 2) / scaleY)
     }
 
     /// Points per world unit on the horizontal axis.
     var scaleX: Double {
-        settings.scale
+        viewport.scale
     }
 
     /// Points per world unit on the vertical axis, including any independent
     /// vertical stretch. Never zero.
     var scaleY: Double {
-        settings.scale * max(verticalScale, 1e-9)
+        viewport.scale * max(verticalScale, 1e-9)
     }
 
     /// The world rectangle covered by a canvas of `size`.
@@ -92,7 +92,7 @@ extension SketchModel {
     /// spacing ladder keeps the major cell near 250 points and the minor cell
     /// near 50, so snapping follows the same lines the renderer draws.
     func gridStep() -> Double {
-        GridMetrics.spacing(pointsPerWorldUnit: settings.scale,
+        GridMetrics.spacing(pointsPerWorldUnit: viewport.scale,
                             worldUnitsPerDisplayUnit: settings.lengthUnit.perUnit).minor
     }
 
@@ -641,13 +641,13 @@ extension SketchModel {
 
     /// Returns the view to the world origin without changing the zoom.
     func centerOrigin() {
-        settings.center = .zero
+        updateViewport(center: .zero, scale: viewport.scale)
     }
 
     /// Multiplies the zoom by a factor, clamped to the documented range of
     /// `GridMetrics.minimumScale` through `GridMetrics.maximumScale`.
     func zoom(by factor: Double) {
-        setZoom(settings.scale * factor)
+        setZoom(viewport.scale * factor)
     }
 
     /// Sets the zoom directly, clamped to `GridMetrics.minimumScale` through
@@ -656,31 +656,28 @@ extension SketchModel {
         guard value.isFinite else {
             return
         }
-        settings.scale = min(max(value, GridMetrics.minimumScale), GridMetrics.maximumScale)
-        clampCenter()
+        updateViewport(center: viewport.center, scale: value)
     }
 
     /// Pans the view by a screen-space delta converted through each axis scale,
     /// moving the centre opposite so the content follows the pointer.
     func pan(dx: Double, dy: Double) {
-        settings.center = settings.center - Vec2(dx / scaleX, -dy / scaleY)
-        clampCenter()
+        updateViewport(center: viewport.center - Vec2(dx / scaleX, -dy / scaleY),
+                       scale: viewport.scale)
     }
 
     /// Keeps the world origin within `GridMetrics.maximumPanPoints` screen
     /// points of the viewport. That bounds the world coordinates and keeps the
     /// Double subtraction used to build vertices exact at every allowed zoom.
     func clampCenter() {
-        let maxX = GridMetrics.maximumPanPoints / max(scaleX, GridMetrics.minimumScale)
-        let maxY = GridMetrics.maximumPanPoints / max(scaleY, GridMetrics.minimumScale)
-        settings.center = Vec2(min(max(settings.center.x, -maxX), maxX),
-                               min(max(settings.center.y, -maxY), maxY))
+        updateViewport(center: viewport.center, scale: viewport.scale)
     }
 
     /// Copies the shared canvas defaults onto this sketch, replacing presentation
-    /// and snapping settings but keeping the document's own zoom and pan.
+    /// and snapping settings but keeping the document's own zoom and pan. Only
+    /// the document-owned fields are written; the live viewport is untouched.
     func applyCanvasDefaults(_ new: CanvasSettings) {
-        var current = settings
+        var current = document.settings
         current.grid = new.grid
         current.gridType = new.gridType
         current.gridColor = new.gridColor
@@ -706,7 +703,9 @@ extension SketchModel {
         current.lengthUnit = new.lengthUnit
         current.angleUnit = new.angleUnit
         current.precision = new.precision
-        settings = current
+        if current != document.settings {
+            document.settings = current
+        }
     }
 
     /// Fits the sketch to the page, collecting visible points and path bounds under
@@ -730,8 +729,7 @@ extension SketchModel {
         }
         // Fall back to a default view for an empty sketch or a tiny canvas.
         guard !pts.isEmpty, size.width > 40, size.height > 40 else {
-            settings.center = Vec2(0, 0)
-            settings.scale = SketchMetrics.pixelsPerCentimetre
+            updateViewport(center: .zero, scale: SketchMetrics.pixelsPerCentimetre)
             return
         }
         // Fit the collected points.
@@ -783,12 +781,10 @@ extension SketchModel {
         }
         let w = max(box.width, 2)
         let h = max(box.height, 2)
-        settings.center = box.center
         // Account for any vertical stretch so the fitted box still fits both axes.
         let vertical = max(verticalScale, 1e-9)
         let fit = min(size.width / (w * 1.35), size.height / (h * 1.35) / vertical)
-        settings.scale = min(max(fit, 18), 180)
-        clampCenter()
+        updateViewport(center: box.center, scale: min(max(fit, 18), 180))
     }
 
     // MARK: hit testing
