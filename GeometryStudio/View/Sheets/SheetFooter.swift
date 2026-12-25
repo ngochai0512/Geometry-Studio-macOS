@@ -39,3 +39,8 @@ struct SheetFooter: View {
         }
     }
 }
+
+#Preview("Sheet Footer") {
+    SheetFooter("Save") {}
+        .frame(width: 360)
+}
