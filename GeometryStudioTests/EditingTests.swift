@@ -402,11 +402,11 @@ struct EditingTests {
     }
 
     /// Verifies each object kind classifies into one appearance family, with lines and regions
-    /// recoloured and points left black.
+    /// recoloured and points keeping their default colour.
     @Test("appearance defaults classify object families")
     func appearanceFamilies() {
         var appearance = AppearancePreferences()
-        appearance.setColor(.accent, for: .line)
+        appearance.setColor(.orange, for: .line)
         appearance.setColor(.violet, for: .region)
 
         // Every kind must classify into exactly one family, with line and region recoloured.
@@ -415,10 +415,40 @@ struct EditingTests {
         #expect(AppearanceFamily.family(for: .circle(center: UUID(), through: UUID())) == .circle)
         #expect(AppearanceFamily.family(for: .polygon(vertices: [])) == .region)
         #expect(AppearanceFamily.family(for: .measurement(.length, refs: [])) == .measure)
-        #expect(appearance.color(for: .line) == .accent)
+        #expect(appearance.color(for: .line) == .orange)
         #expect(appearance.color(for: .region) == .violet)
-        #expect(appearance.color(for: .point) == .black)
+        #expect(appearance.color(for: .point) == .accent)
         #expect(!RGBA.gridPalette.contains { $0.0.hasPrefix("#") })
+    }
+
+    /// Verifies every family starts with its own default colour, and that a legacy
+    /// preferences value with black families adopts the family palette while a
+    /// chosen colour is kept.
+    @Test("default colours distinguish families and legacy black adopts them")
+    func defaultColorsAndLegacyMigration() {
+        let defaults = AppearancePreferences()
+        #expect(defaults.pointColor == .accent)
+        #expect(defaults.lineColor == .ink)
+        #expect(defaults.circleColor == .violet)
+        #expect(defaults.regionColor == .teal)
+        #expect(defaults.measureColor == .rose)
+        let familyColors: Set<RGBA> = [defaults.pointColor, defaults.lineColor,
+                                       defaults.circleColor, defaults.regionColor,
+                                       defaults.measureColor]
+        #expect(familyColors.count == 5)
+
+        var legacy = AppearancePreferences()
+        legacy.pointColor = .black
+        legacy.lineColor = .black
+        legacy.circleColor = .orange
+        legacy.regionColor = .black
+        legacy.measureColor = .black
+        let migrated = legacy.replacingLegacyBlackDefaults()
+        #expect(migrated.pointColor == .accent)
+        #expect(migrated.lineColor == .ink)
+        #expect(migrated.circleColor == .orange)
+        #expect(migrated.regionColor == .teal)
+        #expect(migrated.measureColor == .rose)
     }
 
     /// Verifies undo history walks back to an empty sketch and forward again across two

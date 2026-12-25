@@ -78,8 +78,9 @@ struct UndoTests {
         #expect(manager.canRedo)
     }
 
-    /// Verifies that the segment tool draws a visible, fully opaque black segment.
-    @Test("the segment tool creates an opaque black segment")
+    /// Verifies that the segment tool draws a visible, fully opaque segment in
+    /// the default line colour.
+    @Test("the segment tool creates an opaque segment in the default line colour")
     func segmentToolCreatesVisibleSegment() {
         let model = SketchModel()
         // Pick the segment tool and click twice to lay down the endpoints.
@@ -97,9 +98,9 @@ struct UndoTests {
             Issue.record("expected the segment tool to add a segment")
             return
         }
-        // It must be visible and drawn in opaque black.
+        // It must be visible and drawn in the opaque default line colour.
         #expect(segment.visible)
-        #expect(segment.style.color == RGBA.black)
+        #expect(segment.style.color == RGBA.ink)
         #expect(segment.style.color.a == 1)
     }
 

@@ -57,11 +57,13 @@ enum AppearanceFamily: String, CaseIterable, Identifiable {
 /// Existing objects keep their stored style, so changing these never restyles
 /// an open sketch.
 struct AppearancePreferences: Codable, Hashable {
-    var pointColor: RGBA = .black
-    var lineColor: RGBA = .black
-    var circleColor: RGBA = .black
-    var regionColor: RGBA = .black
-    var measureColor: RGBA = .black
+    /// Family defaults: blue points, ink lines, violet circles, teal regions and
+    /// rose measurements, so a new sketch distinguishes kinds at a glance.
+    var pointColor: RGBA = .accent
+    var lineColor: RGBA = .ink
+    var circleColor: RGBA = .violet
+    var regionColor: RGBA = .teal
+    var measureColor: RGBA = .rose
     /// Marker shape for newly created points.
     var pointShape: PointShape = .filled
     /// Stroke width for newly created graphs, in points.
@@ -69,22 +71,47 @@ struct AppearancePreferences: Codable, Hashable {
     /// Dash style for newly created graphs.
     var graphDash: DashStyle = .solid
 
-    /// Creates the default palette, where every family starts black.
+    /// Creates the default palette, where each family has its own colour.
     init() {}
 
     /// Builds the palette from stored JSON, defaulting any family that was not saved to
-    /// black so an older preferences blob still decodes.
+    /// its family colour so an older preferences blob still decodes.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        pointColor = try c.decodeIfPresent(RGBA.self, forKey: .pointColor) ?? .black
-        lineColor = try c.decodeIfPresent(RGBA.self, forKey: .lineColor) ?? .black
-        circleColor = try c.decodeIfPresent(RGBA.self, forKey: .circleColor) ?? .black
-        regionColor = try c.decodeIfPresent(RGBA.self, forKey: .regionColor) ?? .black
-        measureColor = try c.decodeIfPresent(RGBA.self, forKey: .measureColor) ?? .black
+        let defaults = AppearancePreferences()
+        pointColor = try c.decodeIfPresent(RGBA.self, forKey: .pointColor) ?? defaults.pointColor
+        lineColor = try c.decodeIfPresent(RGBA.self, forKey: .lineColor) ?? defaults.lineColor
+        circleColor = try c.decodeIfPresent(RGBA.self, forKey: .circleColor) ?? defaults.circleColor
+        regionColor = try c.decodeIfPresent(RGBA.self, forKey: .regionColor) ?? defaults.regionColor
+        measureColor = try c.decodeIfPresent(RGBA.self, forKey: .measureColor) ?? defaults.measureColor
         pointShape = try c.decodeIfPresent(PointShape.self, forKey: .pointShape) ?? .filled
         graphLineWidth = try c.decodeIfPresent(Double.self, forKey: .graphLineWidth)
             ?? LineWeight.regular.width
         graphDash = try c.decodeIfPresent(DashStyle.self, forKey: .graphDash) ?? .solid
+    }
+
+    /// Returns these preferences with every family still holding the old
+    /// all-black default replaced by that family's new default colour. A family
+    /// set to any other colour is left alone. Used once when preferences saved
+    /// before the family palette were stored with explicit black values.
+    func replacingLegacyBlackDefaults() -> AppearancePreferences {
+        var updated = self
+        if pointColor == .black {
+            updated.pointColor = .accent
+        }
+        if lineColor == .black {
+            updated.lineColor = .ink
+        }
+        if circleColor == .black {
+            updated.circleColor = .violet
+        }
+        if regionColor == .black {
+            updated.regionColor = .teal
+        }
+        if measureColor == .black {
+            updated.measureColor = .rose
+        }
+        return updated
     }
 
     /// Returns the default colour stored for a family.
@@ -374,9 +401,12 @@ enum ScriptKeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
 /// changing these never rewrites a sketch that is already open.
 enum AppPreferences {
     static let currentDefaultsVersion = 2
+    /// Version 2 gave each object family its own default colour instead of black.
+    static let currentAppearanceVersion = 2
 
     enum Keys {
         static let defaultsVersion = "defaults.version"
+        static let appearanceVersion = "appearance.defaultsVersion"
         static let lengthUnit = "newSketch.lengthUnit"
         static let angleUnit = "newSketch.angleUnit"
         static let precision = "newSketch.precision"
@@ -571,19 +601,27 @@ enum AppPreferences {
 
     /// Reads the stored default colours, returning a fresh palette when nothing has been
     /// saved yet.
+    /// Reads the default object colours. Preferences stored before the family
+    /// palette (appearance version 1) held black for every family; their black
+    /// families adopt the new defaults while any chosen colour is kept.
     static func appearance(from defaults: UserDefaults = .standard) -> AppearancePreferences {
         guard let data = defaults.data(forKey: Keys.appearance),
               let value = try? JSONDecoder().decode(AppearancePreferences.self, from: data) else {
             return AppearancePreferences()
         }
+        if defaults.integer(forKey: Keys.appearanceVersion) < currentAppearanceVersion {
+            return value.replacingLegacyBlackDefaults()
+        }
         return value
     }
 
-    /// Writes the default colours as a JSON blob, replacing the previous one.
+    /// Writes the default colours as a JSON blob, replacing the previous one, and
+    /// stamps `currentAppearanceVersion`.
     static func saveAppearance(_ appearance: AppearancePreferences,
                                to defaults: UserDefaults = .standard) {
         if let data = try? JSONEncoder().encode(appearance) {
             defaults.set(data, forKey: Keys.appearance)
+            defaults.set(currentAppearanceVersion, forKey: Keys.appearanceVersion)
         }
     }
 

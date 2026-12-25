@@ -67,6 +67,9 @@ struct RGBA: Codable, Hashable {
     static let teal = RGBA(0.0, 0.55, 0.52)
     static let orange = RGBA(0.95, 0.45, 0.1)
     static let violet = RGBA(0.45, 0.3, 0.8)
+    /// Default colour for measurements, calculations, parameters and tables:
+    /// deep enough to read on a light canvas and still coloured on a dark one.
+    static let rose = RGBA(0.80, 0.20, 0.42)
 
     static let palette: [(String, RGBA)] = [
         (String(localized: "Ink"), .ink),
