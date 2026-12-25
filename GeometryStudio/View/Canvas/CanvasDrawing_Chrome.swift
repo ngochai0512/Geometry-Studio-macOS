@@ -320,9 +320,13 @@ extension SketchCanvas {
     /// 0.07-opacity polygon fill and a live length or angle readout. The preview
     /// uses `draftSnap`, so it matches what the click will place.
     func drawDraft(context: inout GraphicsContext, size: CGSize) {
-        // With the point tool idle, only the snap preview shows.
-        if model.tool == .point, model.draft.isEmpty, dragPreviewStart == nil {
-            drawPointSnapPreview(context: &context, size: size)
+        // Nothing is being drawn: only the idle point tool shows its snap
+        // preview. Returning here first keeps panning and hovering from
+        // building an evaluator on every redraw.
+        if model.draft.isEmpty, dragPreviewStart == nil {
+            if model.tool == .point {
+                drawPointSnapPreview(context: &context, size: size)
+            }
             return
         }
         // Resolve the committed draft points, falling back to the drag preview.

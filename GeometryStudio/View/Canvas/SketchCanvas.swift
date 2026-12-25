@@ -169,13 +169,22 @@ struct SketchCanvas: View {
                         }
                     }
                     if dragStartScreen == nil {
-                        let tolerance = 9 / model.settings.scale
-                        let hit = model.hitTestLabel(world, tolerance: tolerance)
-                            ?? model.hitTest(world, tolerance: tolerance)
-                        if hoveredObjectID != hit {
-                            hoveredObjectID = hit
+                        // The pan tool never highlights or grabs objects on
+                        // hover, so skip hit testing while it is armed: moving
+                        // around the canvas then costs no hit-test work.
+                        if model.tool == .pan || model.spacePanning {
+                            if hoveredObjectID != nil {
+                                hoveredObjectID = nil
+                            }
+                        } else {
+                            let tolerance = 9 / model.settings.scale
+                            let hit = model.hitTestLabel(world, tolerance: tolerance)
+                                ?? model.hitTest(world, tolerance: tolerance)
+                            if hoveredObjectID != hit {
+                                hoveredObjectID = hit
+                            }
                         }
-                        updateCursor(for: hit)
+                        updateCursor(for: hoveredObjectID)
                     }
                 case .ended:
                     lastSnapWorld = nil
@@ -227,47 +236,60 @@ struct SketchCanvas: View {
 
 /// The canvas's VoiceOver children: one element per visible object. A separate
 /// view, so pointer hover, which redraws the canvas, does not rebuild every
-/// accessibility value.
+/// accessibility value. All text for the children is built in one pass with one
+/// evaluator, instead of constructing an evaluator for each object's value.
 private struct CanvasAccessibilityChildren: View {
     let model: SketchModel
 
+    /// Everything VoiceOver needs for one object, prepared up front.
+    private struct Item: Identifiable {
+        let id: UUID
+        let name: String
+        let spokenName: String
+        let value: String
+    }
+
     var body: some View {
-        ForEach(model.objects.filter(\.visible)) { object in
-            Text(verbatim: MathLabel.plainText(model.displayName(for: object)))
-                .accessibilityLabel(MathLabel.plainText(spokenName(for: object)))
-                .accessibilityValue(MathLabel.plainText(value(for: object)))
+        ForEach(items) { item in
+            Text(verbatim: item.name)
+                .accessibilityLabel(item.spokenName)
+                .accessibilityValue(item.value)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction {
-                    model.select(object.id)
+                    model.select(item.id)
                 }
         }
     }
 
-    /// The spoken name: the display name, plus the position for an unnamed free
-    /// point so several unnamed points stay distinguishable.
-    private func spokenName(for object: SketchObject) -> String {
-        let name = model.displayName(for: object)
-        guard case .freePoint = object.kind, object.label.isEmpty,
-              let position = object.position else {
-            return name
-        }
+    /// Builds one item per visible object in a single pass: the display name and
+    /// spoken name (plus the position for an unnamed free point, so several stay
+    /// distinguishable), and the measurement text or construction definition.
+    private var items: [Item] {
+        var evaluator = model.evaluator()
         let unit = model.settings.lengthUnit
-        let x = GridMetrics.cleanNumber(position.x / unit.perUnit)
-        let y = GridMetrics.cleanNumber(position.y / unit.perUnit)
-        return "\(name) at (\(x), \(y)) \(unit.short)"
-    }
-
-    /// The spoken value: measurement text when the object has one, otherwise
-    /// its construction definition.
-    private func value(for object: SketchObject) -> String {
-        if case .caption(let text) = object.kind {
-            return model.evaluated(object.id).text ?? text
+        return model.objects.filter(\.visible).map { object in
+            let rawName = model.displayName(for: object)
+            var spoken = rawName
+            if case .freePoint = object.kind, object.label.isEmpty,
+               let position = object.position {
+                let x = GridMetrics.cleanNumber(position.x / unit.perUnit)
+                let y = GridMetrics.cleanNumber(position.y / unit.perUnit)
+                spoken = "\(rawName) at (\(x), \(y)) \(unit.short)"
+            }
+            let resultText = evaluator.evaluate(object.id).text
+            let value: String
+            if case .caption(let text) = object.kind {
+                value = resultText ?? text
+            } else if let resultText, !resultText.isEmpty {
+                value = resultText
+            } else {
+                value = evaluator.definition(of: object.id)
+            }
+            return Item(id: object.id,
+                        name: MathLabel.plainText(rawName),
+                        spokenName: MathLabel.plainText(spoken),
+                        value: MathLabel.plainText(value))
         }
-        let measurement = model.evaluated(object.id).text
-        if let measurement, !measurement.isEmpty {
-            return measurement
-        }
-        return model.definition(for: object)
     }
 }
 

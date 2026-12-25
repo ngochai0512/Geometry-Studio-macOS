@@ -624,3 +624,73 @@ enum MathLabel {
         }.joined()
     }
 }
+
+/// The standard canvas text styles for labels, so the cached attributed form
+/// can be looked up by a small key instead of rebuilding fonts and strings on
+/// every redraw.
+enum MathLabelStyle: Hashable {
+    /// Point names drawn beside a point.
+    case point
+    /// Measurement cards, angle values and the like.
+    case measure
+    /// Free text captions inside a rounded plate.
+    case caption
+    /// Monospaced value tables.
+    case table
+
+    /// The base and script fonts this style draws with.
+    var fonts: (base: Font, script: Font) {
+        switch self {
+        case .point:
+            return (.system(.callout, design: .rounded, weight: .semibold),
+                    .system(.caption2, design: .rounded, weight: .semibold))
+        case .measure:
+            return (.system(.callout, design: .rounded, weight: .medium),
+                    .system(.caption2, design: .rounded, weight: .medium))
+        case .caption:
+            return (.system(.body, design: .rounded, weight: .medium).italic(),
+                    .system(.caption2, design: .rounded, weight: .medium).italic())
+        case .table:
+            return (.system(.caption, design: .monospaced, weight: .regular),
+                    .system(.caption2, design: .monospaced, weight: .regular))
+        }
+    }
+}
+
+/// Parsed canvas labels kept between redraws. A label's runs and attributed
+/// text depend only on its source and style, so panning, hovering and dragging
+/// reuse them instead of re-parsing the same text on every frame.
+@MainActor
+private enum MathLabelCache {
+    struct Key: Hashable {
+        let source: String
+        let style: MathLabelStyle
+    }
+
+    static var entries: [Key: AttributedString] = [:]
+    /// Upper bound before the cache is cleared, keeping memory bounded while
+    /// live measurements and dragged labels keep producing new strings.
+    static let limit = 512
+}
+
+extension MathLabel {
+    /// Returns the attributed text for a label in one of the standard canvas
+    /// styles, reusing the previous result while the text and style are
+    /// unchanged. Sized for the draw path: it runs on the main actor and is
+    /// bounded so a long session with live measurements cannot grow forever.
+    @MainActor
+    static func cachedAttributed(_ source: String, style: MathLabelStyle) -> AttributedString {
+        let key = MathLabelCache.Key(source: source, style: style)
+        if let cached = MathLabelCache.entries[key] {
+            return cached
+        }
+        let fonts = style.fonts
+        let built = attributed(source, base: fonts.base, script: fonts.script,
+                               superscriptOffset: 5, subscriptOffset: -2)
+        if MathLabelCache.entries.count >= MathLabelCache.limit {
+            MathLabelCache.entries.removeAll(keepingCapacity: true)
+        }
+        MathLabelCache.entries[key] = built
+        return built
+    }
+}

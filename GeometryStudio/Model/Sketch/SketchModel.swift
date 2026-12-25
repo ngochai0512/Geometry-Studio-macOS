@@ -54,10 +54,13 @@ final class SketchModel {
     /// document that observe the sketch.
     @ObservationIgnored
     var viewport: CanvasViewport
-    /// Bumped on every pan or zoom tick so the canvas and the zoom control
-    /// redraw, while document observers (inspector, toolbar, status bar, file
-    /// document) stay idle. Changed only by `updateViewport` and `adoptViewport`.
+    /// Bumped on every pan or zoom tick so the canvas redraws, while document
+    /// observers (inspector, toolbar, status bar, file document) stay idle.
+    /// Changed only by `updateViewport` and `adoptViewport`.
     var viewportRevision = 0
+    /// Bumped only when the zoom changes, so the toolbar's zoom control refreshes
+    /// for zoom but is left alone by panning, which does not change what it shows.
+    var zoomRevision = 0
     /// The pending debounced write of the viewport into `document.settings`.
     @ObservationIgnored
     private var viewportCommitTask: Task<Void, Never>?
@@ -110,6 +113,13 @@ final class SketchModel {
     var cachedCrossings: [PathCrossing] = []
     @ObservationIgnored
     var cachedCrossingsRevision = -1
+    /// Paint order cached by `objectsRevision`, so panning and other redraws
+    /// that do not change the sketch reuse the sorted order instead of sorting
+    /// every frame.
+    @ObservationIgnored
+    var cachedDrawOrder: [SketchObject] = []
+    @ObservationIgnored
+    var cachedDrawOrderRevision = -1
     /// Evaluation results and hit-test extents that survive between redraws,
     /// keyed by the object revision and settings that produced them.
     @ObservationIgnored
@@ -181,8 +191,12 @@ final class SketchModel {
         guard clamped != viewport.center || clampedScale != viewport.scale else {
             return
         }
+        let scaleChanged = clampedScale != viewport.scale
         viewport = CanvasViewport(center: clamped, scale: clampedScale)
         viewportRevision &+= 1
+        if scaleChanged {
+            zoomRevision &+= 1
+        }
         scheduleViewportCommit()
     }
 
@@ -198,6 +212,7 @@ final class SketchModel {
         let safeCenter = (center.x.isFinite && center.y.isFinite) ? center : Vec2(0, 0)
         viewport = CanvasViewport(center: safeCenter, scale: safeScale)
         viewportRevision &+= 1
+        zoomRevision &+= 1
     }
 
     /// Returns `center` limited so the world origin stays within

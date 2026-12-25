@@ -168,6 +168,18 @@ struct CanvasInteractionTests {
         #expect(model.viewport.scale == 60)
     }
 
+    /// Verifies panning leaves the zoom revision alone (the toolbar zoom control
+    /// ignores pan ticks), while changing the zoom bumps it.
+    @Test("panning keeps the zoom revision; zooming bumps it")
+    func zoomRevisionOnlyForZoom() {
+        let model = SketchModel()
+        let zoomBefore = model.zoomRevision
+        model.pan(dx: 20, dy: 0)
+        #expect(model.zoomRevision == zoomBefore)
+        model.setZoom(60)
+        #expect(model.zoomRevision == zoomBefore + 1)
+    }
+
     /// Renders the actual canvas after drawing an angle and checks that both
     /// legs are visible at their midpoints. This exercises the tool, the
     /// evaluator and the SwiftUI drawing path together.

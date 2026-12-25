@@ -296,19 +296,23 @@ extension SketchCanvas {
         for index in plan.x.majorRange where index != 0 {
             let value = Double(index) * plan.x.spacing.major
             let screen = model.screenPoint(Vec2(value, 0), size: size).x
-            guard screen.isFinite else {
+            // A label far outside the viewport cannot fit inside it; skip it
+            // before laying out any text.
+            guard screen.isFinite, screen > -80, screen < size.width + 80 else {
                 continue
             }
             let text = Text(verbatim: GridMetrics.formatLabel(worldValue: value,
                                                     worldUnitsPerDisplayUnit: perUnit))
                 .font(font)
                 .foregroundStyle(color)
-            let box = labelBox(text, context: context, center: CGPoint(x: screen, y: xLabelY),
+            // Resolve once, measure the resolved text and draw that same value.
+            let resolved = context.resolve(text)
+            let box = labelBox(resolved, center: CGPoint(x: screen, y: xLabelY),
                                anchor: xAnchor, size: size)
             guard isLabelVisible(box, in: size), !reserved.contains(where: { $0.intersects(box) }) else {
                 continue
             }
-            context.draw(text, at: CGPoint(x: screen, y: xLabelY), anchor: xAnchor)
+            context.draw(resolved, at: CGPoint(x: screen, y: xLabelY), anchor: xAnchor)
         }
 
         // Y labels: left of the axis, or pinned to the left/right edge.
@@ -327,19 +331,20 @@ extension SketchCanvas {
         for index in plan.y.majorRange where index != 0 {
             let value = Double(index) * plan.y.spacing.major
             let screen = model.screenPoint(Vec2(0, value), size: size).y
-            guard screen.isFinite else {
+            guard screen.isFinite, screen > -40, screen < size.height + 40 else {
                 continue
             }
             let text = Text(verbatim: GridMetrics.formatLabel(worldValue: value,
                                                     worldUnitsPerDisplayUnit: perUnit))
                 .font(font)
                 .foregroundStyle(color)
-            let box = labelBox(text, context: context, center: CGPoint(x: yLabelX, y: screen),
+            let resolved = context.resolve(text)
+            let box = labelBox(resolved, center: CGPoint(x: yLabelX, y: screen),
                                anchor: yAnchor, size: size)
             guard isLabelVisible(box, in: size), !reserved.contains(where: { $0.intersects(box) }) else {
                 continue
             }
-            context.draw(text, at: CGPoint(x: yLabelX, y: screen), anchor: yAnchor)
+            context.draw(resolved, at: CGPoint(x: yLabelX, y: screen), anchor: yAnchor)
         }
 
         // The origin gets one "0" when it clears the edges, the ticks and the names.
@@ -351,11 +356,12 @@ extension SketchCanvas {
         let zero = Text("0")
             .font(font)
             .foregroundStyle(color.opacity(0.9))
-        let zeroBox = labelBox(zero, context: context,
+        let resolvedZero = context.resolve(zero)
+        let zeroBox = labelBox(resolvedZero,
                                center: CGPoint(x: origin.x - 8, y: origin.y + 8),
                                anchor: .topTrailing, size: size)
         if isLabelVisible(zeroBox, in: size), !reserved.contains(where: { $0.intersects(zeroBox) }) {
-            context.draw(zero, at: CGPoint(x: origin.x - 8, y: origin.y + 8),
+            context.draw(resolvedZero, at: CGPoint(x: origin.x - 8, y: origin.y + 8),
                          anchor: .topTrailing)
         }
     }
@@ -366,17 +372,18 @@ extension SketchCanvas {
         let text = Text(verbatim: name)
             .font(font)
             .foregroundStyle(color.opacity(0.8))
-        let box = labelBox(text, context: context, center: point, anchor: anchor,
-                           size: size)
-        context.draw(text, at: point, anchor: anchor)
+        let resolved = context.resolve(text)
+        let box = labelBox(resolved, center: point, anchor: anchor, size: size)
+        context.draw(resolved, at: point, anchor: anchor)
         return box
     }
 
-    /// Approximate screen box of a label drawn with `anchor`, including a small
-    /// padding, used for edge and collision checks.
-    func labelBox(_ text: Text, context: GraphicsContext, center: CGPoint,
+    /// Approximate screen box of an already resolved label drawn with `anchor`,
+    /// including a small padding, used for edge and collision checks. Measuring
+    /// the resolved text lets the caller draw that same value instead of
+    /// resolving the label a second time on every redraw.
+    func labelBox(_ resolved: GraphicsContext.ResolvedText, center: CGPoint,
                   anchor: UnitPoint, size: CGSize) -> CGRect {
-        let resolved = context.resolve(text)
         let measured = resolved.measure(in: CGSize(width: size.width, height: size.height))
         let width = max(measured.width, 8) + 4
         let height = max(measured.height, 8) + 2
@@ -504,6 +511,16 @@ extension SketchCanvas {
     /// in the object's colour, with its own axes and numbered cartesian cells.
     /// A cell only draws while it measures between 8 and 4,000 screen points.
     func drawCoordinateSystems(context: inout GraphicsContext, size: CGSize) {
+        // Most sketches carry no coordinate-system objects; skip building an
+        // evaluator when there is nothing to draw.
+        guard model.objects.contains(where: { object in
+            if case .coordinateSystem = object.kind {
+                return true
+            }
+            return false
+        }) else {
+            return
+        }
         var e = model.evaluator()
         for object in model.objects where object.visible {
             guard case .coordinateSystem(let kind, let originID, let step, let unit) = object.kind,

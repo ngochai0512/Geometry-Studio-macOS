@@ -335,8 +335,9 @@ struct ZoomMenuButton: View {
     let model: SketchModel
 
     var body: some View {
-        // Reading viewportRevision ties this control to pan and zoom ticks.
-        let _ = model.viewportRevision
+        // Reading zoomRevision ties this control to zoom changes only; panning
+        // leaves the toolbar alone because the percentage does not change.
+        let _ = model.zoomRevision
         let percent = model.viewport.scale / SketchMetrics.pixelsPerCentimetre * 100
         Menu {
             Button("Zoom In") { model.zoom(by: 1.19) }

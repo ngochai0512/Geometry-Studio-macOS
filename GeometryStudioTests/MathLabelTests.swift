@@ -50,3 +50,21 @@ struct MathLabelTests {
         #expect(MathLabel.plainText("\\{x\\}") == "{x}")
     }
 }
+
+/// Tests for the cached canvas label builder.
+@MainActor
+@Suite("Math label cache")
+struct MathLabelCacheTests {
+    /// Verifies the cached attributed text matches a direct build and stays
+    /// stable across repeated lookups, which the canvas relies on during redraws.
+    @Test("cached attributed text matches a direct build")
+    func cachedMatchesDirect() {
+        let fonts = MathLabelStyle.measure.fonts
+        let direct = MathLabel.attributed("x^{2}", base: fonts.base, script: fonts.script,
+                                          superscriptOffset: 5, subscriptOffset: -2)
+        let first = MathLabel.cachedAttributed("x^{2}", style: .measure)
+        let second = MathLabel.cachedAttributed("x^{2}", style: .measure)
+        #expect(first == direct)
+        #expect(second == direct)
+    }
+}

@@ -249,6 +249,10 @@ extension SketchCanvas {
             }
             let from = model.screenPoint(arrow.from, size: size)
             let to = model.screenPoint(arrow.to, size: size)
+            // The arrowhead sits at the tip; skip it when that is off screen.
+            guard isOnScreen(to, size: size) else {
+                continue
+            }
             let angle = atan2(Double(to.y - from.y), Double(to.x - from.x))
             let length = hypot(Double(to.x - from.x), Double(to.y - from.y))
             guard length > 1 else {
@@ -279,11 +283,12 @@ extension SketchCanvas {
                 continue
             }
             let position = model.screenPoint(object.position ?? .zero, size: size)
+            guard isOnScreen(position, size: size, margin: 120) else {
+                continue
+            }
             let name = object.label.isEmpty ? "x" : object.label
             let valueText = String(format: "%.\(precision)f", value)
-            let text = mathLabelText("\(name) = \(valueText)",
-                                     base: .system(.callout, design: .rounded, weight: .semibold),
-                                     script: .system(.caption2, design: .rounded, weight: .semibold))
+            let text = mathLabelText("\(name) = \(valueText)", style: .point)
                 .foregroundStyle(palette.resolve(object.style.color).color)
             let width: CGFloat = 128
             let height: CGFloat = 38
@@ -331,6 +336,11 @@ extension SketchCanvas {
         for object in ordered where object.visible {
             let result = evaluator.evaluate(object.id)
             guard let (a, v, c) = result.anglePoints else {
+                continue
+            }
+            // The marker is drawn around the vertex; skip angles whose vertex
+            // is far outside the viewport.
+            guard isOnScreen(model.screenPoint(v, size: size), size: size) else {
                 continue
             }
             let start = atan2(a.y - v.y, a.x - v.x)
@@ -396,14 +406,22 @@ extension SketchCanvas {
 
     /// Draws every visible point with its style shape, a small halo and its label.
     /// Selection rings it at 4.5 points and hover at 3; the label sits at the
-    /// object's offset, in the accent colour while selected.
+    /// object's offset, in the accent colour while selected. Returns the screen
+    /// rects of the point labels it drew, so measure cards can step around them
+    /// without resolving and measuring every label a second time.
+    @discardableResult
     func drawPoints(context: inout GraphicsContext, size: CGSize,
-                    evaluator: inout GeometryEval, ordered: [SketchObject]) {
+                    evaluator: inout GeometryEval, ordered: [SketchObject]) -> [CGRect] {
+        var labelRects: [CGRect] = []
         for object in ordered where object.visible {
             guard let p = evaluator.evaluate(object.id).point else {
                 continue
             }
             let s = model.screenPoint(p, size: size)
+            // Nothing far outside the viewport is drawn or measured.
+            guard isOnScreen(s, size: size) else {
+                continue
+            }
             let selected = model.isSelected(object.id)
             let r = object.style.pointSize
             let color = selected ? accent : palette.resolve(object.style.color).color
@@ -504,32 +522,48 @@ extension SketchCanvas {
 
             if object.showLabel && model.settings.showLabels && !object.label.isEmpty {
                 let labelPoint = model.screenPoint(p + object.offset, size: size)
+                guard isOnScreen(labelPoint, size: size) else {
+                    continue
+                }
                 // Selection is shown on the letter, not with a grip dot: a dot
                 // at the point size reads as a second point once the label is
-                // dragged away from its point.
-                let text = mathLabelText(object.label,
-                                         base: .system(.callout, design: .rounded, weight: .semibold),
-                                         script: .system(.caption2, design: .rounded, weight: .semibold))
-                    .foregroundStyle(selected ? accent : palette.resolve(object.style.color).color.opacity(0.95))
-                context.draw(text, at: CGPoint(x: labelPoint.x + 7, y: labelPoint.y - 7),
+                // dragged away from its point. Resolve the cached label once and
+                // reuse it for drawing and for the obstacle rect below.
+                let resolved = context.resolve(
+                    mathLabelText(object.label, style: .point)
+                        .foregroundStyle(selected ? accent : palette.resolve(object.style.color).color.opacity(0.95))
+                )
+                let measured = resolved.measure(in: CGSize(width: 400, height: 80))
+                context.draw(resolved, at: CGPoint(x: labelPoint.x + 7, y: labelPoint.y - 7),
                              anchor: .bottomLeading)
+                labelRects.append(CGRect(x: labelPoint.x + 7 - 2,
+                                         y: labelPoint.y - 7 - measured.height - 2,
+                                         width: measured.width + 4,
+                                         height: measured.height + 4))
             }
         }
+        return labelRects
     }
 
     /// Draws measure cards and captions, nudging a card down by its own height plus
-    /// 4, at most 12 times, to step around the drawn point labels. Cards get a
-    /// 6-point corner and an accent border when selected or hovered; captions draw
-    /// italic on a borderless plate.
+    /// 4, at most 12 times, to step around the point labels `occupied` already
+    /// holds. Cards get a 6-point corner and an accent border when selected or
+    /// hovered; captions draw italic on a borderless plate.
     func drawTexts(context: inout GraphicsContext, size: CGSize,
-                   evaluator: inout GeometryEval, ordered: [SketchObject]) {
-        var occupied = pointLabelRects(context: &context, size: size)
+                   evaluator: inout GeometryEval, ordered: [SketchObject],
+                   occupied labelRects: [CGRect] = []) {
+        var occupied = labelRects
         for object in ordered where object.visible && object.showLabel {
             if case .parameter = object.kind {
                 continue
             }
             let r = evaluator.evaluate(object.id)
             guard let text = r.text, let anchor = r.anchor else {
+                continue
+            }
+            // Off-screen labels are neither resolved nor measured.
+            let sp = model.screenPoint(anchor, size: size)
+            guard isOnScreen(sp, size: size, margin: 320) else {
                 continue
             }
             let selected = model.isSelected(object.id)
@@ -539,39 +573,34 @@ extension SketchCanvas {
                 }
                 return false
             }()
-
-            // Resolve the font, colour and padding for this label kind.
             let isTable = {
                 if case .table = object.kind {
                     return true
                 }
                 return false
             }()
-            let style: Font.TextStyle = isCaption ? .body : .callout
-            var font = Font.system(style, design: .rounded, weight: .medium)
-            var scriptFont = Font.system(.caption2, design: .rounded, weight: .medium)
-            if case .caption = object.kind {
-                font = font.italic()
-                scriptFont = scriptFont.italic()
-            }
-            // A table's columns are padded with spaces, so it needs a fixed
-            // pitch to line up.
-            if isTable {
-                font = Font.system(.caption, design: .monospaced, weight: .regular)
-                scriptFont = Font.system(.caption2, design: .monospaced, weight: .regular)
+            // Captions draw italic on a plate, tables monospaced, and every
+            // other readout as a measure card.
+            let labelStyle: MathLabelStyle
+            if isCaption {
+                labelStyle = .caption
+            } else if isTable {
+                labelStyle = .table
+            } else {
+                labelStyle = .measure
             }
             let fg = selected ? accent : (isCaption ? secondaryInk : palette.resolve(object.style.color).color)
+            // The attributed text is cached by style and source; resolve and
+            // measure it once, then draw the same resolved text into the card.
             let resolved = context.resolve(
-                mathLabelText(text, base: font, script: scriptFont)
+                mathLabelText(text, style: labelStyle)
                     .foregroundStyle(fg)
             )
-            // Measure the label so the card can wrap it.
             let measured = resolved.measure(in: CGSize(width: 800, height: 200))
-            let padX: CGFloat = isCaption ? 7 : 7
-            let padY: CGFloat = isCaption ? 4 : 4
+            let padX: CGFloat = 7
+            let padY: CGFloat = 4
             let w = measured.width + padX * 2
             let h = measured.height + padY * 2
-            let sp = model.screenPoint(anchor, size: size)
             var rect = CGRect(x: sp.x, y: sp.y - h, width: w, height: h)
 
             // Keep measure cards from covering each other. Twelve nudges is
@@ -608,42 +637,10 @@ extension SketchCanvas {
         }
     }
 
-    /// Renders label markup with math scripts at the requested fonts.
-    func mathLabelText(_ source: String, base: Font, script: Font) -> Text {
-        Text.init(MathLabel.attributed(source,
-                                  base: base,
-                                  script: script,
-                                  superscriptOffset: 5,
-                                  subscriptOffset: -2))
-    }
-
-    /// The screen rects of the point labels already drawn, so measure cards can
-    /// step around them instead of covering a letter.
-    func pointLabelRects(context: inout GraphicsContext,
-                                 size: CGSize) -> [CGRect] {
-        guard model.settings.showLabels else {
-            return []
-        }
-        var rects: [CGRect] = []
-        var evaluator = model.evaluator()
-        for object in model.objects where object.visible && object.showLabel {
-            guard !object.label.isEmpty,
-                  let p = evaluator.evaluate(object.id).point else {
-                continue
-            }
-            let labelPoint = model.screenPoint(p + object.offset, size: size)
-            let resolved = context.resolve(
-                mathLabelText(object.label,
-                              base: .system(.callout, design: .rounded, weight: .semibold),
-                              script: .system(.caption2, design: .rounded, weight: .semibold))
-            )
-            let measured = resolved.measure(in: CGSize(width: 400, height: 80))
-            rects.append(CGRect(x: labelPoint.x + 7 - 2,
-                                y: labelPoint.y - 7 - measured.height - 2,
-                                width: measured.width + 4,
-                                height: measured.height + 4))
-        }
-        return rects
+    /// Renders label markup with math scripts in one of the standard canvas
+    /// styles, reusing the parsed attributed text across redraws.
+    func mathLabelText(_ source: String, style: MathLabelStyle) -> Text {
+        Text.init(MathLabel.cachedAttributed(source, style: style))
     }
 }
 

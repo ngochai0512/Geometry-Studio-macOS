@@ -71,11 +71,21 @@ extension SketchCanvas {
         drawVectors(context: &context, size: size, evaluator: &evaluator)
         drawAngles(context: &context, size: size, evaluator: &evaluator,
                    ordered: ordered)
-        drawPoints(context: &context, size: size, evaluator: &evaluator,
-                   ordered: ordered)
+        // Points draw their labels and hand back the rects for the cards below.
+        let labelRects = drawPoints(context: &context, size: size, evaluator: &evaluator,
+                                    ordered: ordered)
         drawTexts(context: &context, size: size, evaluator: &evaluator,
-                  ordered: ordered)
+                  ordered: ordered, occupied: labelRects)
         drawParameters(context: &context, size: size, ordered: ordered)
+    }
+
+    /// Whether a screen point lies within `margin` points of the canvas. Points,
+    /// labels and cards farther out are skipped before measuring or drawing, so
+    /// panning around an empty part of the grid stays cheap.
+    func isOnScreen(_ point: CGPoint, size: CGSize, margin: CGFloat = 240) -> Bool {
+        point.x.isFinite && point.y.isFinite
+            && point.x >= -margin && point.x <= size.width + margin
+            && point.y >= -margin && point.y <= size.height + margin
     }
 
     /// Draws the CPU background beneath the Metal geometry: grid, axes, labels
@@ -140,8 +150,10 @@ extension SketchCanvas {
         drawSmartGuides(context: &context, size: size)
         drawVectors(context: &context, size: size, evaluator: &e)
         drawAngles(context: &context, size: size, evaluator: &e, ordered: ordered)
-        drawPoints(context: &context, size: size, evaluator: &e, ordered: ordered)
-        drawTexts(context: &context, size: size, evaluator: &e, ordered: ordered)
+        let labelRects = drawPoints(context: &context, size: size, evaluator: &e,
+                                    ordered: ordered)
+        drawTexts(context: &context, size: size, evaluator: &e, ordered: ordered,
+                  occupied: labelRects)
         drawParameters(context: &context, size: size, ordered: ordered)
         drawSelectionHandles(context: &context, size: size)
         drawScaleBar(context: &context, size: size)
