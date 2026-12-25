@@ -31,21 +31,29 @@ hardened runtime in `project.yml`, which notarization requires.
 
 1. Validates the checked-in `GeometryStudio.xcodeproj`, including the settings Xcode wrote when
    it upgraded the project. The workflow does not regenerate it.
-2. Checks the signing secrets. With all five present, imports the Developer ID certificate and
+2. Runs the package tests with `swift test` and warnings treated as errors, using the same
+   expression-time threshold as CI.
+3. Checks the signing secrets. With all five present, imports the Developer ID certificate and
    archives an `arm64` Release build signed with a secure timestamp; otherwise archives it
    unsigned.
-3. Signs and notarizes when the certificate is present: zip, `notarytool --wait`, staple the
-   ticket, re-zip. Without it, zips the unsigned app with an `-unsigned` suffix. Either way it
-   writes a SHA-256 checksum.
-4. Builds a DMG containing the app and an `/Applications` symlink. When signed, the DMG is
-   signed, notarized and stapled too.
-5. Creates the GitHub release and attaches the zip, the DMG and the checksums; an unsigned
-   release body says so instead of generating notes. Tags with a pre-release suffix such as
-   `v0.8.0-beta.1` are published as GitHub pre-releases.
+4. Signs and notarizes when the certificate is present: zips `GeometryStudio-<version>.zip`,
+   runs `notarytool --wait`, staples the ticket and re-zips. Without it, zips the unsigned app as
+   `GeometryStudio-<version>-unsigned.zip`.
+5. Builds a DMG containing the app and an `/Applications` symlink:
+   `GeometryStudio-<version>.dmg` when signed or `GeometryStudio-<version>-unsigned.dmg` when
+   unsigned. When signed, the DMG is signed, notarized and stapled too. `checksums.txt` records
+   the SHA-256 of the zip and the DMG.
+6. Creates the GitHub release and attaches the zip, the DMG and `checksums.txt`; a signed release
+   generates notes, while an unsigned release body says so and points here. Tags with a
+   pre-release suffix such as `v0.8.0-beta.1` are published as GitHub pre-releases.
 
 ## Local check without secrets
 
 ```sh
+swift test \
+  -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110 \
+  -Xswiftc -warnings-as-errors
+
 xcodebuild \
   -project GeometryStudio.xcodeproj \
   -scheme GeometryStudio \
@@ -62,8 +70,10 @@ The project is checked in, so no XcodeGen step is needed; regenerate only after 
 
 ## Not done yet
 
-- Sparkle updates: no dependency, appcast URL or EdDSA keypair yet. The workflow publishes
-  zips only.
+- Signing identity and notarization secrets are not stored in the repository; configure the five
+  secrets above in GitHub to produce a signed and notarized build.
+- Sparkle updates: no dependency, appcast URL or EdDSA keypair yet. Releases are manual GitHub
+  assets (zip, DMG and `checksums.txt`), not an appcast.
 - DMG layout styling (background image, icon positions); the workflow produces a plain
   drag-to-Applications disk image.
 - Homebrew cask and Mac App Store distribution.
