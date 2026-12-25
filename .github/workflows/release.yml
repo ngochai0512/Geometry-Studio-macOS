@@ -79,7 +79,8 @@ jobs:
       - name: Test package
         run: |
           swift test --scratch-path "$RUNNER_TEMP/swift-build" \
-            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110
+            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110 \
+            -Xswiftc -warnings-as-errors
 
       - name: Import Developer ID certificate
         if: steps.signing.outputs.signed == 'true'
@@ -128,6 +129,7 @@ jobs:
             -archivePath build/GeometryStudio.xcarchive \
             ARCHS="arm64" \
             ONLY_ACTIVE_ARCH=NO \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
             MARKETING_VERSION="$VERSION" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             "${SIGNS[@]}"
