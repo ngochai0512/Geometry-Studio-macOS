@@ -1,15 +1,14 @@
 # PLAN — Shipped Work and Planned Features
 
 This file records what Geometry Studio ships — including script command
-completion (item 82) — how a 3D mathematical-geometry sketchpad would be built
-on top of it, the teaching, sharing and graphing features planned next, and the
-one backlog item brought back deliberately: iCloud Drive sync (#38). It was first
-written as a backlog on
-2026-11-16 and pruned on 2026-12-11: every item still listed under the shipped
-tiers is implemented, and the other unfinished backlog work was removed rather
-than carried forward. Item numbers are stable identifiers, so the tables have
-gaps where work was dropped. The file-format section remains the contract for
-`.gso`.
+completion (item 82) — the teaching, sharing and graphing features planned
+next, the 3D mathematical-geometry sketchpad plan, and the one backlog item
+brought back deliberately: iCloud Drive sync (#38). It was first written as a
+backlog on 2026-11-16 and pruned on 2026-12-11: every item still listed under
+the shipped tiers is implemented, and the other unfinished backlog work was
+removed rather than carried forward. Item numbers are stable identifiers, so
+the tables have gaps where work was dropped. The file-format section remains
+the contract for `.gso`.
 
 Effort is rough: **S** ≤ 1 day, **M** 1–3 days, **L** 1–2 weeks. Nothing here
 is committed to a date.

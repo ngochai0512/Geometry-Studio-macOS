@@ -101,17 +101,19 @@ open GeometryStudio.xcodeproj
 ```
 
 - `AGENTS.md` — how agents (and human) work in this repo
-- `PLAN.md` — what ships, the 3D geometry plan, and the `.gso` file-format contract
+- `PLAN.md` — what ships, the plans for teaching and sharing, graphing and 3D geometry, and the `.gso` file-format contract
 - `RELEASING.md` — how releases are built
 - `Scripts/check-strings.py` — checks that every programmatic `String(localized:)`
   key is in `App/Localizable.xcstrings`, marked manual and has a Vietnamese
-  translation; CI runs it before building. `--fix` restores entries Xcode removed.
+  translation, and that no raw string literal bypasses the catalog in status
+  messages, measurement refusals or script diagnostics; CI runs it before
+  building. `--fix` restores entries Xcode removed.
 - CI treats Swift warnings as errors and renders every `--screenshot` scene.
 
 No third-party dependencies — Xcode command-line tools are enough.
 
 ## Status & roadmap
-- Core sketching, constructions, measurements, transforms, graphing, animation, printing, and export are in. Construction replay, interactive HTML export, iCloud Drive sync, and 3D mathematical geometry are the planned next steps; `PLAN.md` records what ships and those designs.
+- Core sketching, constructions, measurements, transforms, graphing, animation, printing, and export are in. Construction replay, interactive HTML export, iCloud Drive sync, the graphing roadmap (shared sampled curves, editable plot expressions, Riemann sums, polar/parametric/implicit curves), and 3D mathematical geometry are the planned next steps; `PLAN.md` records what ships and those designs.
 
 - The app is not signed and notarised by Apple, therefore, Gatekeeper will block it. You will need to do the following steps:
 1. go to System Settings 
