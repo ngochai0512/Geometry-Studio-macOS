@@ -116,7 +116,7 @@ struct SketchCanvas: View {
                         }
                         .allowsHitTesting(false)
 
-                        MetalCanvas(model: model) {
+                        MetalCanvas(model: model, palette: palette) {
                             metalReady = true
                         }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)

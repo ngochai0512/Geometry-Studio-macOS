@@ -451,6 +451,36 @@ struct EditingTests {
         #expect(migrated.measureColor == .rose)
     }
 
+    /// Verifies the dark canvas lifts the default family colours and dark user colours
+    /// to readable contrast against the canvas and its cards while keeping their hue,
+    /// and that a light canvas leaves the stored colours alone.
+    @Test("dark canvas keeps object colours readable")
+    func darkCanvasColorContrast() {
+        let dark = CanvasSettings().palette(systemDark: true)
+        #expect(dark.isDark)
+        let defaults = AppearancePreferences()
+        for family in AppearanceFamily.allCases {
+            let drawn = dark.resolve(defaults.color(for: family))
+            #expect(drawn.contrastRatio(against: dark.background) >= CanvasPalette.darkMinimumContrast)
+            #expect(drawn.contrastRatio(against: dark.card) >= CanvasPalette.darkMinimumContrast)
+        }
+        // Neutral near-black becomes the ink token; a dark saturated colour is brightened
+        // rather than stripped to white.
+        #expect(dark.resolve(.black) == dark.ink)
+        let navy = RGBA(0.05, 0.10, 0.45)
+        let liftedNavy = dark.resolve(navy)
+        #expect(liftedNavy.contrastRatio(against: dark.card) >= CanvasPalette.darkMinimumContrast)
+        #expect(liftedNavy.b > liftedNavy.r)
+        #expect(dark.resolve(.secondaryInk).contrastRatio(against: dark.card)
+            >= CanvasPalette.darkMinimumContrast)
+
+        let light = CanvasSettings().palette(systemDark: false)
+        #expect(!light.isDark)
+        #expect(light.resolve(.rose) == .rose)
+        #expect(light.resolve(.ink) == .ink)
+        #expect(light.resolve(RGBA(1, 1, 1)) == light.ink)
+    }
+
     /// Verifies undo history walks back to an empty sketch and forward again across two
     /// checkpoints.
     @Test("undo history travels back and forward")

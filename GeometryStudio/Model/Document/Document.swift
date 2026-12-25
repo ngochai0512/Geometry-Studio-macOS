@@ -680,6 +680,7 @@ extension CanvasSettings {
         // Assemble the palette from the chosen tokens.
         return CanvasPalette(
             isDark: dark,
+            background: paper,
             ink: ink,
             secondaryInk: secondary,
             halo: dark ? RGBA(0.10, 0.11, 0.14, 0.9) : RGBA(1, 1, 1, 0.9),
@@ -701,6 +702,7 @@ extension CanvasSettings {
     var paperPalette: CanvasPalette {
         var result = palette()
         result.isDark = false
+        result.background = RGBA(1, 1, 1)
         result.ink = .ink
         result.secondaryInk = .secondaryInk
         result.halo = RGBA(1, 1, 1, 0.9)

@@ -19,6 +19,7 @@ final class GeometryMTKView: MTKView {
 /// traces are drawn here with one triangle pipeline.
 struct MetalCanvas: NSViewRepresentable {
     let model: SketchModel
+    let palette: CanvasPalette
     var onFirstFrame: () -> Void = {}
 
     static let isSupported: Bool = {
@@ -88,7 +89,7 @@ struct MetalCanvas: NSViewRepresentable {
         }
         view.layer?.contentsScale = view.window?.backingScaleFactor
             ?? NSScreen.main?.backingScaleFactor ?? 1
-        renderer.update(model: model, size: view.bounds.size)
+        renderer.update(model: model, palette: palette, size: view.bounds.size)
         view.setNeedsDisplay(view.bounds)
     }
 
@@ -172,14 +173,14 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
         super.init()
     }
 
-    /// Rebuilds the vertex buffer from the model at the given drawable size,
-    /// clearing it instead when a side is one point or less.
-    func update(model: SketchModel, size: CGSize) {
+    /// Rebuilds the vertex buffer from the model and palette at the given
+    /// drawable size, clearing it instead when a side is one point or less.
+    func update(model: SketchModel, palette: CanvasPalette, size: CGSize) {
         guard size.width > 1, size.height > 1 else {
             vertices.removeAll()
             return
         }
-        var builder = MetalSceneBuilder(model: model, size: size)
+        var builder = MetalSceneBuilder(model: model, palette: palette, size: size)
         vertices = builder.build()
     }
 
@@ -232,6 +233,7 @@ final class MetalSceneRenderer: NSObject, MTKViewDelegate {
 @MainActor
 struct MetalSceneBuilder {
     let model: SketchModel
+    let palette: CanvasPalette
     let size: CGSize
     let rect: WorldRect
     private var vertices: [MetalVertex] = []
@@ -239,8 +241,9 @@ struct MetalSceneBuilder {
     /// Creates a builder for one model at one drawable size. The visible world
     /// rectangle is captured up front, so every path in the frame is clipped
     /// against the same bounds.
-    init(model: SketchModel, size: CGSize) {
+    init(model: SketchModel, palette: CanvasPalette, size: CGSize) {
         self.model = model
+        self.palette = palette
         self.size = size
         self.rect = model.visibleRect(size: size)
     }
@@ -260,7 +263,7 @@ struct MetalSceneBuilder {
             let screenPoints = points.map(screen)
             // A short trace or fading off keeps the even, single-stroke look.
             if !model.settings.traceFade || points.count < 4 {
-                appendPolyline(screenPoints, color: object.style.color,
+                appendPolyline(screenPoints, color: palette.resolve(object.style.color),
                                width: SketchMetrics.traceLineWidth,
                                alpha: SketchMetrics.traceOpacity)
                 continue
@@ -272,7 +275,7 @@ struct MetalSceneBuilder {
                 let alpha = SketchMetrics.traceTailOpacity
                     + (SketchMetrics.traceHeadOpacity - SketchMetrics.traceTailOpacity) * progress
                 appendLine(screenPoints[index], screenPoints[index + 1],
-                           color: object.style.color,
+                           color: palette.resolve(object.style.color),
                            width: SketchMetrics.traceLineWidth, alpha: alpha)
             }
         }
@@ -298,7 +301,7 @@ struct MetalSceneBuilder {
                            dash: [], alpha: 0.22, ticks: 0)
             }
             appendPath(path,
-                       color: selected ? .accent : object.style.color,
+                       color: selected ? .accent : palette.resolve(object.style.color),
                        width: object.style.lineWidth + (selected ? 1.2 : 0),
                        dash: dashPattern(object.style),
                        alpha: 1,
@@ -417,7 +420,7 @@ struct MetalSceneBuilder {
     private mutating func appendFill(_ path: EvalPath, style: ObjectStyle) {
         switch path {
         case .polygon(let points):
-            appendPolygon(points.map(screen), color: style.color,
+            appendPolygon(points.map(screen), color: palette.resolve(style.color),
                           alpha: style.fillOpacity)
         case .circle(let center, let radius):
             let p = screen(center)
@@ -425,7 +428,7 @@ struct MetalSceneBuilder {
             guard r.isFinite, r > 0, r < 200_000 else {
                 return
             }
-            appendCircleFill(center: p, radius: r, color: style.color,
+            appendCircleFill(center: p, radius: r, color: palette.resolve(style.color),
                              alpha: style.fillOpacity * 0.7)
         default:
             break

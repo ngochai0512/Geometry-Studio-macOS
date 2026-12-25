@@ -59,6 +59,43 @@ struct RGBA: Codable, Hashable {
         0.2126 * r + 0.7152 * g + 0.0722 * b
     }
 
+    /// WCAG relative luminance, ignoring alpha: each channel is linearised
+    /// first, so this is the value contrast ratios are computed from.
+    var relativeLuminance: Double {
+        /// Linearises one sRGB channel on the 0–1 scale.
+        func linear(_ channel: Double) -> Double {
+            return channel <= 0.04045
+                ? channel / 12.92
+                : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+
+    /// WCAG contrast ratio against another colour, from 1 (identical) to 21
+    /// (black on white), ignoring alpha.
+    func contrastRatio(against other: RGBA) -> Double {
+        let first = relativeLuminance
+        let second = other.relativeLuminance
+        return (max(first, second) + 0.05) / (min(first, second) + 0.05)
+    }
+
+    /// Returns this colour blended toward `other` by `amount` on the 0–1
+    /// scale: 0 keeps it unchanged and 1 returns `other`.
+    func blended(with other: RGBA, amount: Double) -> RGBA {
+        let t = min(max(amount, 0), 1)
+        return RGBA(r + (other.r - r) * t,
+                    g + (other.g - g) * t,
+                    b + (other.b - b) * t,
+                    a + (other.a - a) * t)
+    }
+
+    /// Reports whether the colour is dark and nearly neutral, so a dark canvas
+    /// swaps it for the ink token instead of tinting it.
+    var isNeutralDark: Bool {
+        let spread = max(r, g, b) - min(r, g, b)
+        return luminance < 0.32 && spread < 0.2
+    }
+
     static let ink = RGBA(0.12, 0.13, 0.16)
     static let black = RGBA(0, 0, 0)
     static let secondaryInk = RGBA(0.35, 0.37, 0.42)
@@ -377,7 +414,13 @@ enum CanvasTheme: String, Codable, CaseIterable, Identifiable {
 /// card, axis and halo colours change together, so a dark canvas never leaves
 /// black text on black or white chips on white.
 struct CanvasPalette {
+    /// Contrast target for object colours on a dark canvas, matching the WCAG AA
+    /// threshold for normal text.
+    static let darkMinimumContrast = 4.5
+
     var isDark: Bool
+    /// The background actually drawn, so colours can be judged against it.
+    var background: RGBA
     var ink: RGBA
     var secondaryInk: RGBA
     var halo: RGBA
@@ -386,17 +429,47 @@ struct CanvasPalette {
     var axisLabel: RGBA
     var grid: RGBA
 
-    /// Returns the colour actually drawn. On a dark canvas (luminance under 0.32)
-    /// near-black strokes borrow the ink token, and on a light canvas (above 0.92)
-    /// near-white ones do; coloured objects keep their own colour.
+    /// Returns the colour actually drawn. On a dark canvas, dark neutral strokes
+    /// borrow the ink token and every other colour that would fall below
+    /// `darkMinimumContrast` against the canvas or a card is blended toward white
+    /// just enough to read, keeping its hue. On a light canvas, near-white
+    /// strokes borrow the ink token and the other colours pass through.
     func resolve(_ color: RGBA) -> RGBA {
-        if isDark, color.luminance < 0.32 {
-            return ink
+        if isDark {
+            if color.isNeutralDark {
+                return ink
+            }
+            return liftedForDarkCanvas(color)
         }
-        if !isDark, color.luminance > 0.92 {
+        if color.luminance > 0.92 {
             return ink
         }
         return color
+    }
+
+    /// Blends a colour toward white until it clears `darkMinimumContrast`
+    /// against the lightest surface it can sit on (the canvas or a card), or
+    /// returns it unchanged when it already reads well.
+    private func liftedForDarkCanvas(_ color: RGBA) -> RGBA {
+        let surface = card.relativeLuminance > background.relativeLuminance ? card : background
+        guard color.contrastRatio(against: surface) < Self.darkMinimumContrast else {
+            return color
+        }
+        let white = RGBA(1, 1, 1, color.a)
+        // Binary search the smallest blend that clears the target; 12 steps
+        // settle the amount within 0.0003.
+        var low = 0.0
+        var high = 1.0
+        for _ in 0..<12 {
+            let mid = (low + high) / 2
+            if color.blended(with: white, amount: mid).contrastRatio(against: surface)
+                < Self.darkMinimumContrast {
+                low = mid
+            } else {
+                high = mid
+            }
+        }
+        return color.blended(with: white, amount: high)
     }
 }
 
