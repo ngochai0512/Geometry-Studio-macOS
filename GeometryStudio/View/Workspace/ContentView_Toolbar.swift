@@ -4,39 +4,38 @@ import SwiftUI
 import AppKit
 import Combine
 
+/// The six high-frequency tools shown in the centered default strip.
+private let primaryTools: [SketchTool] = [.select, .pan, .point, .segment, .line, .circle]
+/// Secondary tools in the More Tools menu, and hidden individually
+/// customizable items so Customize Toolbar can add them back.
+private let overflowTools: [SketchTool] = [.ray, .polygon, .angle, .text]
+
 extension ContentView {
 
     @ToolbarContentBuilder
     var toolbarContent: some CustomizableToolbarContent {
         historyToolbarContent
         toolsToolbarContent
-        zoomToolbarContent
 
-        ToolbarItem(id: "construct", placement: .primaryAction, showsByDefault: true) {
-            constructMenu
+        ToolbarItem(id: "zoom", placement: .primaryAction, showsByDefault: true) {
+            zoomMenu
         }
 
-        ToolbarItem(id: "measure", placement: .primaryAction, showsByDefault: true) {
-            measureMenu
-        }
-
-        if scriptingEnabled {
-            ToolbarItem(id: "script", placement: .primaryAction, showsByDefault: true) {
-                Button {
-                    openScriptWindow()
-                } label: {
-                    Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
-                }
-                .help(Text(verbatim: String(localized: "Open the script view (⌥⌘S)")))
+        ToolbarItem(id: "constructMeasure", placement: .primaryAction, showsByDefault: true) {
+            ControlGroup {
+                constructMenu
+                measureMenu
             }
         }
 
-        ToolbarItem(id: "grid", placement: .primaryAction, showsByDefault: true) {
-            gridMenu
-        }
-
-        ToolbarItem(id: "share", placement: .primaryAction, showsByDefault: true) {
-            shareMenu
+        ToolbarItem(id: "sketchTools", placement: .primaryAction, showsByDefault: true) {
+            ControlGroup {
+                gridMenu
+                if scriptingEnabled {
+                    scriptButton
+                }
+                shareMenu
+            }
         }
 
         ToolbarItem(id: "inspector", placement: .primaryAction, showsByDefault: true) {
@@ -72,73 +71,100 @@ extension ContentView {
         }
     }
 
-    /// One toggle per drawing tool, centred over the canvas.
+    /// The centered tool strip: six primary toggles, the More Tools menu and
+    /// hidden individual items for the secondary tools so Customize Toolbar can
+    /// restore any of them.
     @ToolbarContentBuilder
     private var toolsToolbarContent: some CustomizableToolbarContent {
-        ForEach(SketchTool.allCases) { tool in
+        ForEach(primaryTools) { tool in
             ToolbarItem(id: "tool.\(tool.rawValue)", placement: .principal, showsByDefault: true) {
-                Toggle(isOn: toolBinding(tool)) {
-                    Label(tool.title, systemImage: tool.symbol)
-                }
-                .toggleStyle(.button)
-                .help("\(tool.title) (\(String(tool.shortcut.character)))")
-                // Toolbar content caches its selected look; rebuild it when
-                // the active tool changes so the highlight follows the model.
-                .id(model.tool)
+                toolToggle(tool)
             }
+        }
+
+        ToolbarItem(id: "moreTools", placement: .principal, showsByDefault: true) {
+            moreToolsMenu
         }
     }
 
-    /// Zoom controls and the centre-origin button.
-    @ToolbarContentBuilder
-    private var zoomToolbarContent: some CustomizableToolbarContent {
-        ToolbarItem(id: "zoomOut", placement: .primaryAction, showsByDefault: true) {
-            Button {
-                model.zoom(by: 0.84)
-            } label: {
-                Label("Zoom Out", systemImage: "minus.magnifyingglass")
-            }
-            .help("Zoom out")
+    /// Builds one tool toggle whose highlight follows the active tool.
+    private func toolToggle(_ tool: SketchTool) -> some View {
+        Toggle(isOn: toolBinding(tool)) {
+            Label(tool.title, systemImage: tool.symbol)
         }
+        .toggleStyle(.button)
+        .help("\(tool.title) (\(String(tool.shortcut.character)))")
+        // Toolbar content caches its selected look; rebuild it when the
+        // active tool changes so the highlight follows the model.
+        .id(model.tool)
+    }
 
-        ToolbarItem(id: "zoomMenu", placement: .primaryAction, showsByDefault: true) {
-            Menu {
-                Button(zoomPercent(50)) { model.setZoom(31) }
-                Button(zoomPercent(75)) { model.setZoom(46.5) }
-                Button(zoomPercent(100)) { model.setZoom(SketchMetrics.pixelsPerCentimetre) }
-                Button(zoomPercent(150)) { model.setZoom(93) }
-                Button(zoomPercent(200)) { model.setZoom(124) }
-                Divider()
-                Button("Fit Sketch") { model.fitCanvas(size: model.canvasSize) }
-                Button("Zoom to Selection") { model.zoomToSelection(size: model.canvasSize) }
-                    .disabled(model.selection.isEmpty)
-                Button("Actual Size") { model.setZoom(SketchMetrics.pixelsPerCentimetre) }
-            } label: {
-                Label("Zoom", systemImage: "magnifyingglass")
-                    .labelStyle(.iconOnly)
-                    .frame(minWidth: 28)
+    /// Lists the secondary drawing tools; the label shows the active secondary
+    /// tool's symbol when one is selected.
+    private var moreToolsMenu: some View {
+        let active = overflowTools.contains(model.tool) ? model.tool : nil
+        return Menu {
+            ForEach(overflowTools) { tool in
+                Button {
+                    model.tool = tool
+                } label: {
+                    Label {
+                        Text(verbatim: tool.title)
+                    } icon: {
+                        Image(systemName: tool.symbol)
+                    }
+                }
             }
-            .menuIndicator(.hidden)
-            .help("Zoom")
+        } label: {
+            Label {
+                Text(verbatim: active?.title ?? String(localized: "More Tools"))
+            } icon: {
+                Image(systemName: active?.symbol ?? "ellipsis.circle")
+            }
         }
+        .help(Text(verbatim: String(localized: "More Tools")))
+        .id(model.tool)
+    }
 
-        ToolbarItem(id: "zoomIn", placement: .primaryAction, showsByDefault: true) {
-            Button {
-                model.zoom(by: 1.19)
-            } label: {
-                Label("Zoom In", systemImage: "plus.magnifyingglass")
+    /// One compact zoom menu showing the current percentage, with zoom steps,
+    /// presets, fit/selection and Center Origin inside it.
+    private var zoomMenu: some View {
+        let percent = model.settings.scale / SketchMetrics.pixelsPerCentimetre * 100
+        return Menu {
+            Button("Zoom In") { model.zoom(by: 1.19) }
+            Button("Zoom Out") { model.zoom(by: 0.84) }
+            Divider()
+            Button(zoomPercent(50)) { model.setZoom(31) }
+            Button(zoomPercent(75)) { model.setZoom(46.5) }
+            Button(zoomPercent(100)) { model.setZoom(SketchMetrics.pixelsPerCentimetre) }
+            Button(zoomPercent(150)) { model.setZoom(93) }
+            Button(zoomPercent(200)) { model.setZoom(124) }
+            Divider()
+            Button("Fit Sketch") { model.fitCanvas(size: model.canvasSize) }
+            Button("Zoom to Selection") { model.zoomToSelection(size: model.canvasSize) }
+                .disabled(model.selection.isEmpty)
+            Button("Actual Size") { model.setZoom(SketchMetrics.pixelsPerCentimetre) }
+            Divider()
+            Button("Center Origin") { model.centerOrigin() }
+        } label: {
+            Label {
+                Text(verbatim: zoomPercent(percent))
+            } icon: {
+                Image(systemName: "magnifyingglass")
             }
-            .help("Zoom in")
+            .labelStyle(.titleAndIcon)
         }
+        .help("Zoom")
+    }
 
-        ToolbarItem(id: "centerOrigin", placement: .primaryAction, showsByDefault: true) {
-            Button {
-                model.centerOrigin()
-            } label: {
-                Label("Center Origin", systemImage: "scope")
-            }
-            .help("Bring the world origin back to the centre of the canvas")
+    /// The Script View button inside the grouped action cluster.
+    private var scriptButton: some View {
+        Button {
+            openScriptWindow()
+        } label: {
+            Label("Script", systemImage: "chevron.left.forwardslash.chevron.right")
         }
+        .help(Text(verbatim: String(localized: "Open the script view (⌥⌘S)")))
     }
 
     /// Builds the on/off binding behind one tool button: switching on selects the
@@ -288,6 +314,7 @@ extension ContentView {
         } label: {
             Label(model.settings.grid ? "Grid" : "Grid Off",
                   systemImage: "squareshape.split.2x2")
+                .labelStyle(.iconOnly)
         }
         .help("Grid, axes and snapping options")
     }
@@ -306,6 +333,7 @@ extension ContentView {
             }
         } label: {
             Label("Share", systemImage: "square.and.arrow.up")
+                .labelStyle(.iconOnly)
         }
         .help("Share the sketch as PDF or PNG")
     }
@@ -315,6 +343,7 @@ extension ContentView {
             constructCommandMenu(for: model)
         } label: {
             Label("Construct", systemImage: "hammer")
+                .labelStyle(.iconOnly)
         }
         .help("Construct objects from the selection")
     }
@@ -324,6 +353,7 @@ extension ContentView {
             measureCommandMenu(for: model)
         } label: {
             Label("Measure", systemImage: "ruler")
+                .labelStyle(.iconOnly)
         }
         .help("Measure the selection")
     }
