@@ -91,6 +91,9 @@ swift run GeometryStudio
 # Visual check without activating the app (debug builds only). Scenes: main
 # (default), dark, selected, help, settings.
 ./.build/debug/GeometryStudio --screenshot /tmp/geometry-studio.png --scene main
+# Several scenes at once write <scene>.png into the directory: all five, a
+# comma-separated list, or repeated --scene flags.
+./.build/debug/GeometryStudio --screenshot /tmp/shots --scene all
 ```
 
 The Xcode app bundle (icon, `Info.plist`, `.gso` type, Quick Look preview extension) is generated from `project.yml`:

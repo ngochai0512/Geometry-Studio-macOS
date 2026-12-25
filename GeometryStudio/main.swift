@@ -4,23 +4,29 @@ import AppKit
 import Foundation
 
 // A normal launch opens the sketch window. In a debug build only, two headless
-// flags exist: --screenshot draws the window without taking focus, saves a PNG
-// and exits; --stress times evaluation of a synthetic sketch and exits.
-// Release builds carry neither path.
+// flags exist: --screenshot draws one or more scenes without taking focus,
+// saves PNGs and exits; --stress times evaluation of a synthetic sketch and
+// exits. Release builds carry neither path.
 #if DEBUG
 let arguments = CommandLine.arguments
 if let flag = arguments.firstIndex(of: "--screenshot"),
    arguments.index(after: flag) < arguments.endIndex {
     let output = arguments[arguments.index(after: flag)]
-    // An optional `--scene <name>` selects which interface surface to render;
-    // the default is the main sketch view.
-    var scene = ScreenshotScene.main.rawValue
-    if let sceneFlag = arguments.firstIndex(of: "--scene"),
-       arguments.index(after: sceneFlag) < arguments.endIndex {
-        scene = arguments[arguments.index(after: sceneFlag)]
+    // Each `--scene <name>` selects one or more interface surfaces to render
+    // (comma-separated, or `all` for every scene); none renders the main view.
+    // More than one scene treats the output path as a directory.
+    var scenes: [String] = []
+    var index = flag
+    while index < arguments.endIndex {
+        if arguments[index] == "--scene",
+           arguments.index(after: index) < arguments.endIndex {
+            index = arguments.index(after: index)
+            scenes.append(arguments[index])
+        }
+        index = arguments.index(after: index)
     }
     MainActor.assumeIsolated {
-        ScreenshotRunner.run(outputPath: output, sceneName: scene)
+        ScreenshotRunner.run(outputPath: output, sceneNames: scenes)
     }
 } else if let flag = arguments.firstIndex(of: "--stress") {
     var count = 10_000
