@@ -524,13 +524,25 @@ extension InspectorView {
             // A bordered menu instead of a list-row picker: the row picker
             // rendered as bare text with no control affordance or chevron.
             HStack(spacing: 8) {
-                Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
+                Text("Filter")
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 8)
+                // The choices sit directly in the menu, ticked when active, so
+                // clicking once shows every filter without a nested submenu.
                 Menu {
-                    Picker("Filter", selection: $browserFilter) {
-                        ForEach(ObjectBrowserFilter.allCases) { filter in
-                            Text(verbatim: filter.title).tag(filter)
+                    ForEach(ObjectBrowserFilter.allCases) { filter in
+                        Button {
+                            browserFilter = filter
+                        } label: {
+                            if filter == browserFilter {
+                                Label {
+                                    Text(verbatim: filter.title)
+                                } icon: {
+                                    Image(systemName: "checkmark")
+                                }
+                            } else {
+                                Text(verbatim: filter.title)
+                            }
                         }
                     }
                 } label: {
