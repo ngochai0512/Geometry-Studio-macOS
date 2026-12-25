@@ -353,7 +353,6 @@
 		46845A065C8FBBFB4DB59466 /* Service */ = {
 			isa = PBXGroup;
 			children = (
-				6FF081724356909A027F6C2A /* Screenshot.swift */,
 				C8A259D1EA947AD85AD718EB /* Debug */,
 				AC8A6E0F38C4EB6A585779F7 /* Export */,
 				BD4A4895545470BB390971AA /* Interchange */,
@@ -499,24 +498,32 @@
 		BBBC9468D48FBBBFEF38A4B7 /* Model */ = {
 			isa = PBXGroup;
 			children = (
-				18143FEAC520A2424C7F500C /* Script.swift */,
-				C0FFEE00112233445566AAC2 /* ScriptCatalog.swift */,
-				C0FFEE00112233445566AAC4 /* ScriptCompletion.swift */,
-				C0FFEE00112233445566AAE1 /* ScriptCompletion_Scanner.swift */,
-				C0FFEE00112233445566AAE3 /* ScriptCompletion_Ranking.swift */,
-				C0FFEE00112233445566AAE5 /* ScriptCompletion_Templates.swift */,
-				C0FFEE00112233445566AAE7 /* ScriptSnippet.swift */,
 				EF9991E50FE95A76B4AECB6A /* Document */,
 				A2A23813A5D87F2AC59113DE /* Evaluation */,
 				CFBCCE4B2F51D7DAFABE92B1 /* Geometry */,
 				0FB19BAAB879719D3A7821E7 /* Objects */,
+				AB12CD34EF56000000000001 /* Script */,
 				85068FBAE32B4739E2B69291 /* Sketch */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		AB12CD34EF56000000000001 /* Script */ = {
+			isa = PBXGroup;
+			children = (
+				18143FEAC520A2424C7F500C /* Script.swift */,
+				C0FFEE00112233445566AAC2 /* ScriptCatalog.swift */,
+				C0FFEE00112233445566AAC4 /* ScriptCompletion.swift */,
+				C0FFEE00112233445566AAE3 /* ScriptCompletion_Ranking.swift */,
+				C0FFEE00112233445566AAE1 /* ScriptCompletion_Scanner.swift */,
+				C0FFEE00112233445566AAE5 /* ScriptCompletion_Templates.swift */,
 				71A16BB450284D8087B05B00 /* Script_Parsing.swift */,
 				49C2049D964534D39B6831C4 /* Script_Running.swift */,
 				58EACFD7307A732F7C82323D /* Script_Syntax.swift */,
 				279A1AC5C846A67DE68EA4E6 /* Script_Writing.swift */,
+				C0FFEE00112233445566AAE7 /* ScriptSnippet.swift */,
 			);
-			path = Model;
+			path = Script;
 			sourceTree = "<group>";
 		};
 		BD4A4895545470BB390971AA /* Interchange */ = {
@@ -569,6 +576,7 @@
 		C8A259D1EA947AD85AD718EB /* Debug */ = {
 			isa = PBXGroup;
 			children = (
+				6FF081724356909A027F6C2A /* Screenshot.swift */,
 				DC39964B7B23B21FA6C8B1BD /* StressRunner.swift */,
 			);
 			path = Debug;
