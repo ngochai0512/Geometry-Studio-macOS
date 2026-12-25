@@ -2,8 +2,8 @@
 
 This file records what Geometry Studio ships — including script command
 completion (item 82) — how a 3D mathematical-geometry sketchpad would be built
-on top of it, the teaching and sharing features planned next, and the one
-backlog item brought back deliberately: iCloud Drive sync (#38). It was first
+on top of it, the teaching, sharing and graphing features planned next, and the
+one backlog item brought back deliberately: iCloud Drive sync (#38). It was first
 written as a backlog on
 2026-11-16 and pruned on 2026-12-11: every item still listed under the shipped
 tiers is implemented, and the other unfinished backlog work was removed rather
@@ -333,6 +333,138 @@ Geometry Studio can open and step through it.
   editing no.
 - Open: a future 3D scene should replay camera moves as steps too; the step
   model is dimension-agnostic, so this is additive.
+
+## Planned — Graphing
+
+**Why.** Function plots, the adaptive grid, derivative and integral shading,
+tangents, value tables and the root and intersection finders shipped with the
+Tier 2–3 graph items. What a class draws next is the rest of the curve families
+(polar, parametric, implicit), expressions that follow sliders and named
+functions, and analysis tools that read the plot's own domain and the visible
+window instead of fixed ranges. This section records those features and the
+foundation they share.
+
+**Where it stands today.**
+
+- Plots are `y = f(x)` only, stored as `ObjectKind.functionPlot(expression)`.
+  `Expression` binds one variable `x`, `π` and `e`, and `sin cos tan asin acos
+  atan sqrt abs ln log exp floor ceil round`; plot angles are radians. A leading
+  `y =` or `f(x) =` is stripped; any other `=` is rejected, so implicit
+  equations do not parse yet.
+- `GraphFeature` (derivative, integral, tangent, value table) stores a copy of
+  the source expression string, not a reference to the plot. Derivative
+  sampling is fixed to x ∈ [−10, 10] at 200 samples with no discontinuity
+  handling; integral shading uses 160 samples; value tables cap at 200 rows and
+  take from/to/step from the inspector only. Adding an extra uses the selected
+  plot, else the first visible plot.
+- Roots and plot intersections scan [−20, 20] numerically and attach
+  `pointOnPath` points to the first plot. Touching roots (even multiplicity,
+  such as `(x − 0.37)²`) away from a sample point are missed.
+- Function plots have no outline in `EvalPath` (`bounds` is nil, `distance` is
+  infinite), so Core Graphics `drawFunction` (2 pt steps over the visible
+  rect), Metal `appendFunction`, `GeometryEval.plotCrossings` and hit-testing
+  in `SketchModel_Geometry` each sample the expression separately.
+- Parameter objects exist and drive calculations, but plot expressions cannot
+  read them. Script View has only `Function("…")` (alias `Plot`), and the script
+  writer leaves `.graph` extras out as a comment. Help has no graph pages.
+
+### Phase 0 — Foundations (items 83–87)
+
+Every later feature builds on these; they also remove today's fixed-range and
+copied-expression limits.
+
+| # | Feature | Design | Where | Effort |
+| --- | --- | --- | --- | --- |
+| 83 | Shared sampled-curve layer | One sampler returns polyline pieces with break runs at poles and domain gaps and refines where curvature is high, cached per expression, kind, domain, zoom and `objectsRevision`. Core Graphics, Metal, hit-testing, crossings, root finding and export consume the same pieces instead of sampling separately. | new `Model/Geometry/EvalPath_Sampled.swift` or `Model/Evaluation/`; `CanvasDrawing_Objects`, `MetalCanvas`, `SketchModel_Geometry` | M |
+| 84 | Graph extras reference their plot | `GraphFeature` carries the source plot `UUID` with the old expression as a decoded fallback; editing the plot updates every extra, and deleting a plot prunes its extras as it does other dependents. The script writer round-trips extras. Wire-tag change: `SketchDocument` revision 2 and a migration decoding the revision-1 string cases. | `GraphFeature.swift`, `GeometryEval_Graphs.swift`, `SketchModel_Construction.swift`, `SketchModel_Editing.swift`, `Script_Writing.swift`, `Document.swift` migration | S–M |
+| 85 | Editable expressions and validation | A function plot's expression is editable in the inspector (live parse, undoable, shown as `y = …`). `FunctionSheet` reports a parse error inline instead of only disabling Plot; function names complete. | `InspectorSections.swift`, `InspectorBindings_Editors.swift`, `FunctionSheet.swift` | S |
+| 86 | Plot domain and visible-window sampling | An optional `[xMin, xMax]` per plot (default: visible window), editable in the inspector. Derivative, integral, table and root finding use the parent's domain and the visible bounds instead of constants; derivatives break at asymptotes; tables follow from/to/step without the 200-row cap. Additive decode on the plot payload. | `ObjectModel.swift`, `GeometryEval_Graphs.swift`, `SketchModel_Geometry.swift`, inspector | M |
+| 87 | Parameters and named functions in expressions | First, plot expressions resolve parameter objects by label (`a sin(b x)` updates as the slider moves; the evaluation cache is keyed on `objectsRevision` and the evaluation settings). Then named definitions `f(x) = …` stored as objects and usable in any plot or calculation (`f(2x) + 1`, derivatives of `f`). | `Expression.swift`, `GeometryEval_Graphs.swift`, script syntax, inspector | M (parameters) / L (named functions) |
+
+**Exit criteria:** panning or zooming does not re-sample a plot more than once
+per frame; editing a plot's expression updates its derivative, integral,
+tangent and table; a derivative of `tan x` draws no pole spikes; `a sin(b x)`
+follows two sliders; roots outside [−20, 20] and touching roots are found in the
+visible window.
+
+### Phase 1 — Classroom essentials (items 88–93)
+
+| # | Feature | Design | Effort |
+| --- | --- | --- | --- |
+| 88 | Riemann sums | `GraphFeature.riemannSum(source, from, to, n, rule)` with left, right, midpoint and trapezoid rules; rectangles drawn under the curve; `n` editable in the inspector or driven by a parameter; the card shows the sum and, when the integral exists, the exact value. | S–M |
+| 89 | Area between two curves | Fill and compute ∫(f − g) between two selected plots over [a, b], with intersection-aware bounds. | M |
+| 90 | Extrema and inflection points | Commands scan f′ and f″ and attach labelled points like Find Roots; the root finder also catches touching roots by refining local minima of \|f\|. | S |
+| 91 | Hover readout and point on curve | Hovering a plot shows `(x, f(x))` near the pointer; the Point tool on a plot creates a point attached to the curve that can be dragged along it. | S–M (needs 83) |
+| 92 | Value table upgrades | Multiple functions as columns, copy as TSV/CSV, print, and rows derived from the step rather than a hard cap. | S–M |
+| 93 | Graph help pages and VoiceOver | Help pages for plotting, derivative, integral, tangent, table and roots generated from the same command tables, in English and Vietnamese; a spoken plot description (expression, domain, range). | S |
+
+**Exit criteria:** a teacher can shade a Riemann sum with 6 rectangles, show the
+exact integral beside it, and drag the slider that sets `n`; a function with a
+touching root at 0.37 returns that root; hovering `sin x` reads its value at the
+pointer.
+
+### Phase 2 — New curve families (items 94–97)
+
+| # | Feature | Design | Effort |
+| --- | --- | --- | --- |
+| 94 | Polar plots `r = f(θ)` | New plot payload; `θ` or `theta` as the variable; θ range defaulting to 0…2π; reuses 83 and the existing polar grid and coordinate systems. Script `PolarPlot("2 sin(3θ)")`. | M |
+| 95 | Parametric curves `(x(t), y(t))` | Two expressions and `t ∈ [a, b]`; covers ellipses, cycloids and Lissajous figures; same sampled path, intersections and point-on-curve. | M–L |
+| 96 | Implicit curves `f(x, y) = 0` | Parse both sides as `lhs − rhs`; marching squares over the visible rect with adaptive refinement; gives conics from equations (`x^2/9 + y^2/4 = 1`), level sets and circles. Depends on 83. | L |
+| 97 | Inequalities and shaded regions | `y ≤ f(x)` and bands between two curves, drawn with clipped shading; built on the implicit and region machinery. | M–L (after 96) |
+
+**Exit criteria:** `sin(3θ)` draws a three-petal rose on the polar grid;
+`(cos t, sin t)` draws a circle that a point can ride; `x^2/9 + y^2/4 = 1`
+draws an ellipse; each new plot kind is in the menu, palette, script, Help and
+exported formats.
+
+### Phase 3 — Calculus studio and beyond (items 98–100)
+
+| # | Feature | Design | Effort |
+| --- | --- | --- | --- |
+| 98 | Taylor polynomials | Overlay `Pₙ(x)` around a chosen centre with an editable degree; shows convergence. | M |
+| 99 | Arc length measurement | Numeric ∫√(1 + f′²) over a plot's domain, reported as a measurement card. | S–M |
+| 100 | Slope fields | `y′ = f(x, y)` direction field with optional RK4 solution curves from initial points; needs the two-variable expressions from 96. | L |
+| — | 3D surfaces | `z = f(x, y)` follows the 3D plan below once its projection and viewport exist. | L+ |
+
+**Exit criteria:** a Taylor overlay at *a* = 0 with degree 1, 3 and 5 visibly
+tightens around `sin x`; the arc length of `x^2` over [0, 1] reads 1.479; a
+slope field for `y′ = x − y` carries a solution curve through a chosen point.
+
+### Rules for every graph feature
+
+- New object kinds wire through the four places (`AGENTS.md §3`). New enum
+  cases or changed payloads bump `SketchDocument.currentVersion` (today 1) with
+  a migration and round-trip plus old-file decode tests.
+- Commands join `SketchCommand` (or `ConstructCommand`), so the palette and the
+  Graph menu pick them up together; titles use `String(localized:)` with
+  Vietnamese entries, and `Scripts/check-strings.py` gates translations and
+  references.
+- Each feature lands in Script View (catalog, runner, writer, completion
+  templates), Help, and a debug `--screenshot` scene showing plots and extras.
+- Pure-value tests cover sampling, domain rules, root finding, the expression
+  grammar, script and document migration. No new dependencies.
+- Sampled plots are cached (83): a pan or zoom re-samples at most once per
+  frame, and hit tests and crossings never walk the expression string per
+  query.
+
+### Risks and open questions
+
+- **Sampling cost.** Implicit curves and adaptive sampling can dominate a frame
+  on large windows. The sampled-curve cache and a cap on refinement depth are
+  the mitigation; check against `--stress` and `--screenshot`.
+- **Parser growth.** Named functions and two-variable expressions touch every
+  consumer of `Expression` (measurements, calculations, scripts, GeoGebra
+  interchange). Two-variable support should be a second entry point rather than
+  a change to the one-variable evaluator.
+- **Schema churn.** Item 84 and every new plot kind are wire changes; do them in
+  one revision if they land together, or separate revisions if not.
+- Open: which curve family comes first — polar, parametric or implicit. Polar is
+  the smallest and pairs with the existing polar grid; implicit unlocks conics
+  from equations and is the largest.
+- Open: should parameter sliders drive plots before the classroom tools
+  (88–91) or after?
+- Open: whether named functions are a general definition object or scoped to
+  graph expressions.
 
 ## Script command completion (item 82)
 
