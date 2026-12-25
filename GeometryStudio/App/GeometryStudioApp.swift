@@ -62,6 +62,9 @@ struct GeometryStudioApp: App {
         Window("About Geometry Studio", id: "about") {
             AboutView()
         }
+        // Like the standard About panel: no title bar text, just the window
+        // controls over the identity layout, sized to its content.
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
     }
 }
