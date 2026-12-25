@@ -272,7 +272,13 @@ struct CommandPalettePanel: View {
         }
         onClose()
         // Let the panel close before a command opens another sheet.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+        Task { @MainActor in
+            do {
+                try await Task.sleep(for: .milliseconds(50))
+            } catch {
+                // Cancellation means the window is going away, so run nothing.
+                return
+            }
             command.action()
         }
     }

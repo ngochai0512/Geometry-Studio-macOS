@@ -418,7 +418,13 @@ struct ContentView: View {
         newDocument(contentType: SketchFileDocument.defaultContentType)
         // A failed or abandoned new-document action must not turn the next
         // ordinary new sketch into the starter sample.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        Task { @MainActor in
+            do {
+                try await Task.sleep(for: .seconds(2))
+            } catch {
+                // Cancellation means the window is gone, so nothing is left to clear.
+                return
+            }
             if TemplateLibrary.pending != nil {
                 TemplateLibrary.pending = nil
             }
