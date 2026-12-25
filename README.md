@@ -1,5 +1,4 @@
 # Geometry Studio
-
 **A native macOS sketchpad for exploring geometry by drawing it.**
 
 Draw points, lines, circles, and polygons — then drag a free point and watch the whole construction move with it. Measure it, transform it, graph it, animate it. Geometry Studio is for building intuition, not just static diagrams.
@@ -55,7 +54,10 @@ Start typing a command in Script View and a suggestion list appears: Return or T
 
 A few thoughtful touches: smart guides and snapping with haptics (switch haptics off in Settings), ⌘K command palette, a double-click object action menu, named undo history (80 steps), construction protocol, ten point marker shapes with a default in Settings, math labels (`x^{2}`, `\alpha`, `\overline{AB}`), light/dark/paper canvas themes, a customizable toolbar (View > Customize Toolbar…, or right-click the toolbar, to reorder, hide and restore items), and VoiceOver descriptions.
 
-![Settings](Screenshots/settings.png)
+| Canvas | Appearance |
+| -------- | ------- |
+| ![Canvas settings](Screenshots/settings_canvas.png) | ![Appearance settings](Screenshots/settings_appearance.png) |
+
 
 ## Getting started
 
