@@ -11,9 +11,8 @@ struct DocumentWorkspace: View {
     @Environment(\.documentConfiguration) private var configuration
     @Environment(\.openDocument) private var openDocument
     @Environment(\.dismiss) private var dismiss
-    /// A checkpoint awaiting the user's decision, and whether its prompt is up.
+    /// A checkpoint awaiting the user's decision.
     @State private var pendingRecovery: RecoveryCheckpoint?
-    @State private var showsRecovery = false
 
     /// Creates the workspace for one document, building the model once from
     /// `document.sketch` and keeping it in `@State` for the window's lifetime.
@@ -58,31 +57,6 @@ struct DocumentWorkspace: View {
             }
             .task(id: model.document) {
                 await checkpointAfterEdits()
-            }
-            .onChange(of: showsRecovery) { _, shown in
-                // A dismissed prompt keeps its checkpoint for the next launch,
-                // so editing can resume writing fresh checkpoints.
-                if !shown {
-                    pendingRecovery = nil
-                }
-            }
-            .confirmationDialog(
-                "Recover Unsaved Changes?",
-                isPresented: $showsRecovery,
-                titleVisibility: .visible,
-                presenting: pendingRecovery
-            ) { checkpoint in
-                Button("Recover") {
-                    model.adopt(checkpoint.sketch)
-                    RecoveryStore.discard(for: identity)
-                }
-                Button("Discard", role: .destructive) {
-                    RecoveryStore.discard(for: identity)
-                }
-            } message: { checkpoint in
-                Text(verbatim: String(format: String(localized: "Geometry Studio closed before saving “%@” at %@."),
-                            checkpoint.title,
-                            checkpoint.savedAt.formatted(date: .abbreviated, time: .shortened)))
             }
             .alert(
                 "Recovered Damaged Sketch",
@@ -142,10 +116,48 @@ struct DocumentWorkspace: View {
                                      fileModified: fileModifiedDate(),
                                      current: model.document) {
             pendingRecovery = checkpoint
-            showsRecovery = true
+            let response = await presentRecoveryPrompt(for: checkpoint)
+            if response == .alertSecondButtonReturn {
+                model.adopt(checkpoint.sketch)
+                RecoveryStore.discard(for: identity)
+            } else if response == .alertFirstButtonReturn {
+                RecoveryStore.discard(for: identity)
+            }
+            pendingRecovery = nil
             return
         }
         await reopenLastDocumentIfAppropriate()
+    }
+
+    /// Presents the recovery checkpoint as a native sheet alert with only
+    /// Recover and Discard, so the system does not append an implicit Cancel.
+    @MainActor
+    private func presentRecoveryPrompt(for checkpoint: RecoveryCheckpoint)
+        async -> NSApplication.ModalResponse {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(localized: "Recover Unsaved Changes?")
+        alert.informativeText = String(
+            format: String(localized: "Geometry Studio closed before saving “%@” at %@."),
+            checkpoint.title,
+            checkpoint.savedAt.formatted(date: .abbreviated, time: .shortened)
+        )
+        // NSAlert lays buttons out right to left, so Discard is added first to
+        // read "Recover, Discard"; Recover takes Return as the default button.
+        let discard = alert.addButton(withTitle: String(localized: "Discard"))
+        discard.hasDestructiveAction = true
+        discard.keyEquivalent = ""
+        let recover = alert.addButton(withTitle: String(localized: "Recover"))
+        recover.keyEquivalent = "\r"
+        guard let window = NSApp.keyWindow
+            ?? NSApp.windows.first(where: { $0.isVisible && $0.styleMask.contains(.titled) }) else {
+            return alert.runModal()
+        }
+        return await withCheckedContinuation { continuation in
+            alert.beginSheetModal(for: window) { response in
+                continuation.resume(returning: response)
+            }
+        }
     }
 
     /// Writes a recovery checkpoint five seconds after the last edit, so a crash
