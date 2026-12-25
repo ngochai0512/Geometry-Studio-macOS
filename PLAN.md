@@ -467,8 +467,8 @@ slope field for `y′ = x − y` carries a solution curve through a chosen point
 
 ## Script command completion (item 82)
 
-**Status:** implemented across all six phases — `Model/ScriptCatalog.swift`,
-`Model/ScriptCompletion.swift`, `View/Script/ScriptEditor.swift`,
+**Status:** implemented across all six phases — `Model/Script/ScriptCatalog.swift`,
+`Model/Script/Completion/ScriptCompletion.swift`, `View/Script/ScriptEditor.swift`,
 `View/Script/ScriptCompletionPanel.swift`, the Script commands Help topic and
 the README section.
 
@@ -535,7 +535,7 @@ diacritic-insensitively but insert exactly. The list caps at 12 rows.
   count, variadic flag and produced kind. The runner switches on the id with no
   `default`, so the compiler keeps the registry and the executor in step; error
   messages keep the user's typed spelling.
-- **Pure engine.** `Model/ScriptCompletion.swift` returns the replacement
+- **Pure engine.** `Model/Script/Completion/ScriptCompletion.swift` returns the replacement
   range, ranked suggestions and the template; it takes a value snapshot of the
   sketch so tests need no window.
 - **One editor.** `View/Script/ScriptEditor.swift` wraps `NSTextView`
