@@ -19,7 +19,7 @@ extension SketchModel {
             return SketchScript.Result(created: [], skipped: 0, error: error)
         } catch {
             // The parser throws only ScriptError; this keeps the call total.
-            let message = "The script could not be read"
+            let message = Strings.Script.unreadableScript
             statusMessage = message
             return SketchScript.Result(created: [], skipped: 0,
                                        error: SketchScript.ScriptError(line: 0, message: message))
@@ -30,11 +30,12 @@ extension SketchModel {
         if let error = result.error {
             statusMessage = error.localizedDescription
         } else if result.created.isEmpty {
-            statusMessage = result.skipped > 0 ? "Script already built" : "Script has no statements"
+            statusMessage = result.skipped > 0
+                ? Strings.Status.scriptAlreadyBuilt
+                : Strings.Status.scriptHasNoStatements
         } else {
             selection = result.created
-            let count = result.created.count
-            statusMessage = "Script added \(count) object\(count == 1 ? "" : "s")"
+            statusMessage = Strings.Status.scriptAdded(result.created.count)
         }
         return result
     }
@@ -69,7 +70,7 @@ private struct ScriptRunner {
                     created: created,
                     skipped: skipped,
                     error: SketchScript.ScriptError(line: statement.line,
-                                                    message: "The statement failed")
+                                                    message: Strings.Script.statementFailed)
                 )
             }
         }
@@ -82,7 +83,7 @@ private struct ScriptRunner {
         if let name = statement.name {
             if bindings[name] != nil {
                 throw SketchScript.ScriptError(line: statement.line,
-                                               message: "\(name) is defined twice")
+                                               message: Strings.Script.definedTwice(name))
             }
             // A name the sketch already answers to needs no second object.
             if let existing = objectMatching(label: name) {
@@ -96,7 +97,7 @@ private struct ScriptRunner {
         if let name = statement.name {
             guard case .object(let id) = value else {
                 throw SketchScript.ScriptError(line: statement.line,
-                                               message: "\(name) must name an object")
+                                               message: Strings.Script.mustNameAnObject(name))
             }
             bindings[name] = id
         }
@@ -116,7 +117,8 @@ private struct ScriptRunner {
             return .object(try newPoint(x: x, y: y, label: label))
         case .reference(let name):
             guard let id = resolve(name) else {
-                throw SketchScript.ScriptError(line: line, message: "Unknown object \(name)")
+                throw SketchScript.ScriptError(line: line,
+                                               message: Strings.Script.unknownObject(name))
             }
             return .object(id)
         case .call(let name, let arguments):
@@ -141,7 +143,7 @@ private struct ScriptRunner {
                                     label: String?) throws -> UUID {
         guard let spec = ScriptCatalog.command(named: name) else {
             throw SketchScript.ScriptError(line: line,
-                                            message: "Unknown command \(name)")
+                                            message: Strings.Script.unknownCommand(name))
         }
         let signature = name
         switch spec.id {
@@ -169,7 +171,7 @@ private struct ScriptRunner {
             guard list.count == 2 || list.count == 3 else {
                 throw SketchScript.ScriptError(
                     line: line,
-                    message: "\(signature) takes two objects and an optional solution number"
+                    message: Strings.Script.takesTwoObjectsAndSolution(signature)
                 )
             }
             let first = try pathArgument(list, 0, signature, line: line)
@@ -180,7 +182,7 @@ private struct ScriptRunner {
                 guard raw.isFinite, raw >= 1, raw <= 100 else {
                     throw SketchScript.ScriptError(
                         line: line,
-                        message: "\(signature) needs a solution number from 1 to 100"
+                        message: Strings.Script.needsSolutionNumber(signature)
                     )
                 }
                 index = Int(raw) - 1
@@ -202,7 +204,7 @@ private struct ScriptRunner {
             }
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature) needs a point and a straight object"
+                message: Strings.Script.needsPointAndStraight(signature)
             )
 
         case .parallelLine:
@@ -219,7 +221,7 @@ private struct ScriptRunner {
             }
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature) needs a point and a straight object"
+                message: Strings.Script.needsPointAndStraight(signature)
             )
 
         case .angleBisector:
@@ -246,7 +248,7 @@ private struct ScriptRunner {
                 guard radius.isFinite, radius > 0 else {
                     throw SketchScript.ScriptError(
                         line: line,
-                        message: "\(signature) needs a radius above zero"
+                        message: Strings.Script.needsRadiusAboveZero(signature)
                     )
                 }
                 let unit = max(model.settings.lengthUnit.perUnit, 1e-6)
@@ -277,7 +279,7 @@ private struct ScriptRunner {
             guard list.count >= 3 else {
                 throw SketchScript.ScriptError(
                     line: line,
-                    message: "\(signature) needs at least three points"
+                    message: Strings.Script.needsAtLeastThreePoints(signature)
                 )
             }
             var vertices: [UUID] = []
@@ -310,7 +312,7 @@ private struct ScriptRunner {
             guard list.count == 2 || list.count == 3 else {
                 throw SketchScript.ScriptError(
                     line: line,
-                    message: "\(signature) takes two objects and an optional tangent number"
+                    message: Strings.Script.takesTwoObjectsAndTangent(signature)
                 )
             }
             let first = try objectArgument(list, 0, signature, line: line)
@@ -321,7 +323,7 @@ private struct ScriptRunner {
                 guard raw.isFinite, raw >= 1, raw <= 100 else {
                     throw SketchScript.ScriptError(
                         line: line,
-                        message: "\(signature) needs a tangent number from 1 to 100"
+                        message: Strings.Script.needsTangentNumber(signature)
                     )
                 }
                 index = Int(raw) - 1
@@ -339,7 +341,7 @@ private struct ScriptRunner {
             }
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature) needs a point and a circle, or two circles"
+                message: Strings.Script.needsPointAndCircle(signature)
             )
 
         case .radicalAxis:
@@ -356,7 +358,7 @@ private struct ScriptRunner {
             guard let kind = spec.measureKind else {
                 throw SketchScript.ScriptError(
                     line: line,
-                    message: "\(signature) is not a measurement"
+                    message: Strings.Script.notAMeasurement(signature)
                 )
             }
             return try newMeasurement(kind: kind, signature: signature,
@@ -368,7 +370,7 @@ private struct ScriptRunner {
             guard Expression(expression) != nil else {
                 throw SketchScript.ScriptError(
                     line: line,
-                    message: "\(signature) cannot read \(SketchScript.quoted(expression))"
+                    message: Strings.Script.cannotRead(signature, SketchScript.quoted(expression))
                 )
             }
             return append(kind: .functionPlot(expression), label: label ?? "")
@@ -402,7 +404,7 @@ private struct ScriptRunner {
             let id = try pathArgument(single, 0, signature, line: line)
             guard isPolygon(id) else {
                 throw SketchScript.ScriptError(line: line,
-                                               message: "\(signature) needs a polygon")
+                                               message: Strings.Script.needsPolygon(signature))
             }
             refs = [id]
         case .circumference:
@@ -467,7 +469,7 @@ private struct ScriptRunner {
         guard list.count == count else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature) takes \(count) argument\(count == 1 ? "" : "s")"
+                message: Strings.Script.takesArguments(signature, count)
             )
         }
         return list
@@ -478,13 +480,14 @@ private struct ScriptRunner {
                                          _ signature: String, line: Int) throws -> UUID {
         guard index < list.count else {
             throw SketchScript.ScriptError(line: line,
-                                           message: "\(signature) needs more arguments")
+                                           message: Strings.Script.needsMoreArguments(signature))
         }
         let value = try evaluate(list[index], line: line)
         guard case .object(let id) = value else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature): \(describe(list[index])) is not an object"
+                message: Strings.Script.notAKind(signature, describe(list[index]),
+                                                 Strings.Script.anObject)
             )
         }
         return id
@@ -497,7 +500,8 @@ private struct ScriptRunner {
         guard isPoint(id) else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature): \(describe(list[index])) is not a point"
+                message: Strings.Script.notAKind(signature, describe(list[index]),
+                                                 Strings.Script.aPoint)
             )
         }
         return id
@@ -510,7 +514,8 @@ private struct ScriptRunner {
         guard model.evaluated(id).path != nil else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature): \(describe(list[index])) is not a path"
+                message: Strings.Script.notAKind(signature, describe(list[index]),
+                                                 Strings.Script.aPath)
             )
         }
         return id
@@ -523,7 +528,8 @@ private struct ScriptRunner {
         guard straightObject(id) != nil else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature): \(describe(list[index])) is not a straight object"
+                message: Strings.Script.notAKind(signature, describe(list[index]),
+                                                 Strings.Script.aStraightObject)
             )
         }
         return id
@@ -536,7 +542,8 @@ private struct ScriptRunner {
         guard isCircle(id) else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature): \(describe(list[index])) is not a circle"
+                message: Strings.Script.notAKind(signature, describe(list[index]),
+                                                 Strings.Script.aCircle)
             )
         }
         return id
@@ -549,7 +556,8 @@ private struct ScriptRunner {
         guard let path = model.evaluated(id).path, case .arc = path else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature): \(describe(list[index])) is not an arc"
+                message: Strings.Script.notAKind(signature, describe(list[index]),
+                                                 Strings.Script.anArc)
             )
         }
         return id
@@ -560,13 +568,14 @@ private struct ScriptRunner {
                                          _ signature: String, line: Int) throws -> Double {
         guard index < list.count else {
             throw SketchScript.ScriptError(line: line,
-                                           message: "\(signature) needs more arguments")
+                                           message: Strings.Script.needsMoreArguments(signature))
         }
         let value = try evaluate(list[index], line: line)
         guard case .number(let number) = value else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature): \(describe(list[index])) is not a number"
+                message: Strings.Script.notAKind(signature, describe(list[index]),
+                                                 Strings.Script.aNumber)
             )
         }
         return number
@@ -577,13 +586,14 @@ private struct ScriptRunner {
                                        _ signature: String, line: Int) throws -> String {
         guard index < list.count else {
             throw SketchScript.ScriptError(line: line,
-                                           message: "\(signature) needs more arguments")
+                                           message: Strings.Script.needsMoreArguments(signature))
         }
         let value = try evaluate(list[index], line: line)
         guard case .text(let text) = value else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: "\(signature): \(describe(list[index])) is not text"
+                message: Strings.Script.notAKind(signature, describe(list[index]),
+                                                 Strings.Script.text)
             )
         }
         return text
@@ -601,7 +611,7 @@ private struct ScriptRunner {
         case .text(let text):
             return SketchScript.quoted(text)
         case .coordinates:
-            return "a coordinate pair"
+            return Strings.Script.aCoordinatePair
         case .call(let name, _):
             return "\(name)(…)"
         }

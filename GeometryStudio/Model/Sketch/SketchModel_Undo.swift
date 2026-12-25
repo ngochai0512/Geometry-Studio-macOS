@@ -7,7 +7,7 @@ extension SketchModel {
     /// Records the state before a change and registers its inverse, named `action` in menus.
     /// `coalescing` folds continuous edits into the step that started them while the same key
     /// keeps arriving within 1.2 seconds; a group already open is left alone.
-    func checkpoint(_ action: String = "Change", coalescing key: String? = nil) {
+    func checkpoint(_ action: String = Strings.Undo.defaultAction, coalescing key: String? = nil) {
         guard !openGroup else {
             return
         }
@@ -97,7 +97,9 @@ extension SketchModel {
                 model.restore(current, action: action)
             }
             undoManager.setActionName(action)
-            statusMessage = undoManager.isUndoing ? "Undo \(action)" : "Redo \(action)"
+            statusMessage = undoManager.isUndoing
+                ? Strings.Status.undoAction(action)
+                : Strings.Status.redoAction(action)
         }
         // Refresh the views that show undo state.
         scheduleUndoRefresh()

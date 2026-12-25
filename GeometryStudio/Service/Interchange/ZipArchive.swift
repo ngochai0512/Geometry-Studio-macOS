@@ -116,7 +116,7 @@ enum ZipArchive {
         for _ in 0..<count {
             guard cursor + 46 <= bytes.count,
                   uint32(bytes, cursor) == 0x0201_4b50 else {
-                throw Failure.corruptArchive("central directory entry is missing")
+                throw Failure.corruptArchive(String(localized: "central directory entry is missing"))
             }
             let flags = uint16(bytes, cursor + 8)
             let method = uint16(bytes, cursor + 10)
@@ -129,7 +129,7 @@ enum ZipArchive {
             let localOffset = Int(uint32(bytes, cursor + 42))
             let nameStart = cursor + 46
             guard nameStart + nameLength <= bytes.count else {
-                throw Failure.corruptArchive("an entry name runs past the file")
+                throw Failure.corruptArchive(String(localized: "an entry name runs past the file"))
             }
             let name = String(decoding: bytes[nameStart..<nameStart + nameLength], as: UTF8.self)
             cursor = nameStart + nameLength + extraLength + commentLength
@@ -156,7 +156,7 @@ enum ZipArchive {
             }
             totalSize += uncompressedSize
             guard totalSize <= maximumTotalSize else {
-                throw Failure.tooLarge("archive")
+                throw Failure.tooLarge(String(localized: "archive"))
             }
             entries.append(IndexEntry(name: name,
                                       method: method,
@@ -180,7 +180,8 @@ enum ZipArchive {
     static func entry(named name: String, in data: Data) throws -> Entry {
         let index = try index(in: data)
         guard let entry = index.first(where: { $0.name == name }) else {
-            throw Failure.corruptArchive("the archive has no \(name)")
+            throw Failure.corruptArchive(String(format: String(localized: "the archive has no %@"),
+                                               name))
         }
         return try read(entry, bytes: [UInt8](data))
     }
@@ -191,13 +192,15 @@ enum ZipArchive {
         // extra field before the bytes.
         guard entry.localOffset + 30 <= bytes.count,
               uint32(bytes, entry.localOffset) == 0x0403_4b50 else {
-            throw Failure.corruptArchive("entry \(entry.name) has no local header")
+            throw Failure.corruptArchive(String(format: String(localized: "entry %@ has no local header"),
+                                               entry.name))
         }
         let localNameLength = Int(uint16(bytes, entry.localOffset + 26))
         let localExtraLength = Int(uint16(bytes, entry.localOffset + 28))
         let payloadStart = entry.localOffset + 30 + localNameLength + localExtraLength
         guard payloadStart + entry.compressedSize <= bytes.count else {
-            throw Failure.corruptArchive("entry \(entry.name) runs past the file")
+            throw Failure.corruptArchive(String(format: String(localized: "entry %@ runs past the file"),
+                                               entry.name))
         }
         let payload = Data(bytes[payloadStart..<payloadStart + entry.compressedSize])
 
@@ -205,7 +208,7 @@ enum ZipArchive {
         switch entry.method {
         case 0:
             guard entry.compressedSize == entry.uncompressedSize else {
-                throw Failure.corruptArchive("a stored entry has mismatched sizes")
+                throw Failure.corruptArchive(String(localized: "a stored entry has mismatched sizes"))
             }
             contents = payload
         case 8:
@@ -214,7 +217,8 @@ enum ZipArchive {
             throw Failure.unsupportedCompression(entry.method)
         }
         guard crc32(contents) == entry.checksum else {
-            throw Failure.corruptArchive("entry \(entry.name) failed its checksum")
+            throw Failure.corruptArchive(String(format: String(localized: "entry %@ failed its checksum"),
+                                               entry.name))
         }
         return Entry(name: entry.name, data: contents)
     }
@@ -257,7 +261,7 @@ enum ZipArchive {
             }
             totalSize += entry.data.count
             guard totalSize <= maximumTotalSize else {
-                throw Failure.tooLarge("archive")
+                throw Failure.tooLarge(String(localized: "archive"))
             }
         }
         // Leave room for headers and the central directory inside 32-bit
@@ -393,7 +397,7 @@ enum ZipArchive {
             }
         }
         guard written == size else {
-            throw Failure.corruptArchive("a deflated entry did not expand to its stated size")
+            throw Failure.corruptArchive(String(localized: "a deflated entry did not expand to its stated size"))
         }
         return Data(output)
     }

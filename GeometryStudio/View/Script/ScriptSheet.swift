@@ -327,14 +327,14 @@ struct ScriptSheet: View {
         }
         do {
             let count = try SketchScript.statements(in: text).count
-            return StatusInfo(message: "\(count) statement\(count == 1 ? "" : "s")",
+            return StatusInfo(message: Strings.Script.statementCount(count),
                               tone: .normal, line: nil)
         } catch let error as SketchScript.ScriptError {
             return StatusInfo(message: error.localizedDescription,
                               tone: .error,
                               line: error.line > 0 ? error.line : nil)
         } catch {
-            return StatusInfo(message: "The script could not be read",
+            return StatusInfo(message: Strings.Script.unreadableScript,
                               tone: .error, line: nil)
         }
     }

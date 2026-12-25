@@ -63,7 +63,7 @@ extension SketchModel {
         }
         animationPointID = id
         startAnimationClock()
-        statusMessage = "Animating \(objectByID(id)?.label ?? "point") — choose Animate again to pause"
+        statusMessage = Strings.Status.animating(objectByID(id)?.label ?? Strings.Status.pointFallback)
     }
 
     /// Moves the animated point one step at the current speed and direction.
@@ -132,13 +132,15 @@ extension SketchModel {
             return
         }
         advance(pointID: id)
-        statusMessage = "Stepped \(objectByID(id)?.label ?? "point")"
+        statusMessage = Strings.Status.stepped(objectByID(id)?.label ?? Strings.Status.pointFallback)
     }
 
     /// Flips the playback direction; points on a path also turn round at each end of it.
     func reverseAnimation() {
         animationDirection = animationDirection >= 0 ? -1 : 1
-        statusMessage = animationDirection > 0 ? "Animation forward" : "Animation reverse"
+        statusMessage = animationDirection > 0
+            ? Strings.Status.animationForward
+            : Strings.Status.animationReverse
     }
 
     /// Starts or stops tracing the selection.
@@ -158,7 +160,7 @@ extension SketchModel {
             for id in selection {
                 tracedIDs.insert(id)
             }
-            statusMessage = "Tracing \(selection.count) object\(selection.count == 1 ? "" : "s")"
+            statusMessage = Strings.Status.objectsTracing(selection.count)
         }
     }
 

@@ -58,7 +58,7 @@ extension InspectorView {
         Binding(
             get: { model.selectedObjects.first?.style.lineWidth ?? 1.5 },
             set: { value in
-                applyToSelection("Change Line Width", coalescing: "line-width") {
+                applyToSelection(Strings.Undo.changeLineWidth, coalescing: "line-width") {
                     $0.style.lineWidth = value
                 }
             }
@@ -69,7 +69,7 @@ extension InspectorView {
         Binding(
             get: { model.selectedObjects.first?.style.dash ?? .solid },
             set: { value in
-                applyToSelection("Change Dash") {
+                applyToSelection(Strings.Undo.changeDash) {
                     $0.style.dash = value
                 }
             }
@@ -80,7 +80,7 @@ extension InspectorView {
         Binding(
             get: { model.selectedObjects.first(where: { $0.isPointLike })?.style.pointShape ?? .filled },
             set: { value in
-                applyToPointSelection("Change Point Shape") {
+                applyToPointSelection(Strings.Undo.changePointShape) {
                     $0.style.pointShape = value
                 }
             }
@@ -91,7 +91,7 @@ extension InspectorView {
         Binding(
             get: { model.selectedObjects.first(where: { $0.isPointLike })?.style.pointSize ?? 5.5 },
             set: { value in
-                applyToPointSelection("Change Point Size") {
+                applyToPointSelection(Strings.Undo.changePointSize) {
                     $0.style.pointSize = value
                 }
             }
@@ -107,7 +107,7 @@ extension InspectorView {
         Binding(
             get: { model.selectedObjects.first?.style.tickCount ?? 0 },
             set: { value in
-                applyToSelection("Change Tick Marks") {
+                applyToSelection(Strings.Undo.changeTickMarks) {
                     $0.style.tickCount = min(max(value, 0), 3)
                 }
             }
@@ -118,7 +118,7 @@ extension InspectorView {
         Binding(
             get: { model.selectedObjects.first?.style.angleMarker ?? .arc },
             set: { value in
-                applyToSelection("Change Angle Marker") {
+                applyToSelection(Strings.Undo.changeAngleMarker) {
                     $0.style.angleMarker = value
                 }
             }
@@ -129,7 +129,7 @@ extension InspectorView {
         Binding(
             get: { model.selectedObjects.first?.style.fillOpacity ?? 0.1 },
             set: { value in
-                applyToSelection("Change Fill", coalescing: "fill") {
+                applyToSelection(Strings.Undo.changeFill, coalescing: "fill") {
                     $0.style.fillOpacity = value
                 }
             }
@@ -140,7 +140,7 @@ extension InspectorView {
         Binding(
             get: { model.selectedObjects.first?.arcFill ?? .none },
             set: { value in
-                applyToSelection("Change Arc Fill") {
+                applyToSelection(Strings.Undo.changeArcFill) {
                     $0.arcFill = value
                 }
             }
@@ -156,7 +156,7 @@ extension InspectorView {
             set: { newValue in
                 let ns = NSColor(newValue).usingColorSpace(.sRGB) ?? .black
                 let c = RGBA(Double(ns.redComponent), Double(ns.greenComponent), Double(ns.blueComponent))
-                applyToSelection("Change Color", coalescing: "colour") { $0.style.color = c }
+                applyToSelection(Strings.Undo.changeColor, coalescing: "colour") { $0.style.color = c }
             }
         )
     }

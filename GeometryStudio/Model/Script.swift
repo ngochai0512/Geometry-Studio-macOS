@@ -26,7 +26,7 @@ enum SketchScript {
         var message: String
 
         var errorDescription: String? {
-            line > 0 ? "Line \(line): \(message)" : message
+            line > 0 ? Strings.Script.line(line, message) : message
         }
     }
 
@@ -45,7 +45,7 @@ enum SketchScript {
 
         /// The message prefixed with its line number.
         var displayMessage: String {
-            line > 0 ? "Line \(line): \(message)" : message
+            line > 0 ? Strings.Script.line(line, message) : message
         }
     }
 

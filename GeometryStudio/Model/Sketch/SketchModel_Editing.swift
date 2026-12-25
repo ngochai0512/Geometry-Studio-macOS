@@ -96,7 +96,7 @@ extension SketchModel {
             objects[i].groupID = group
         }
         selection = ids
-        statusMessage = "Grouped \(ids.count) objects"
+        statusMessage = Strings.Status.objectsGrouped(ids.count)
     }
 
     /// Removes every selected group from its members. Loose objects are left
@@ -116,7 +116,7 @@ extension SketchModel {
             objects[i].groupID = nil
         }
         selection = expandedSelection(selection)
-        statusMessage = "Ungrouped \(members.count) object\(members.count == 1 ? "" : "s")"
+        statusMessage = Strings.Status.objectsUngrouped(members.count)
     }
 
     /// Empties the selection without touching the objects.
@@ -141,7 +141,7 @@ extension SketchModel {
             statusMessage = Strings.Status.lockedObjectsCannotBeDeleted
             return
         }
-        checkpoint(unlocked.count == 1 ? "Delete Object" : "Delete \(unlocked.count) Objects")
+        checkpoint(Strings.Undo.delete(unlocked.count))
         // Collect the transitive dependents so the whole construction goes.
         var doomed = Set(unlocked)
         var changed = true
@@ -163,7 +163,7 @@ extension SketchModel {
         pruneMarks(removing: doomed)
         selection = []
         draft = []
-        statusMessage = "Deleted \(doomed.count) object\(doomed.count == 1 ? "" : "s")"
+        statusMessage = Strings.Status.objectsDeleted(doomed.count)
     }
 
     /// The objects this object is built from, in the order its kind stores them.
@@ -257,12 +257,13 @@ extension SketchModel {
         // The Position fields already show x and y, so the header names the
         // kind only.
         if case .freePoint = object.kind {
-            return "Free point"
+            return String(localized: "Free point")
         }
         if case .parameter = object.kind {
             // The name is the title; keep the value and range only.
             if let separator = definition.range(of: " = ") {
-                return "Value " + String(definition[separator.upperBound...])
+                return String(format: String(localized: "Value %@"),
+                              String(definition[separator.upperBound...]))
             }
             return definition
         }
@@ -291,7 +292,7 @@ extension SketchModel {
             statusMessage = Strings.Status.lockedObjectsCannotBeHidden
             return
         }
-        checkpoint(editable.count == 1 ? "Hide Object" : "Hide \(editable.count) Objects")
+        checkpoint(Strings.Undo.hide(editable.count))
         for id in editable {
             if let i = index(of: id) {
                 objects[i].visible = false
@@ -405,11 +406,11 @@ extension SketchModel {
             return
         }
         let allLocked = selectedObjects.allSatisfy(\.isLocked)
-        checkpoint(allLocked ? "Unlock Objects" : "Lock Objects")
+        checkpoint(allLocked ? Strings.Undo.unlockObjects : Strings.Undo.lockObjects)
         for i in objects.indices where selection.contains(objects[i].id) {
             objects[i].isLocked = !allLocked
         }
-        statusMessage = allLocked ? "Objects unlocked" : "Objects locked"
+        statusMessage = allLocked ? Strings.Status.objectsUnlocked : Strings.Status.objectsLocked
     }
 
     /// Moves the selected objects above everything else in draw order.
@@ -428,7 +429,7 @@ extension SketchModel {
         guard !selection.isEmpty else {
             return
         }
-        checkpoint(toFront ? "Bring to Front" : "Send to Back")
+        checkpoint(toFront ? Strings.Undo.bringToFront : Strings.Undo.sendToBack)
         let selected = objects.filter { selection.contains($0.id) }
         let others = objects.filter { !selection.contains($0.id) }
         var ordered = toFront ? others + selected : selected + others
@@ -436,7 +437,9 @@ extension SketchModel {
             ordered[index].order = index + 1
         }
         objects = ordered
-        statusMessage = toFront ? "Selection moved to the front" : "Selection moved to the back"
+        statusMessage = toFront
+            ? Strings.Status.selectionMovedToFront
+            : Strings.Status.selectionMovedToBack
     }
 
     // MARK: duplicate, copy and paste
@@ -460,7 +463,7 @@ extension SketchModel {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setData(data, forType: sketchObjectPasteboardType)
-        statusMessage = "Copied \(payload.objects.count) object\(payload.objects.count == 1 ? "" : "s")"
+        statusMessage = Strings.Status.objectsCopied(payload.objects.count)
     }
 
     /// Copies the selection, then deletes it once the pasteboard holds it.
@@ -482,8 +485,9 @@ extension SketchModel {
             return []
         }
         let offset = inPlace ? Vec2.zero : Vec2(0.6, -0.6)
-        let pasted = insertCopied(payload, offset: offset, action: inPlace ? "Paste in Place" : "Paste Objects")
-        statusMessage = "Pasted \(pasted.count) object\(pasted.count == 1 ? "" : "s")"
+        let action = inPlace ? Strings.Undo.pasteInPlace : Strings.Undo.pasteObjects
+        let pasted = insertCopied(payload, offset: offset, action: action)
+        statusMessage = Strings.Status.objectsPasted(pasted.count)
         return pasted
     }
 
@@ -495,8 +499,9 @@ extension SketchModel {
             statusMessage = Strings.Status.selectObjectsToDuplicate
             return []
         }
-        let duplicated = insertCopied(payload, offset: Vec2(0.6, -0.6), action: "Duplicate Objects")
-        statusMessage = "Duplicated \(duplicated.count) object\(duplicated.count == 1 ? "" : "s")"
+        let duplicated = insertCopied(payload, offset: Vec2(0.6, -0.6),
+                                      action: Strings.Undo.duplicateObjects)
+        statusMessage = Strings.Status.objectsDuplicated(duplicated.count)
         return duplicated
     }
 

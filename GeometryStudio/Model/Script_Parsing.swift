@@ -55,7 +55,7 @@ extension SketchScript {
             return [Diagnostic(line: error.line, message: error.message,
                                term: nil, severity: .error)]
         } catch {
-            return [Diagnostic(line: 0, message: "The script could not be read",
+            return [Diagnostic(line: 0, message: Strings.Script.unreadableScript,
                                term: nil, severity: .error)]
         }
         var analyzer = ScriptDiagnosticAnalyzer(existing: existing,
@@ -118,7 +118,7 @@ extension SketchScript {
                     index += 1
                 }
                 guard let value = Double(text) else {
-                    throw ScriptError(line: lineNumber, message: "\(text) is not a number")
+                    throw ScriptError(line: lineNumber, message: Strings.Script.notANumber(text))
                 }
                 tokens.append(.number(value))
                 continue
@@ -129,7 +129,7 @@ extension SketchScript {
                 continue
             }
             throw ScriptError(line: lineNumber,
-                              message: "Unexpected character “\(character)”")
+                              message: Strings.Script.unexpectedCharacter(String(character)))
         }
         return tokens
     }
@@ -158,7 +158,7 @@ extension SketchScript {
             text.append(character)
             index += 1
         }
-        throw ScriptError(line: line, message: "Unterminated text")
+        throw ScriptError(line: line, message: Strings.Script.unterminatedText)
     }
 
     /// Reports whether a number can start at `index`: a digit, a dot before one,
@@ -222,7 +222,7 @@ extension SketchScript {
             guard index == tokens.count else {
                 throw SketchScript.ScriptError(
                     line: line,
-                    message: "Unexpected \(SketchScript.describe(tokens[index]))"
+                    message: Strings.Script.unexpected(SketchScript.describe(tokens[index]))
                 )
             }
             return Statement(name: name, expression: expression, line: line)
@@ -232,7 +232,8 @@ extension SketchScript {
         /// number or quoted text.
         mutating func parseExpression() throws -> SketchScript.Expression {
             guard let token = peek() else {
-                throw SketchScript.ScriptError(line: line, message: "Missing expression")
+                throw SketchScript.ScriptError(line: line,
+                                               message: Strings.Script.missingExpression)
             }
             switch token {
             case .number(let value):
@@ -251,13 +252,13 @@ extension SketchScript {
                 guard symbol == "(" else {
                     throw SketchScript.ScriptError(
                         line: line,
-                        message: "Unexpected \(SketchScript.describe(token))"
+                        message: Strings.Script.unexpected(SketchScript.describe(token))
                     )
                 }
                 index += 1
-                let x = try parseNumber(what: "x coordinate")
+                let x = try parseNumber(what: Strings.Script.xCoordinate)
                 try expectSymbol(",")
-                let y = try parseNumber(what: "y coordinate")
+                let y = try parseNumber(what: Strings.Script.yCoordinate)
                 try expectSymbol(")")
                 return .coordinates(x: x, y: y)
             }
@@ -286,7 +287,8 @@ extension SketchScript {
         /// was standing in for.
         mutating func parseNumber(what description: String) throws -> Double {
             guard case .number(let value)? = peek() else {
-                throw SketchScript.ScriptError(line: line, message: "Missing \(description)")
+                throw SketchScript.ScriptError(line: line,
+                                               message: Strings.Script.missing(description))
             }
             index += 1
             return value
@@ -295,7 +297,8 @@ extension SketchScript {
         /// Consumes the expected symbol or fails.
         mutating func expectSymbol(_ symbol: Character) throws {
             guard peekSymbol() == symbol else {
-                throw SketchScript.ScriptError(line: line, message: "Missing “\(symbol)”")
+                throw SketchScript.ScriptError(line: line,
+                                               message: Strings.Script.missingSymbol(String(symbol)))
             }
             index += 1
         }
@@ -359,14 +362,14 @@ private struct ScriptDiagnosticAnalyzer {
         if let name = statement.name {
             if defined.contains(name) {
                 report(.error, line: statement.line,
-                       message: "\(name) is defined twice", term: name)
+                       message: Strings.Script.definedTwice(name), term: name)
                 return false
             }
             defined.insert(name)
             if let product = existingProduct(named: name) {
                 bindings[name] = .product(product)
                 report(.warning, line: statement.line,
-                       message: "\(name) already exists and will be skipped",
+                       message: Strings.Script.alreadyExists(name),
                        term: name)
                 return true
             }
@@ -376,7 +379,7 @@ private struct ScriptDiagnosticAnalyzer {
             switch kind {
             case .number, .text:
                 report(.error, line: statement.line,
-                       message: "\(name) must name an object", term: name)
+                       message: Strings.Script.mustNameAnObject(name), term: name)
                 bindings[name] = kind
                 return false
             default:
@@ -408,11 +411,11 @@ private struct ScriptDiagnosticAnalyzer {
             if let product = existingProduct(named: name) {
                 return .product(product)
             }
-            report(.error, line: line, message: "Unknown object \(name)", term: name)
+            report(.error, line: line, message: Strings.Script.unknownObject(name), term: name)
             return nil
         case .call(let name, let arguments):
             guard let spec = ScriptCatalog.command(named: name) else {
-                report(.error, line: line, message: "Unknown command \(name)", term: name)
+                report(.error, line: line, message: Strings.Script.unknownCommand(name), term: name)
                 return nil
             }
             let minimum = spec.variadic ? spec.minimumArgumentCount : spec.arguments.count
@@ -420,11 +423,11 @@ private struct ScriptDiagnosticAnalyzer {
             guard arguments.count >= minimum, arguments.count <= maximum else {
                 let message: String
                 if spec.variadic {
-                    message = "\(name) needs at least \(minimum) arguments"
+                    message = Strings.Script.needsAtLeastArguments(name, minimum)
                 } else if maximum > minimum {
-                    message = "\(name) takes \(minimum) to \(maximum) arguments"
+                    message = Strings.Script.takesArgumentsRange(name, minimum, maximum)
                 } else {
-                    message = "\(name) takes \(minimum) argument\(minimum == 1 ? "" : "s")"
+                    message = Strings.Script.takesArguments(name, minimum)
                 }
                 report(.error, line: line, message: message, term: name)
                 return nil
@@ -442,7 +445,7 @@ private struct ScriptDiagnosticAnalyzer {
                         || (compatible(first, .straight) && compatible(second, .point))
                     guard valid else {
                         report(.error, line: line,
-                               message: "\(name) needs a point and a straight object",
+                               message: Strings.Script.needsPointAndStraight(name),
                                term: term(for: arguments[0]) ?? term(for: arguments[1]))
                         return nil
                     }
@@ -463,14 +466,15 @@ private struct ScriptDiagnosticAnalyzer {
                     }
                     if third != .placeholder, !compatible(third, .solutionIndex) {
                         report(.error, line: line,
-                               message: "\(name): \(describe(arguments[2])) is not a solution number",
+                               message: Strings.Script.notAKind(name, describe(arguments[2]),
+                                                                Strings.Script.aSolutionNumber),
                                term: term(for: arguments[2]))
                         return nil
                     }
                     if case .number(let raw) = arguments[2],
                        !raw.isFinite || raw < 1 || raw > 100 {
                         report(.error, line: line,
-                               message: "\(name) needs a tangent number from 1 to 100",
+                               message: Strings.Script.needsTangentNumber(name),
                                term: name)
                         return nil
                     }
@@ -480,7 +484,7 @@ private struct ScriptDiagnosticAnalyzer {
                         || (compatible(first, .circle) && compatible(second, .circle))
                     guard valid else {
                         report(.error, line: line,
-                               message: "\(name) needs a point and a circle, or two circles",
+                               message: Strings.Script.needsPointAndCircle(name),
                                term: term(for: arguments[0]) ?? term(for: arguments[1]))
                         return nil
                     }
@@ -499,7 +503,8 @@ private struct ScriptDiagnosticAnalyzer {
                 }
                 guard compatible(kind, expected) else {
                     report(.error, line: line,
-                           message: "\(name): \(describe(arguments[index])) is not \(argumentDescription(expected))",
+                           message: Strings.Script.notAKind(name, describe(arguments[index]),
+                                                            argumentDescription(expected)),
                            term: term(for: arguments[index]))
                     return nil
                 }
@@ -509,14 +514,14 @@ private struct ScriptDiagnosticAnalyzer {
                case .number(let index) = arguments[2],
                !index.isFinite || index < 1 || index > 100 {
                 report(.error, line: line,
-                       message: "\(name) needs a solution number from 1 to 100", term: name)
+                       message: Strings.Script.needsSolutionNumber(name), term: name)
                 return nil
             }
             if spec.id == .circle, arguments.count == 2,
                case .number(let radius) = arguments[1],
                !radius.isFinite || radius <= 0 {
                 report(.error, line: line,
-                       message: "\(name) needs a radius above zero", term: name)
+                       message: Strings.Script.needsRadiusAboveZero(name), term: name)
                 return nil
             }
             return .product(spec.produces)
@@ -532,7 +537,8 @@ private struct ScriptDiagnosticAnalyzer {
         switch kind {
         case .number, .text:
             report(.error, line: line,
-                   message: "\(spelling): \(describe(expression)) is not an object",
+                   message: Strings.Script.notAKind(spelling, describe(expression),
+                                                    Strings.Script.anObject),
                    term: term(for: expression))
             return nil
         default:
@@ -602,27 +608,27 @@ private struct ScriptDiagnosticAnalyzer {
     private func argumentDescription(_ argument: ScriptArgument) -> String {
         switch argument {
         case .number:
-            return "a number"
+            return Strings.Script.aNumber
         case .text:
-            return "text"
+            return Strings.Script.text
         case .point:
-            return "a point"
+            return Strings.Script.aPoint
         case .path:
-            return "a path"
+            return Strings.Script.aPath
         case .straight:
-            return "a straight object"
+            return Strings.Script.aStraightObject
         case .circle:
-            return "a circle"
+            return Strings.Script.aCircle
         case .arc:
-            return "an arc"
+            return Strings.Script.anArc
         case .polygon:
-            return "a polygon"
+            return Strings.Script.aPolygon
         case .object:
-            return "an object"
+            return Strings.Script.anObject
         case .solutionIndex:
-            return "a solution number"
+            return Strings.Script.aSolutionNumber
         case .pointOrNumber:
-            return "a point or a number"
+            return Strings.Script.aPointOrANumber
         }
     }
 
@@ -636,7 +642,7 @@ private struct ScriptDiagnosticAnalyzer {
         case .text(let text):
             return SketchScript.quoted(text)
         case .coordinates:
-            return "a coordinate pair"
+            return Strings.Script.aCoordinatePair
         case .call(let name, _):
             return "\(name)(…)"
         }

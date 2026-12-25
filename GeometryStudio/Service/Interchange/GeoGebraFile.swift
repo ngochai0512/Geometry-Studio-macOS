@@ -11,9 +11,9 @@ enum GeoGebraFile {
         var errorDescription: String? {
             switch self {
             case .missingConstruction:
-                return "The archive does not contain a construction file."
+                return String(localized: "The archive does not contain a construction file.")
             case .notAConstruction:
-                return "This file is not a GeoGebra construction."
+                return String(localized: "This file is not a GeoGebra construction.")
             }
         }
     }

@@ -62,7 +62,7 @@ enum GeoGebraXML {
         case unreadable
 
         var errorDescription: String? {
-            "The file does not contain readable XML."
+            String(localized: "The file does not contain readable XML.")
         }
     }
 

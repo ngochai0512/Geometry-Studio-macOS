@@ -16,7 +16,7 @@ extension SketchModel {
         }
         checkpoint(String(localized: "Mark Mirror"))
         marks.mirror = mirror
-        statusMessage = "Mirror marked: \(displayName(for: object))"
+        statusMessage = Strings.Status.mirrorMarked(displayName(for: object))
     }
 
     /// Marks the first selected point as the centre of rotation or dilation and reports its name.
@@ -29,7 +29,7 @@ extension SketchModel {
         }
         checkpoint(String(localized: "Mark Center"))
         marks.center = center
-        statusMessage = "Center marked: \(displayName(for: object))"
+        statusMessage = Strings.Status.centerMarked(displayName(for: object))
     }
 
     /// Marks a rotation angle from three selected points: first side, vertex, second side.
@@ -42,7 +42,8 @@ extension SketchModel {
         }
         checkpoint(String(localized: "Mark Angle"))
         marks.angle = AngleMark(a: points[0], vertex: points[1], c: points[2])
-        statusMessage = "Angle marked: \(markName(points[0])) \(markName(points[1])) \(markName(points[2]))"
+        statusMessage = Strings.Status.angleMarked(markName(points[0]), markName(points[1]),
+                                                   markName(points[2]))
     }
 
     /// Marks two selected paths as the dilation ratio: the first over the second.
@@ -63,7 +64,7 @@ extension SketchModel {
         }
         checkpoint(String(localized: "Mark Ratio"))
         marks.ratio = RatioMark(first: paths[0], second: paths[1])
-        statusMessage = "Ratio marked: \(markName(paths[0])) / \(markName(paths[1]))"
+        statusMessage = Strings.Status.ratioMarked(markName(paths[0]), markName(paths[1]))
     }
 
     /// Marks a translation vector from the first two selected points, tail then head.
@@ -76,7 +77,7 @@ extension SketchModel {
         }
         checkpoint(String(localized: "Mark Vector"))
         marks.vector = VectorMark(from: points[0], to: points[1])
-        statusMessage = "Vector marked: \(markName(points[0])) → \(markName(points[1]))"
+        statusMessage = Strings.Status.vectorMarked(markName(points[0]), markName(points[1]))
     }
 
     /// Clears every transform mark in one undo step by restoring a fresh `TransformMarks`.

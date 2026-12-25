@@ -212,7 +212,9 @@ extension SketchModel {
                 draft.append(id)
             }
             selection = draft
-            statusMessage = draft.count >= 3 ? "Press Return to close the polygon" : "Click more vertices"
+            statusMessage = draft.count >= 3
+                ? Strings.Status.polygonCloseHint
+                : Strings.Status.clickMoreVertices
 
         case .angle:
             // The first two clicks pick the far point and the vertex, the third

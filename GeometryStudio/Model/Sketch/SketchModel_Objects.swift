@@ -215,72 +215,80 @@ extension SketchModel {
     func displayName(for object: SketchObject) -> String {
         switch object.kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
-            return object.label.isEmpty ? "Point" : "Point \(object.label)"
+            return object.label.isEmpty
+                ? String(localized: "Point")
+                : String(format: String(localized: "Point %@"), object.label)
         case .segment(let a, let b):
-            return pathDisplayName("Segment", a, b)
+            return pathDisplayName(String(localized: "Segment"), a, b)
         case .ray(let a, let b):
-            return pathDisplayName("Ray", a, b)
+            return pathDisplayName(String(localized: "Ray"), a, b)
         case .line(let a, let b):
-            return pathDisplayName("Line", a, b)
+            return pathDisplayName(String(localized: "Line"), a, b)
         case .perpendicular:
-            return "Perpendicular"
+            return String(localized: "Perpendicular")
         case .parallel:
-            return "Parallel"
+            return String(localized: "Parallel")
         case .angleBisector:
-            return "Angle Bisector"
+            return String(localized: "Angle Bisector")
         case .circle, .circleRadius:
-            return "Circle"
+            return String(localized: "Circle")
         case .arcOnCircle, .arcThroughPoints:
-            return "Arc"
+            return String(localized: "Arc")
         case .polygon:
-            return "Polygon"
+            return String(localized: "Polygon")
         case .angle:
             let label = angleLabelText(object.label)
-            return label.isEmpty ? "Angle" : "Angle \(label)"
+            return label.isEmpty
+                ? String(localized: "Angle")
+                : String(format: String(localized: "Angle %@"), label)
         case .measurement(let kind, _):
             return object.label.isEmpty ? kind.title : "\(kind.title) \(object.label)"
         case .calculation:
-            return "Calculation"
+            return String(localized: "Calculation")
         case .caption:
-            return "Text"
+            return String(localized: "Text")
         case .functionPlot:
-            return "Function Plot"
+            return String(localized: "Function plot")
         case .transformed:
-            return "Transformed Image"
+            return String(localized: "Transformed Image")
         case .locus:
-            return "Locus"
+            return String(localized: "Locus")
         case .parameter:
-            return "Parameter"
+            return String(localized: "Parameter")
         case .table:
-            return object.label.isEmpty ? "Table" : "Table \(object.label)"
+            return object.label.isEmpty
+                ? String(localized: "Table")
+                : String(format: String(localized: "Table %@"), object.label)
         case .construction(let kind):
             switch kind {
             case .perpendicularBisector:
-                return "Perpendicular Bisector"
+                return String(localized: "Perpendicular Bisector")
             case .tangentPointToCircle, .tangentCircleToCircle:
-                return "Tangent"
+                return String(localized: "Tangent")
             case .radicalAxis:
-                return "Radical Axis"
+                return String(localized: "Radical Axis")
             }
         case .vector(let kind):
             switch kind {
             case .fromPoints:
-                return "Vector"
+                return String(localized: "Vector")
             case .sum(_, _, let subtract):
-                return subtract ? "Vector Difference" : "Vector Sum"
+                return subtract
+                    ? String(localized: "Vector Difference")
+                    : String(localized: "Vector Sum")
             }
         case .coordinateSystem(let kind, _, _, _):
             return String(format: String(localized: "%@ coordinate system"), kind.title)
         case .graph(let feature):
             switch feature {
             case .derivative:
-                return "Derivative Plot"
+                return String(localized: "Derivative Plot")
             case .integral:
-                return "Integral"
+                return String(localized: "Integral")
             case .tangent:
-                return "Tangent"
+                return String(localized: "Tangent")
             case .table:
-                return "Value Table"
+                return String(localized: "Value Table")
             }
         }
     }

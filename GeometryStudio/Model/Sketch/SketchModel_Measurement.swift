@@ -52,7 +52,7 @@ extension SketchModel {
         case .distance:
             let pts = ids.filter { evaluator.evaluate($0).point != nil }
             guard pts.count >= 2 else {
-                return .refused("Select two points")
+                return .refused(Strings.Status.selectTwoPoints)
             }
             refs = Array(pts.prefix(2))
         case .length:
@@ -64,7 +64,7 @@ extension SketchModel {
                 }
             }
             guard let chosen else {
-                return .refused("Select a path with a finite length")
+                return .refused(Strings.Status.selectAPathWithFiniteLength)
             }
             refs = [chosen]
         case .perimeter:
@@ -76,7 +76,7 @@ extension SketchModel {
                 }
             }
             guard let chosen else {
-                return .refused("Select a polygon")
+                return .refused(Strings.Status.selectAPolygon)
             }
             refs = [chosen]
         case .circumference, .radius:
@@ -88,7 +88,7 @@ extension SketchModel {
                 }
             }
             guard let chosen else {
-                return .refused("Select a circle")
+                return .refused(Strings.Status.selectACircle)
             }
             refs = [chosen]
         case .slope:
@@ -100,7 +100,7 @@ extension SketchModel {
                 }
             }
             guard let chosen else {
-                return .refused("Select a straight object")
+                return .refused(Strings.Status.selectAStraightObject)
             }
             refs = [chosen]
         case .equation:
@@ -119,13 +119,13 @@ extension SketchModel {
                 }
             }
             guard let chosen else {
-                return .refused("Select a line or circle")
+                return .refused(Strings.Status.selectALineOrCircle)
             }
             refs = [chosen]
         case .angle:
             let pts = ids.filter { evaluator.evaluate($0).point != nil }
             guard pts.count >= 3 else {
-                return .refused("Select three points")
+                return .refused(Strings.Status.selectThreePoints)
             }
             refs = Array(pts.prefix(3))
         case .arcAngle, .arcLength:
@@ -135,7 +135,7 @@ extension SketchModel {
                 }
                 return false
             }) else {
-                return .refused("Select an arc")
+                return .refused(Strings.Status.selectAnArc)
             }
             refs = [id]
         case .area:
@@ -154,13 +154,13 @@ extension SketchModel {
                 }
             }
             guard let chosen else {
-                return .refused("Select a polygon or circle")
+                return .refused(Strings.Status.selectAPolygonOrCircle)
             }
             refs = [chosen]
         case .ratio:
             let paths = ids.filter { evaluator.evaluate($0).path?.straight != nil }
             guard paths.count >= 2 else {
-                return .refused("Select two segments")
+                return .refused(Strings.Status.selectTwoSegments)
             }
             refs = Array(paths.prefix(2))
         case .coordinates, .abscissa, .ordinate, .polarDistance, .polarDirection,
@@ -168,7 +168,7 @@ extension SketchModel {
             let pts = ids.filter { evaluator.evaluate($0).point != nil }
             let needed = kind == .coordinateDistance ? 2 : 1
             guard pts.count >= needed else {
-                return .refused(needed == 2 ? "Select two points" : "Select a point")
+                return .refused(needed == 2 ? Strings.Status.selectTwoPoints : Strings.Status.selectAPoint)
             }
             refs = kind == .coordinateDistance ? Array(pts.prefix(2)) : [pts[0]]
             if let system = ids.first(where: { id in
@@ -367,7 +367,7 @@ extension SketchModel {
             created.append(commit(kind: .measurement(kind, refs: refs), label: ""))
         }
         selection = created
-        statusMessage = "\(created.count) measurement\(created.count == 1 ? "" : "s") created"
+        statusMessage = Strings.Status.measurementsCreated(created.count)
     }
 
     // MARK: measurement tables

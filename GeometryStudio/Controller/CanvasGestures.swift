@@ -190,7 +190,9 @@ extension SketchCanvas {
                 if let handle = selectionHandle, didMove {
                     // Record one checkpoint for the whole handle gesture.
                     if !dragCheckpointed {
-                        model.checkpoint(handle == .rotate ? "Rotate Selection" : "Scale Selection")
+                        model.checkpoint(handle == .rotate
+                                            ? Strings.Undo.rotateSelection
+                                            : Strings.Undo.scaleSelection)
                         dragCheckpointed = true
                     }
                     let vector = current - handleCenter
@@ -236,7 +238,9 @@ extension SketchCanvas {
                     // One undo entry per gesture, named after the point.
                     if !dragCheckpointed {
                         let label = model.objectByID(id)?.label ?? ""
-                        model.checkpoint(label.isEmpty ? "Move Point" : "Move \(label)")
+                        model.checkpoint(label.isEmpty
+                                            ? Strings.Undo.movePoint
+                                            : Strings.Undo.move(label))
                         dragCheckpointed = true
                     }
                     let tolerance = 9 / model.settings.scale
@@ -251,7 +255,9 @@ extension SketchCanvas {
                     // One undo entry per gesture, named after the primary object.
                     if !dragCheckpointed {
                         let name = model.objectByID(id).map { model.displayName(for: $0) } ?? ""
-                        model.checkpoint(name.isEmpty ? "Move Object" : "Move \(name)")
+                        model.checkpoint(name.isEmpty
+                                            ? Strings.Undo.moveObject
+                                            : Strings.Undo.move(name))
                         dragCheckpointed = true
                     }
                     let rawDelta = current - dragObjectStartWorld
@@ -499,7 +505,7 @@ extension SketchCanvas {
         } else {
             model.selection = expanded
         }
-        model.statusMessage = expanded.isEmpty ? "" : "\(expanded.count) selected"
+        model.statusMessage = expanded.isEmpty ? "" : Strings.Status.selected(expanded.count)
     }
 
     /// Returns the selection-box handle within 9 points of a screen point, or

@@ -13,81 +13,109 @@ extension GeometryEval {
         switch object.kind {
         case .freePoint:
             guard let position = object.position else {
-                return "Free point\(ownNameSuffix(id))"
+                return String(format: String(localized: "Free point%@"), ownNameSuffix(id))
             }
-            return "Free point\(ownNameSuffix(id)) at \(displayPoint(position))"
+            return String(format: String(localized: "Free point%@ at %@"),
+                          ownNameSuffix(id), displayPoint(position))
         case .pointOnPath(let path, _):
-            return "Point\(ownNameSuffix(id)) on \(reference(path))"
+            return String(format: String(localized: "Point%@ on %@"),
+                          ownNameSuffix(id), reference(path))
         case .midpoint(let a, let b):
-            return "Midpoint\(ownNameSuffix(id)) of \(reference(a)) and \(reference(b))"
+            return String(format: String(localized: "Midpoint%@ of %@ and %@"),
+                          ownNameSuffix(id), reference(a), reference(b))
         case .intersection(let a, let b, let index):
-            return "Intersection\(ownNameSuffix(id)) of \(reference(a)) and \(reference(b))"
-                + " (solution \(index + 1))"
+            return String(format: String(localized: "Intersection%@ of %@ and %@ (solution %lld)"),
+                          ownNameSuffix(id), reference(a), reference(b), index + 1)
         case .segment(let a, let b):
-            return pathDefinition("Segment", object, a: a, b: b)
+            return pathDefinition(String(localized: "Segment"), object, a: a, b: b)
         case .ray(let a, let b):
-            return pathDefinition("Ray", object, a: a, b: b)
+            return pathDefinition(String(localized: "Ray"), object, a: a, b: b)
         case .line(let a, let b):
-            return pathDefinition("Line", object, a: a, b: b)
+            return pathDefinition(String(localized: "Line"), object, a: a, b: b)
         case .perpendicular(let line, let point):
-            return "Line through \(reference(point)) perpendicular to \(reference(line))"
+            return String(format: String(localized: "Line through %@ perpendicular to %@"),
+                          reference(point), reference(line))
         case .parallel(let line, let point):
-            return "Line through \(reference(point)) parallel to \(reference(line))"
+            return String(format: String(localized: "Line through %@ parallel to %@"),
+                          reference(point), reference(line))
         case .angleBisector(let a, let vertex, let c):
-            return "Angle bisector of ∠\(angleName(a, vertex, c))"
+            return String(format: String(localized: "Angle bisector of ∠%@"),
+                          angleName(a, vertex, c))
         case .circle(let center, _):
-            return "\(kindName(object, "Circle")) centered at \(reference(center))"
+            return String(format: String(localized: "%@ centered at %@"),
+                          kindName(object, String(localized: "Circle")), reference(center))
         case .circleRadius(let center, let radius):
-            return "\(kindName(object, "Circle")) centered at \(reference(center))"
-                + " with radius \(formatLength(radius))"
+            return String(format: String(localized: "%@ centered at %@ with radius %@"),
+                          kindName(object, String(localized: "Circle")),
+                          reference(center), formatLength(radius))
         case .arcOnCircle(let circle, let start, let end):
-            return "\(kindName(object, "Arc")) on \(reference(circle))"
-                + " from \(reference(start)) to \(reference(end))"
+            return String(format: String(localized: "%@ on %@ from %@ to %@"),
+                          kindName(object, String(localized: "Arc")),
+                          reference(circle), reference(start), reference(end))
         case .arcThroughPoints(let a, let b, let c):
-            return "\(kindName(object, "Arc")) through \(references([a, b, c]))"
+            return String(format: String(localized: "%@ through %@"),
+                          kindName(object, String(localized: "Arc")), references([a, b, c]))
         case .polygon:
             let polygonName = object.label.isEmpty ? name(of: id) : object.label
-            return polygonName.isEmpty ? "Polygon" : "Polygon \(polygonName)"
+            return polygonName.isEmpty
+                ? String(localized: "Polygon")
+                : String(format: String(localized: "Polygon %@"), polygonName)
         case .angle:
-            return "Angle"
+            return String(localized: "Angle")
         case .measurement(let kind, let refs):
             let name = object.label.isEmpty
                 ? String(format: String(localized: "%@ measurement"), kind.title)
                 : String(format: String(localized: "%@ measurement %@"), kind.title, object.label)
-            return "\(name) of \(references(refs))"
+            return String(format: String(localized: "%@ of %@"), name, references(refs))
         case .calculation(let expression):
-            let name = object.label.isEmpty ? "Calculation" : "Calculation \(object.label)"
+            let name = object.label.isEmpty
+                ? String(localized: "Calculation")
+                : String(format: String(localized: "Calculation %@"), object.label)
             return "\(name): \(expression)"
         case .caption(let text):
-            return "Caption \"\(text)\""
+            return String(format: String(localized: "Caption \"%@\""), text)
         case .functionPlot(let expression):
-            let name = object.label.isEmpty ? "Function plot" : "Function plot \(object.label)"
+            let name = object.label.isEmpty
+                ? String(localized: "Function plot")
+                : String(format: String(localized: "Function plot %@"), object.label)
             return "\(name): \(expression)"
         case .transformed(let source, let spec):
-            return "\(transformName(spec.kind)) of \(reference(source))"
+            return String(format: String(localized: "%@ of %@"),
+                          transformName(spec.kind), reference(source))
         case .locus(let driver, let target):
-            return "Locus of \(reference(target)) as \(reference(driver)) moves"
+            return String(format: String(localized: "Locus of %@ as %@ moves"),
+                          reference(target), reference(driver))
         case .parameter(let value, let minimum, let maximum):
-            let name = object.label.isEmpty ? "Parameter" : "Parameter \(object.label)"
+            let name = object.label.isEmpty
+                ? String(localized: "Parameter")
+                : String(format: String(localized: "Parameter %@"), object.label)
             return "\(name) = \(formatNumber(value, precision: settings.precision))"
                 + " (\(formatNumber(minimum, precision: settings.precision))…\(formatNumber(maximum, precision: settings.precision)))"
         case .construction(let kind):
             switch kind {
             case .perpendicularBisector(let a, let b):
-                return "Perpendicular bisector of \(reference(a))\(reference(b))"
+                return String(format: String(localized: "Perpendicular bisector of %@%@"),
+                              reference(a), reference(b))
             case .tangentPointToCircle(let point, let circle, _):
-                return "Tangent from \(reference(point)) to \(reference(circle))"
+                return String(format: String(localized: "Tangent from %@ to %@"),
+                              reference(point), reference(circle))
             case .tangentCircleToCircle(let a, let b, _):
-                return "Common tangent of \(reference(a)) and \(reference(b))"
+                return String(format: String(localized: "Common tangent of %@ and %@"),
+                              reference(a), reference(b))
             case .radicalAxis(let a, let b):
-                return "Radical axis of \(reference(a)) and \(reference(b))"
+                return String(format: String(localized: "Radical axis of %@ and %@"),
+                              reference(a), reference(b))
             }
         case .vector(let kind):
             switch kind {
             case .fromPoints(let from, let to):
-                return "Vector \(reference(from))→\(reference(to))"
+                return String(format: String(localized: "Vector %@→%@"),
+                              reference(from), reference(to))
             case .sum(let a, let b, let subtract):
-                return "\(subtract ? "Difference" : "Sum") of \(reference(a)) and \(reference(b))"
+                let format = subtract
+                    ? String(localized: "Difference of %@ and %@")
+                    : String(localized: "Sum of %@ and %@")
+                return String(format: format, reference(a), reference(b))
             }
         case .coordinateSystem(let kind, let origin, let step, let unit):
             let stepText = formatNumber(step / max(unit.perUnit, 1e-6), precision: 2)
@@ -95,17 +123,21 @@ extension GeometryEval {
                           kind.title, reference(origin), stepText, unit.short)
         case .table(let driver, let measures):
             let columns = measures.map { reference($0) }.joined(separator: ", ")
-            return "Table of \(columns) as \(reference(driver)) moves"
+            return String(format: String(localized: "Table of %@ as %@ moves"),
+                          columns, reference(driver))
         case .graph(let feature):
             switch feature {
             case .derivative(let expression):
-                return "Derivative of \(expression)"
+                return String(format: String(localized: "Derivative of %@"), expression)
             case .integral(let expression, let from, let to):
-                return "Integral of \(expression) from \(formatNumber(from, precision: 2)) to \(formatNumber(to, precision: 2))"
+                return String(format: String(localized: "Integral of %@ from %@ to %@"),
+                              expression, formatNumber(from, precision: 2),
+                              formatNumber(to, precision: 2))
             case .tangent(let expression, let x):
-                return "Tangent of \(expression) at x = \(formatNumber(x, precision: 2))"
+                return String(format: String(localized: "Tangent of %@ at x = %@"),
+                              expression, formatNumber(x, precision: 2))
             case .table(let expression, _, _, _):
-                return "Value table for \(expression)"
+                return String(format: String(localized: "Value table for %@"), expression)
             }
         }
     }
@@ -136,41 +168,41 @@ extension GeometryEval {
     private func kindWord(_ kind: ObjectKind) -> String {
         switch kind {
         case .freePoint, .pointOnPath, .midpoint, .intersection:
-            return "point"
+            return String(localized: "point")
         case .segment:
-            return "segment"
+            return String(localized: "segment")
         case .ray:
-            return "ray"
+            return String(localized: "ray")
         case .line, .perpendicular, .parallel, .angleBisector:
-            return "line"
+            return String(localized: "line")
         case .circle, .circleRadius:
-            return "circle"
+            return String(localized: "circle")
         case .arcOnCircle, .arcThroughPoints:
-            return "arc"
+            return String(localized: "arc")
         case .polygon:
-            return "polygon"
+            return String(localized: "polygon")
         case .angle:
-            return "angle"
+            return String(localized: "angle")
         case .measurement, .calculation:
-            return "measurement"
+            return String(localized: "measurement")
         case .parameter:
-            return "parameter"
+            return String(localized: "parameter")
         case .caption:
-            return "caption"
+            return String(localized: "caption")
         case .functionPlot, .graph:
-            return "graph"
+            return String(localized: "graph")
         case .transformed:
-            return "image"
+            return String(localized: "image")
         case .locus:
-            return "locus"
+            return String(localized: "locus")
         case .table:
-            return "table"
+            return String(localized: "table")
         case .construction:
-            return "construction"
+            return String(localized: "construction")
         case .vector:
-            return "vector"
+            return String(localized: "vector")
         case .coordinateSystem:
-            return "coordinate system"
+            return String(localized: "coordinate system")
         }
     }
 
@@ -216,18 +248,18 @@ extension GeometryEval {
         return "(\(x),\(y))"
     }
 
-    /// Returns the English name of a transform kind, for a phrase such as
+    /// Returns the localized name of a transform kind, for a phrase such as
     /// "Rotation of AB".
     private func transformName(_ kind: TransformKind) -> String {
         switch kind {
         case .reflect:
-            return "Reflection"
+            return String(localized: "Reflection")
         case .rotate:
-            return "Rotation"
+            return String(localized: "Rotation")
         case .translate:
-            return "Translation"
+            return String(localized: "Translation")
         case .dilate:
-            return "Dilation"
+            return String(localized: "Dilation")
         }
     }
 }

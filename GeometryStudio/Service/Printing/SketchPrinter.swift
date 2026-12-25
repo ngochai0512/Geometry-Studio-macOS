@@ -26,8 +26,8 @@ enum SketchPrinter {
 
         let printed = operation.run()
         model.statusMessage = printed
-            ? "Printed \(model.document.title)"
-            : "Printing cancelled"
+            ? Strings.Status.printed(model.document.title)
+            : Strings.Status.printingCancelled
     }
 
     /// Opens AppKit's page setup panel against the shared print info.

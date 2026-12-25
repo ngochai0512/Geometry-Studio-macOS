@@ -691,7 +691,7 @@ extension InspectorView {
                 Menu {
                     ForEach(RGBA.palette, id: \.0) { name, color in
                         Button(name) {
-                            applyToSelection("Change Color") { object in
+                            applyToSelection(Strings.Undo.changeColor) { object in
                                 object.style.color = color
                             }
                         }

@@ -283,7 +283,7 @@ extension SketchModel {
             created.append(id)
         }
         selection = created
-        statusMessage = "\(created.count) intersection\(created.count == 1 ? "" : "s") created"
+        statusMessage = Strings.Status.intersectionsCreated(created.count)
     }
 
     /// Returns whether the object is a function plot, read from its stored kind without
@@ -512,7 +512,7 @@ extension SketchModel {
         object.showLabel = true
         objects.append(object)
         selection = [object.id]
-        statusMessage = "Parameter \(name) created"
+        statusMessage = Strings.Status.parameterCreated(name)
     }
 
     /// Picks an unused parameter name: letters a–z first, then `p1`, `p2` and so on.
@@ -583,7 +583,7 @@ extension SketchModel {
                 objects.removeAll { created.contains($0.id) && !valid.contains($0.id) }
             }
             selection = valid
-            statusMessage = "\(valid.count) common tangent\(valid.count == 1 ? "" : "s") created"
+            statusMessage = Strings.Status.commonTangentsCreated(valid.count)
             return
         }
         // A point and a circle give two tangents through that point.
@@ -602,7 +602,7 @@ extension SketchModel {
                 objects.removeAll { created.contains($0.id) && !valid.contains($0.id) }
             }
             selection = valid
-            statusMessage = "\(valid.count) tangent\(valid.count == 1 ? "" : "s") created"
+            statusMessage = Strings.Status.tangentsCreated(valid.count)
             return
         }
         statusMessage = Strings.Status.selectTangentInputs
@@ -655,11 +655,15 @@ extension SketchModel {
             statusMessage = Strings.Status.selectTwoVectors
             return
         }
-        checkpoint(subtract ? "Construct Vector Difference" : "Construct Vector Sum")
+        checkpoint(subtract
+                    ? Strings.Undo.constructVectorDifference
+                    : Strings.Undo.constructVectorSum)
         let id = commit(kind: .vector(.sum(a: vectors[0].id, b: vectors[1].id, subtract: subtract)),
                         label: "")
         selection = [id]
-        statusMessage = subtract ? "Vector difference created" : "Vector sum created"
+        statusMessage = subtract
+            ? Strings.Status.vectorDifferenceCreated
+            : Strings.Status.vectorSumCreated
     }
 
     /// Adds a coordinate system of the given kind at the first selected point, or at a silent
@@ -823,7 +827,7 @@ extension SketchModel {
             commit(kind: .pointOnPath(path: plot.id, param: $0), label: labelForNewPoint())
         }
         selection = created
-        statusMessage = "\(created.count) root\(created.count == 1 ? "" : "s") found"
+        statusMessage = Strings.Status.rootsFound(created.count)
     }
 
     /// Finds where two selected function plots cross and marks those points.
@@ -859,7 +863,7 @@ extension SketchModel {
                    label: labelForNewPoint())
         }
         selection = created
-        statusMessage = "\(created.count) intersection\(created.count == 1 ? "" : "s") found"
+        statusMessage = Strings.Status.intersectionsFound(created.count)
     }
 
     /// Evaluates a function source at one x in radians, matching how the plot is
@@ -1007,7 +1011,7 @@ extension SketchModel {
         )
         checkpoint(String(localized: "Create Tool"))
         customTools.append(tool)
-        statusMessage = "Created tool \(name)"
+        statusMessage = Strings.Status.toolCreated(name)
         return true
     }
 
@@ -1038,13 +1042,13 @@ extension SketchModel {
             return false
         }
         guard tool.inputs.allSatisfy({ $0.kind == .point }), !tool.template.isEmpty else {
-            statusMessage = "\(tool.name) needs point inputs"
+            statusMessage = Strings.Status.toolNeedsPointInputs(tool.name)
             return false
         }
         let points = selectedToolObjects().filter(\.isPointLike)
         guard points.count == tool.inputs.count, points.count == selection.count else {
             let count = tool.inputs.count
-            statusMessage = "Select \(count) point\(count == 1 ? "" : "s") for \(tool.name)"
+            statusMessage = Strings.Status.selectPointsForTool(count, tool.name)
             return false
         }
         checkpoint(String(format: String(localized: "Apply %@"), tool.name))
@@ -1070,7 +1074,7 @@ extension SketchModel {
         }
         let outputs = tool.outputs.compactMap { mapping[$0] }
         selection = outputs.isEmpty ? created : outputs
-        statusMessage = "Applied \(tool.name)"
+        statusMessage = Strings.Status.toolApplied(tool.name)
         return true
     }
 

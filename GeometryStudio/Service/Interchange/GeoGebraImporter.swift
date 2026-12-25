@@ -116,7 +116,8 @@ final class GeoGebraImporter {
             // Keep one message per failure: a mapping that already said why does not
             // also need the generic skip line.
             if reportAttempts == attemptsBefore {
-                report("Skipped \(element.type) “\(label)”.")
+                report(String(format: String(localized: "Skipped %@ “%@”."),
+                              element.type, label))
             }
             return nil
         }
@@ -134,7 +135,8 @@ final class GeoGebraImporter {
         // (homogeneous z = 0) has no finite position to keep.
         if case .freePoint = kind, let coords = element.coords {
             guard abs(element.coordsZ) > 1e-12 else {
-                report("Skipped point at infinity “\(label)”.")
+                report(String(format: String(localized: "Skipped point at infinity “%@”."),
+                              label))
                 return nil
             }
             object.position = point(from: coords, z: element.coordsZ)
@@ -370,7 +372,8 @@ final class GeoGebraImporter {
                let c = id(inputs[2]) {
                 return .angle(a: a, vertex: vertex, c: c)
             }
-            report("Unsupported angle definition for “\(element.label)”.")
+            report(String(format: String(localized: "Unsupported angle definition for “%@”."),
+                          element.label))
             return nil
         case "PerpendicularLine":
             guard inputs.count >= 2, let p = id(inputs[0]), let line = id(inputs[1]) else {
@@ -421,7 +424,8 @@ final class GeoGebraImporter {
         case "Distance":
             guard let refs = ids(inputs), refs.count >= 2,
                   isPoint(inputs[0]), isPoint(inputs[1]) else {
-                report("Unsupported distance for “\(element.label)”.")
+                report(String(format: String(localized: "Unsupported distance for “%@”."),
+                              element.label))
                 return nil
             }
             return .measurement(.distance, refs: Array(refs.prefix(2)))
@@ -443,14 +447,16 @@ final class GeoGebraImporter {
             let expression = element.expression
                 ?? inputs.first.flatMap { elements[$0]?.expression }
             guard let expression else {
-                report("Unsupported function for “\(element.label)”.")
+                report(String(format: String(localized: "Unsupported function for “%@”."),
+                              element.label))
                 return nil
             }
             return .functionPlot(expression)
         case "Slider":
             return parameter(element)
         default:
-            report("Unsupported command \(command.name) for “\(element.label)”.")
+            report(String(format: String(localized: "Unsupported command %@ for “%@”."),
+                          command.name, element.label))
             return nil
         }
     }
@@ -461,7 +467,8 @@ final class GeoGebraImporter {
                              matching check: (String) -> Bool,
                              named label: String) -> ObjectKind? {
         guard let refs = ids(labels), let first = labels.first, check(first) else {
-            report("Unsupported \(kind.title.lowercased()) for “\(label)”.")
+            report(String(format: String(localized: "Unsupported %@ for “%@”."),
+                          kind.title.lowercased(), label))
             return nil
         }
         return .measurement(kind, refs: [refs[0]])

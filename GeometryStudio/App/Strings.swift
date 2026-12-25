@@ -187,6 +187,312 @@ enum Strings {
         }
         static var valueTableCreated: String { String(localized: "Value table created") }
         static var vectorCreated: String { String(localized: "Vector created") }
+        static func angleMarked(_ first: String, _ vertex: String, _ third: String) -> String {
+            String(format: String(localized: "Angle marked: %@ %@ %@"), first, vertex, third)
+        }
+        static var animationForward: String { String(localized: "Animation forward") }
+        static var animationReverse: String { String(localized: "Animation reverse") }
+        static func animating(_ name: String) -> String {
+            String(format: String(localized: "Animating %@ — choose Animate again to pause"), name)
+        }
+        static func centerMarked(_ name: String) -> String {
+            String(format: String(localized: "Center marked: %@"), name)
+        }
+        static var clickMoreVertices: String { String(localized: "Click more vertices") }
+        static func commonTangentsCreated(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "%lld common tangent created"), count)
+                : String(format: String(localized: "%lld common tangents created"), count)
+        }
+        static func couldNotExport(_ format: String) -> String {
+            String(format: String(localized: "Could not prepare the %@ export"), format)
+        }
+        static func couldNotSave(_ name: String) -> String {
+            String(format: String(localized: "Could not save %@"), name)
+        }
+        static func exported(_ name: String) -> String {
+            String(format: String(localized: "Exported %@"), name)
+        }
+        static func intersectionsCreated(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "%lld intersection created"), count)
+                : String(format: String(localized: "%lld intersections created"), count)
+        }
+        static func intersectionsFound(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "%lld intersection found"), count)
+                : String(format: String(localized: "%lld intersections found"), count)
+        }
+        static func measurementsCreated(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "%lld measurement created"), count)
+                : String(format: String(localized: "%lld measurements created"), count)
+        }
+        static func mirrorMarked(_ name: String) -> String {
+            String(format: String(localized: "Mirror marked: %@"), name)
+        }
+        static func objectsCopied(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "Copied %lld object"), count)
+                : String(format: String(localized: "Copied %lld objects"), count)
+        }
+        static func objectsDeleted(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "Deleted %lld object"), count)
+                : String(format: String(localized: "Deleted %lld objects"), count)
+        }
+        static func objectsDuplicated(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "Duplicated %lld object"), count)
+                : String(format: String(localized: "Duplicated %lld objects"), count)
+        }
+        static func objectsGrouped(_ count: Int) -> String {
+            String(format: String(localized: "Grouped %lld objects"), count)
+        }
+        static var objectsLocked: String { String(localized: "Objects locked") }
+        static func objectsPasted(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "Pasted %lld object"), count)
+                : String(format: String(localized: "Pasted %lld objects"), count)
+        }
+        static func objectsTracing(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "Tracing %lld object"), count)
+                : String(format: String(localized: "Tracing %lld objects"), count)
+        }
+        static var objectsUnlocked: String { String(localized: "Objects unlocked") }
+        static func objectsUngrouped(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "Ungrouped %lld object"), count)
+                : String(format: String(localized: "Ungrouped %lld objects"), count)
+        }
+        static func parameterCreated(_ name: String) -> String {
+            String(format: String(localized: "Parameter %@ created"), name)
+        }
+        static var pointFallback: String { String(localized: "point") }
+        static var polygonCloseHint: String { String(localized: "Press Return to close the polygon") }
+        static func printed(_ title: String) -> String {
+            String(format: String(localized: "Printed %@"), title)
+        }
+        static var printingCancelled: String { String(localized: "Printing cancelled") }
+        static func ratioMarked(_ first: String, _ second: String) -> String {
+            String(format: String(localized: "Ratio marked: %@ / %@"), first, second)
+        }
+        static func redoAction(_ action: String) -> String {
+            String(format: String(localized: "Redo %@"), action)
+        }
+        static func rootsFound(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "%lld root found"), count)
+                : String(format: String(localized: "%lld roots found"), count)
+        }
+        static func scriptAdded(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "Script added %lld object"), count)
+                : String(format: String(localized: "Script added %lld objects"), count)
+        }
+        static var scriptAlreadyBuilt: String { String(localized: "Script already built") }
+        static var scriptHasNoStatements: String { String(localized: "Script has no statements") }
+        static func selected(_ count: Int) -> String {
+            String(format: String(localized: "%lld selected"), count)
+        }
+        static var selectionMovedToBack: String { String(localized: "Selection moved to the back") }
+        static var selectionMovedToFront: String { String(localized: "Selection moved to the front") }
+        static func selectPointsForTool(_ count: Int, _ name: String) -> String {
+            count == 1
+                ? String(format: String(localized: "Select %lld point for %@"), count, name)
+                : String(format: String(localized: "Select %lld points for %@"), count, name)
+        }
+        static func stepped(_ name: String) -> String {
+            String(format: String(localized: "Stepped %@"), name)
+        }
+        static func tangentsCreated(_ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "%lld tangent created"), count)
+                : String(format: String(localized: "%lld tangents created"), count)
+        }
+        static func toolApplied(_ name: String) -> String {
+            String(format: String(localized: "Applied %@"), name)
+        }
+        static func toolCreated(_ name: String) -> String {
+            String(format: String(localized: "Created tool %@"), name)
+        }
+        static func toolNeedsPointInputs(_ name: String) -> String {
+            String(format: String(localized: "%@ needs point inputs"), name)
+        }
+        static func undoAction(_ action: String) -> String {
+            String(format: String(localized: "Undo %@"), action)
+        }
+        static var vectorDifferenceCreated: String { String(localized: "Vector difference created") }
+        static func vectorMarked(_ from: String, _ to: String) -> String {
+            String(format: String(localized: "Vector marked: %@ → %@"), from, to)
+        }
+        static var vectorSumCreated: String { String(localized: "Vector sum created") }
+        static var selectACircle: String { String(localized: "Select a circle") }
+        static var selectALineOrCircle: String { String(localized: "Select a line or circle") }
+        static var selectAnArc: String { String(localized: "Select an arc") }
+        static var selectAPathWithFiniteLength: String {
+            String(localized: "Select a path with a finite length")
+        }
+        static var selectAPoint: String { String(localized: "Select a point") }
+        static var selectAPolygon: String { String(localized: "Select a polygon") }
+        static var selectAPolygonOrCircle: String { String(localized: "Select a polygon or circle") }
+        static var selectAStraightObject: String { String(localized: "Select a straight object") }
+        static var selectThreePoints: String { String(localized: "Select three points") }
+        static var selectTwoSegments: String { String(localized: "Select two segments") }
+    }
+
+    /// Undo action names, shown in the history panel and in Undo/Redo status messages.
+    enum Undo {
+        static var bringToFront: String { String(localized: "Bring to Front") }
+        static var changeAngleMarker: String { String(localized: "Change Angle Marker") }
+        static var changeArcFill: String { String(localized: "Change Arc Fill") }
+        static var changeColor: String { String(localized: "Change Color") }
+        static var changeDash: String { String(localized: "Change Dash") }
+        static var changeFill: String { String(localized: "Change Fill") }
+        static var changeLineWidth: String { String(localized: "Change Line Width") }
+        static var changePointShape: String { String(localized: "Change Point Shape") }
+        static var changePointSize: String { String(localized: "Change Point Size") }
+        static var changeTickMarks: String { String(localized: "Change Tick Marks") }
+        static var constructVectorDifference: String { String(localized: "Construct Vector Difference") }
+        static var constructVectorSum: String { String(localized: "Construct Vector Sum") }
+        static var defaultAction: String { String(localized: "Change") }
+        static func delete(_ count: Int) -> String {
+            count == 1
+                ? deleteObject
+                : String(format: String(localized: "Delete %lld Objects"), count)
+        }
+        static var deleteObject: String { String(localized: "Delete Object") }
+        static var duplicateObjects: String { String(localized: "Duplicate Objects") }
+        static func hide(_ count: Int) -> String {
+            count == 1
+                ? hideObject
+                : String(format: String(localized: "Hide %lld Objects"), count)
+        }
+        static var hideObject: String { String(localized: "Hide Object") }
+        static var lockObjects: String { String(localized: "Lock Objects") }
+        static func move(_ name: String) -> String {
+            String(format: String(localized: "Move %@"), name)
+        }
+        static var moveObject: String { String(localized: "Move Object") }
+        static var movePoint: String { String(localized: "Move Point") }
+        static var pasteInPlace: String { String(localized: "Paste in Place") }
+        static var pasteObjects: String { String(localized: "Paste Objects") }
+        static var rotateSelection: String { String(localized: "Rotate Selection") }
+        static var scaleSelection: String { String(localized: "Scale Selection") }
+        static var sendToBack: String { String(localized: "Send to Back") }
+        static var unlockObjects: String { String(localized: "Unlock Objects") }
+    }
+
+    /// Script diagnostics, runtime errors and the phrases they quote.
+    enum Script {
+        static var aCircle: String { String(localized: "a circle") }
+        static var aCoordinatePair: String { String(localized: "a coordinate pair") }
+        static var aNumber: String { String(localized: "a number") }
+        static var anArc: String { String(localized: "an arc") }
+        static var anObject: String { String(localized: "an object") }
+        static var aPath: String { String(localized: "a path") }
+        static var aPoint: String { String(localized: "a point") }
+        static var aPointOrANumber: String { String(localized: "a point or a number") }
+        static var aPolygon: String { String(localized: "a polygon") }
+        static var aSolutionNumber: String { String(localized: "a solution number") }
+        static var aStraightObject: String { String(localized: "a straight object") }
+        static var text: String { String(localized: "text") }
+        static var xCoordinate: String { String(localized: "x coordinate") }
+        static var yCoordinate: String { String(localized: "y coordinate") }
+        static func alreadyExists(_ name: String) -> String {
+            String(format: String(localized: "%@ already exists and will be skipped"), name)
+        }
+        static func cannotRead(_ name: String, _ expression: String) -> String {
+            String(format: String(localized: "%@ cannot read %@"), name, expression)
+        }
+        static func definedTwice(_ name: String) -> String {
+            String(format: String(localized: "%@ is defined twice"), name)
+        }
+        static func line(_ line: Int, _ message: String) -> String {
+            String(format: String(localized: "Line %lld: %@"), line, message)
+        }
+        static func missing(_ description: String) -> String {
+            String(format: String(localized: "Missing %@"), description)
+        }
+        static var missingExpression: String { String(localized: "Missing expression") }
+        static func missingSymbol(_ symbol: String) -> String {
+            String(format: String(localized: "Missing “%@”"), symbol)
+        }
+        static func mustNameAnObject(_ name: String) -> String {
+            String(format: String(localized: "%@ must name an object"), name)
+        }
+        static func needsAtLeastArguments(_ name: String, _ count: Int) -> String {
+            String(format: String(localized: "%@ needs at least %lld arguments"), name, count)
+        }
+        static func needsAtLeastThreePoints(_ name: String) -> String {
+            String(format: String(localized: "%@ needs at least three points"), name)
+        }
+        static func needsMoreArguments(_ name: String) -> String {
+            String(format: String(localized: "%@ needs more arguments"), name)
+        }
+        static func needsPointAndCircle(_ name: String) -> String {
+            String(format: String(localized: "%@ needs a point and a circle, or two circles"), name)
+        }
+        static func needsPointAndStraight(_ name: String) -> String {
+            String(format: String(localized: "%@ needs a point and a straight object"), name)
+        }
+        static func needsPolygon(_ name: String) -> String {
+            String(format: String(localized: "%@ needs a polygon"), name)
+        }
+        static func needsRadiusAboveZero(_ name: String) -> String {
+            String(format: String(localized: "%@ needs a radius above zero"), name)
+        }
+        static func needsSolutionNumber(_ name: String) -> String {
+            String(format: String(localized: "%@ needs a solution number from 1 to 100"), name)
+        }
+        static func needsTangentNumber(_ name: String) -> String {
+            String(format: String(localized: "%@ needs a tangent number from 1 to 100"), name)
+        }
+        static func notAKind(_ name: String, _ value: String, _ expected: String) -> String {
+            String(format: String(localized: "%@: %@ is not %@"), name, value, expected)
+        }
+        static func notAMeasurement(_ name: String) -> String {
+            String(format: String(localized: "%@ is not a measurement"), name)
+        }
+        static func notANumber(_ text: String) -> String {
+            String(format: String(localized: "%@ is not a number"), text)
+        }
+        static func statementCount(_ count: Int) -> String {
+            String(format: String(localized: "%lld statements"), count)
+        }
+        static var statementFailed: String { String(localized: "The statement failed") }
+        static func takesArguments(_ name: String, _ count: Int) -> String {
+            count == 1
+                ? String(format: String(localized: "%@ takes %lld argument"), name, count)
+                : String(format: String(localized: "%@ takes %lld arguments"), name, count)
+        }
+        static func takesArgumentsRange(_ name: String, _ minimum: Int, _ maximum: Int) -> String {
+            String(format: String(localized: "%@ takes %lld to %lld arguments"),
+                   name, minimum, maximum)
+        }
+        static func takesTwoObjectsAndSolution(_ name: String) -> String {
+            String(format: String(localized: "%@ takes two objects and an optional solution number"),
+                   name)
+        }
+        static func takesTwoObjectsAndTangent(_ name: String) -> String {
+            String(format: String(localized: "%@ takes two objects and an optional tangent number"),
+                   name)
+        }
+        static var unreadableScript: String { String(localized: "The script could not be read") }
+        static func unexpected(_ token: String) -> String {
+            String(format: String(localized: "Unexpected %@"), token)
+        }
+        static func unexpectedCharacter(_ character: String) -> String {
+            String(format: String(localized: "Unexpected character “%@”"), character)
+        }
+        static func unknownCommand(_ name: String) -> String {
+            String(format: String(localized: "Unknown command %@"), name)
+        }
+        static func unknownObject(_ name: String) -> String {
+            String(format: String(localized: "Unknown object %@"), name)
+        }
+        static var unterminatedText: String { String(localized: "Unterminated text") }
     }
 
     /// Copy for the Help window: chrome, step-by-step tool pages, every

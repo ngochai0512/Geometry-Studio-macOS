@@ -15,6 +15,14 @@ editable entries without touching anything else, preserving the file's Xcode
 formatting. Translations are never invented by the fixer, and entries with no
 source reference must be deleted or re-referenced by hand.
 
+It also fails when model, controller or service code assigns a raw string
+literal to a user-facing message channel (`statusMessage = ...`, a `.refused(...)`
+measurement refusal, or a `message:`/`message =` argument in the script model
+files). Such a literal
+never reaches the catalog, so it stays English for Vietnamese users even
+though the catalog check passes. Route the copy through `Strings` or
+`String(localized:)` instead.
+
 Exit status: 0 when covered, 1 when the catalog differs, 2 on unreadable
 input.
 
@@ -35,6 +43,11 @@ STRING_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 FORMAT_SPECIFIER = re.compile(r"%(?:\d+\$)?[-+0-9.#]*l?[dDuUxXoOfeEgGcCsSpaA@]")
 PLACEHOLDER = "\ue000"
 EMPTY_ENTRY = re.compile(r'(?m)^([ ]*)"((?:[^"\\]|\\.)*)" : \{\}(,?)$')
+LOCALIZED_LITERAL = re.compile(r'String\(localized:\s*"(?:[^"\\]|\\.)*"')
+SWIFT_LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
+STATUS_ASSIGNMENT = re.compile(r"statusMessage\s*=")
+REFUSED_CALL = re.compile(r"\.refused\(")
+SCRIPT_MESSAGE = re.compile(r"\bmessage\s*[:=]")
 
 
 def swift_files(source):
@@ -47,7 +60,8 @@ def read_keys(source):
     file or in every Swift file under a directory."""
     keys = set()
     for path in swift_files(source):
-        keys.update(LITERAL.findall(path.read_text(encoding="utf-8")))
+        for raw in LITERAL.findall(path.read_text(encoding="utf-8")):
+            keys.add(raw.replace('\\"', '"').replace("\\\\", "\\"))
     return sorted(keys)
 
 
@@ -93,6 +107,36 @@ def read_literal_forms(source):
             if PLACEHOLDER in stripped:
                 interpolated.add(stripped)
     return plain, interpolated
+
+
+def raw_user_facing_literals(source):
+    """Returns `(path, line number, line)` for every raw string literal
+    assigned to a user-facing message channel in the source under `source`.
+    Localized `String(localized:)` literals and empty strings are allowed."""
+    problems = []
+    for path in swift_files(source):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            is_script = path.name.startswith("Script")
+            if not (
+                STATUS_ASSIGNMENT.search(line)
+                or REFUSED_CALL.search(line)
+                or (is_script and SCRIPT_MESSAGE.search(line))
+            ):
+                continue
+            # Drop localized literals; any remaining literal with words of its
+            # own is raw copy that never reaches the String Catalog. A literal
+            # that only joins interpolations (such as " · ") is allowed.
+            remainder = LOCALIZED_LITERAL.sub("", line)
+            if any(
+                re.search(r"[A-Za-z]", strip_interpolations(match))
+                for match in SWIFT_LITERAL.findall(remainder)
+            ):
+                try:
+                    shown = path.relative_to(ROOT)
+                except ValueError:
+                    shown = path
+                problems.append((shown, number, line.strip()))
+    return problems
 
 
 def load_catalog(path):
@@ -146,6 +190,7 @@ def main():
         catalog = load_catalog(args.catalog)
         keys = read_keys(args.source)
         literals, interpolated = read_literal_forms(args.source)
+        raw = raw_user_facing_literals(args.source)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -198,8 +243,10 @@ def main():
         print(f"missing Vietnamese translation: {key}")
     for key in unreferenced:
         print(f"no source reference: {key}")
+    for path, number, text in raw:
+        print(f"raw user-facing literal: {path}:{number}: {text}")
 
-    if not missing and not editable and not untranslated and not unreferenced:
+    if not missing and not editable and not untranslated and not unreferenced and not raw:
         print(
             f"string catalog: {len(strings)} entries, "
             f"{len(keys)} programmatic keys covered, all translated, all referenced"
@@ -225,7 +272,13 @@ def main():
             f"{len(untranslated)} entries need a Vietnamese translation in {args.catalog}",
             file=sys.stderr,
         )
-    failed = bool(untranslated or unreferenced)
+    if raw:
+        print(
+            f"{len(raw)} raw user-facing literals bypass the string catalog; "
+            "route them through Strings or String(localized:)",
+            file=sys.stderr,
+        )
+    failed = bool(untranslated or unreferenced or raw)
     if not args.fix and (missing or editable):
         print("Run with --fix to restore the entries.", file=sys.stderr)
         failed = True

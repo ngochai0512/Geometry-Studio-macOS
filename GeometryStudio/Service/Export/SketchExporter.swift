@@ -43,7 +43,7 @@ enum SketchExporter {
 
         // Render the document; report a nil render as a toast.
         guard let data = data(for: format, model: model) else {
-            let message = "Could not prepare the \(format.title) export"
+            let message = Strings.Status.couldNotExport(format.title)
             model.statusMessage = message
             post(model: model, message: message)
             return
@@ -51,7 +51,7 @@ enum SketchExporter {
         // Write atomically, then remember the destination and announce it.
         do {
             try data.write(to: url, options: .atomic)
-            model.statusMessage = "Exported \(url.lastPathComponent)"
+            model.statusMessage = Strings.Status.exported(url.lastPathComponent)
             UserDefaults.standard.set(url.deletingLastPathComponent(), forKey: directoryKey)
             UserDefaults.standard.set(format.rawValue, forKey: formatKey)
             NotificationCenter.default.post(name: .exportFinished, object: model,
@@ -59,7 +59,7 @@ enum SketchExporter {
         } catch {
             // The panel already validated the path; a failure here is a write
             // error, and the toast is the app's non-modal channel.
-            let message = "Could not save \(url.lastPathComponent)"
+            let message = Strings.Status.couldNotSave(url.lastPathComponent)
             model.statusMessage = message
             post(model: model, message: message)
         }
@@ -114,7 +114,7 @@ enum SketchExporter {
             try result.data.write(to: url, options: .atomic)
         } catch {
             // The panel already validated the path; a failure here is a write error.
-            let message = "Could not save \(url.lastPathComponent)"
+            let message = Strings.Status.couldNotSave(url.lastPathComponent)
             model.statusMessage = message
             post(model: model, message: message)
             return
@@ -122,7 +122,7 @@ enum SketchExporter {
 
         // Announce the file, carrying what could not be represented when anything was.
         UserDefaults.standard.set(url.deletingLastPathComponent(), forKey: directoryKey)
-        model.statusMessage = "Exported \(url.lastPathComponent)"
+        model.statusMessage = Strings.Status.exported(url.lastPathComponent)
         var userInfo: [String: Any] = ["url": url]
         if !result.warnings.isEmpty {
             userInfo["warning"] = result.warnings.prefix(3).joined(separator: " ")
