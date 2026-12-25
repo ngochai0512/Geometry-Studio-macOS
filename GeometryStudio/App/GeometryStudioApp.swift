@@ -5,9 +5,13 @@ import SwiftUI
 
 /// Restores document windows and tab groups across launches.
 private final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Enables native window tabs before the first document window exists.
+    /// Enables native window tabs before the first document window exists and
+    /// stamps the launch time for the one-time reopen of the last sketch.
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = true
+        MainActor.assumeIsolated {
+            LaunchReopen.beginLaunch()
+        }
     }
 
     /// Opts into secure state restoration, which macOS needs to save windows

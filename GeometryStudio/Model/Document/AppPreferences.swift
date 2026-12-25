@@ -749,9 +749,23 @@ enum AppPreferences {
         defaults.string(forKey: Keys.lastDocumentPath)
     }
 
-    /// Records the file-backed sketch that is open, or clears the record when
-    /// nil is passed.
+    /// Reports whether `path` lies inside a Trash folder (`~/.Trash` or a
+    /// volume's `.Trashes`). A deleted sketch waits there until the Trash is
+    /// emptied, so it still exists on disk but must never be reopened as the
+    /// last document.
+    static func isInTrash(_ path: String) -> Bool {
+        let components = (path as NSString).pathComponents
+        return components.contains(".Trash") || components.contains(".Trashes")
+    }
+
+    /// Records the file-backed sketch that is open. Passing nil, or a path
+    /// inside the Trash, clears the record instead, so a deleted file is not
+    /// reopened on the next launch.
     static func recordLastDocument(path: String?, in defaults: UserDefaults = .standard) {
+        guard let path, !isInTrash(path) else {
+            defaults.removeObject(forKey: Keys.lastDocumentPath)
+            return
+        }
         defaults.set(path, forKey: Keys.lastDocumentPath)
     }
 }

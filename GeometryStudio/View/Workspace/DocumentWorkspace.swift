@@ -18,6 +18,9 @@ struct DocumentWorkspace: View {
     /// window's.
     @State private var untitledID = UUID()
     @SceneStorage("untitledCheckpointID") private var storedUntitledID = ""
+    /// Identifies this workspace in `OpenWorkspaces` for as long as its window
+    /// or tab is open.
+    @State private var workspaceToken = UUID()
 
     /// Creates the workspace for one document, building the model once from
     /// `document.sketch` and keeping it in `@State` for the window's lifetime.
@@ -36,6 +39,10 @@ struct DocumentWorkspace: View {
                 model.undoManager = windowUndoManager
                 // Scene storage carries the panel state across launches.
                 model.inspectorVisible = storedInspectorVisible
+                OpenWorkspaces.register(workspaceToken)
+            }
+            .onDisappear {
+                OpenWorkspaces.unregister(workspaceToken)
             }
             .onChange(of: model.inspectorVisible) { _, visible in
                 storedInspectorVisible = visible
@@ -119,9 +126,14 @@ struct DocumentWorkspace: View {
 
     /// Remembers this file for the next launch, offers a recovery checkpoint
     /// when one is newer than the file on disk, and otherwise reopens the last
-    /// sketch when this is the launch's first window.
+    /// sketch, but only for the window that appeared as part of app launch.
     @MainActor
     private func prepareWorkspace() async {
+        // Decide once, at the top, whether this window is the launch window. The
+        // claim is spent even when a recovery prompt takes over, so a document
+        // the user creates later with ⌘N can never reopen the old file or be
+        // closed as if it were the placeholder.
+        let isLaunchWindow = LaunchReopen.claimForLaunch()
         // Remember the file so the next launch can reopen it; an untitled
         // window keeps the previous record rather than clearing it.
         if let url = configuration?.fileURL {
@@ -143,7 +155,9 @@ struct DocumentWorkspace: View {
             pendingRecovery = nil
             return
         }
-        await reopenLastDocumentIfAppropriate()
+        if isLaunchWindow {
+            await reopenLastDocumentIfAppropriate()
+        }
     }
 
     /// Presents the recovery checkpoint as a native sheet alert with only
@@ -208,25 +222,33 @@ struct DocumentWorkspace: View {
         }
     }
 
-    /// Reopens the last file-backed sketch when this is the launch's first window
-    /// and nothing was restored. A second titled window means the session already
-    /// reopened something, so the launch is left alone.
+    /// Reopens the last file-backed sketch for the window that appeared at app
+    /// launch (`prepareWorkspace` already claimed the launch reopen for it).
+    /// The reopen is skipped when the placeholder is no longer the only open
+    /// workspace, so a document the user created in the meantime — a new window
+    /// or a new tab of the same window — is never replaced. The placeholder
+    /// window closes only after the reopened document exists.
     @MainActor
     private func reopenLastDocumentIfAppropriate() async {
-        guard LaunchReopen.consume() else {
-            return
-        }
         guard configuration?.fileURL == nil,
               model.document.objects.isEmpty,
-              model.document.customTools.isEmpty,
-              let path = AppPreferences.lastDocumentPath(),
-              FileManager.default.fileExists(atPath: path) else {
+              model.document.customTools.isEmpty else {
             return
         }
-        // Let window restoration finish before counting windows.
+        guard let path = AppPreferences.lastDocumentPath(),
+              !AppPreferences.isInTrash(path),
+              FileManager.default.fileExists(atPath: path) else {
+            // A record for a deleted or trashed sketch must not be retried on
+            // every launch: a file in the Trash still exists at its old path.
+            AppPreferences.recordLastDocument(path: nil)
+            return
+        }
+        // Let window restoration finish before checking for other documents.
         try? await Task.sleep(for: .seconds(1))  // A cancelled wait just skips the reopen.
-        let titled = NSApp.windows.filter { $0.isVisible && $0.styleMask.contains(.titled) }
-        guard titled.count <= 1 else {
+        guard !Task.isCancelled else {
+            return
+        }
+        guard OpenWorkspaces.count <= 1 else {
             return
         }
         do {
@@ -236,7 +258,8 @@ struct DocumentWorkspace: View {
             // may have refused it, and File > Open still works.
             return
         }
-        // The reopened document has its own window, so this placeholder closes.
+        // The reopened document has its own window or tab, so this placeholder
+        // goes; it is still the only workspace that existed at launch.
         dismiss()
     }
 
@@ -289,18 +312,65 @@ struct DocumentWorkspace: View {
     }
 }
 
-/// A one-shot flag for the launch's first workspace, so reopening the last
-/// sketch happens at most once even as windows come and go.
+/// Decides whether a workspace may reopen the last sketch as the app-launch
+/// placeholder. The app delegate stamps the launch time; only one workspace,
+/// appearing within `launchWindow` of that stamp, can claim the reopen, so a
+/// document the user creates later with ⌘N or File > New is never mistaken for
+/// the placeholder.
 @MainActor
-private enum LaunchReopen {
-    private static var consumed = false
+enum LaunchReopen {
+    /// How long after the process starts a workspace still counts as the one
+    /// macOS created for the launch.
+    private static let launchWindow: TimeInterval = 2
+    private static var launchedAt: Date?
+    private static var claimed = false
 
-    /// Returns true for the first caller only, then stays false.
-    static func consume() -> Bool {
-        defer {
-            consumed = true
+    /// Records the start of launch; called once from the app delegate. `at`
+    /// defaults to the current time and can be fixed in tests.
+    static func beginLaunch(at date: Date = Date()) {
+        launchedAt = date
+        claimed = false
+    }
+
+    /// Claims the launch reopen for the workspace that appeared at launch.
+    /// Returns true at most once per launch and only within `launchWindow` of
+    /// the launch stamp; when no launch was stamped it is always false. `now`
+    /// defaults to the current time and can be fixed in tests.
+    static func claimForLaunch(now: Date = Date()) -> Bool {
+        guard !claimed, let launchedAt else {
+            return false
         }
-        return !consumed
+        claimed = true
+        return now.timeIntervalSince(launchedAt) < launchWindow
+    }
+
+    /// Clears the launch state so tests start from "no launch recorded".
+    static func reset() {
+        launchedAt = nil
+        claimed = false
+    }
+}
+
+/// The document workspaces currently on screen, one token per window or tab.
+/// The launch reopen checks this rather than counting NSWindows, so a new
+/// document opened as a tab of the same window still counts as the user's own.
+@MainActor
+enum OpenWorkspaces {
+    private static var tokens: Set<UUID> = []
+
+    /// Registers one workspace for as long as its window or tab is open.
+    static func register(_ token: UUID) {
+        tokens.insert(token)
+    }
+
+    /// Removes a workspace when its window or tab closes.
+    static func unregister(_ token: UUID) {
+        tokens.remove(token)
+    }
+
+    /// The number of open workspaces, including the launch placeholder.
+    static var count: Int {
+        tokens.count
     }
 }
 
