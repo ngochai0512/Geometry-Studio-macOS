@@ -16,7 +16,7 @@ is committed to a date.
 Anyone adding a new **object family** (arc, mark, vector, table, 3D primitive)
 must land it in all four places: `ObjectKind` (`Model/Objects/ObjectModel.swift`),
 `GeometryEval` (`Model/Evaluation/GeometryEval.swift`), drawing plus hit-testing
-(`View/Canvas/CanvasDrawing.swift`, `Model/Sketch/SketchModel_Geometry.swift`),
+(`View/Canvas/CanvasDrawing.swift`, `Model/Sketch/Interaction/SketchModel_Geometry.swift`),
 and the inspector/measure UI (`View/Inspector/InspectorView.swift`,
 `View/Workspace/ContentView.swift`). See AGENTS.md §3.
 
@@ -35,7 +35,7 @@ preview image, an evaluation cache and hit-test grid, seeded fuzz tests, canvas 
 | 4 | Preferences window: default units, precision, angle unit, canvas defaults | Preferences were hidden inside the inspector, and every new sketch reset to the same defaults | new `Settings` scene | S |
 | 5 | Printing: `NSPrintOperation`, page setup, print preview | Printing was not implemented at all | `Service/Printing/` | M |
 | 6 | Export: PDF (vector), SVG, PNG @2x | A geometry tool's output goes into papers and slides; there was no way to get a picture out | new `Service/Export/` | M |
-| 7 | Undo polish: coalesce drags into one step, name actions, history menu | Every `checkpoint()` was one opaque step, and a click without movement pushed a no-op | `Model/Sketch/SketchModel.swift` | S |
+| 7 | Undo polish: coalesce drags into one step, name actions, history menu | Every `checkpoint()` was one opaque step, and a click without movement pushed a no-op | `Model/Sketch/State/SketchModel.swift` | S |
 | 8 | Error handling: alerts for failed open/save, corrupt-file recovery | Errors only reached `statusMessage` and were easy to miss | `Model/SketchFileDocument.swift` | S |
 | 9 | CI and release: build/test on push, signed and notarized `arm64` `.app` to GitHub Releases | Nothing existed; blocks distributing at all | `.github/workflows/` | M |
 | 10 | Docs truth pass: README/MECHANICS claimed animation, tracing and loci were absent — they had shipped | Misleading for users and for future agents | `README.md`, `MECHANICS.md` | S |
@@ -58,7 +58,7 @@ canvas defaults. Window appearance moved to #45, where the canvas theme lives.
 | 19 | Vector objects, vector sum and difference | `ObjectKind`, canvas arrows | S |
 | 20 | Tick marks, angle-marker styles, richer point shapes and sizes | `Model/Geometry/Style.swift`, `CanvasDrawing` | S |
 | 21 | Construction protocol: ordered list of every construction step | `View/Sheets/ProtocolSheet.swift` | S |
-| 22 | Describe / Information tool: click an object, read its definition | `Model/Evaluation/GeometryEval_Definition.swift` + inspector | S |
+| 22 | Describe / Information tool: click an object, read its definition | `Model/Evaluation/Families/GeometryEval_Definition.swift` + inspector | S |
 | 23 | Measure-all, and label placement rules | `GeometryEval.measurement` | S |
 | 24 | Coordinate systems as objects: multiple axes, polar grid, per-graph units | `ObjectKind` + `CanvasDrawing` | M |
 | 25 | Graph extras: derivative and integral shading, tangent at x, root/intersection solver, value table | `Model/Geometry/Expression`, model extensions | M |
@@ -145,7 +145,7 @@ placeholder; a second titled window suppresses that, so a restored session is
 never duplicated.
 
 Item 81: adopting the Swift 6 language mode surfaced `#RegionIsolation` errors
-in `Service/Screenshot.swift`. The settle loop was a `Timer` block, and a timer
+in `Service/Debug/Screenshot.swift`. The settle loop was a `Timer` block, and a timer
 callback is a non-isolated `@Sendable` closure, so it could not touch the
 `NSWindow`, the `NSHostingView` or the SwiftUI content it had captured; the
 compiler refused to send those main-actor values into it. The loop is now one
@@ -375,10 +375,10 @@ copied-expression limits.
 | # | Feature | Design | Where | Effort |
 | --- | --- | --- | --- | --- |
 | 83 | Shared sampled-curve layer | One sampler returns polyline pieces with break runs at poles and domain gaps and refines where curvature is high, cached per expression, kind, domain, zoom and `objectsRevision`. Core Graphics, Metal, hit-testing, crossings, root finding and export consume the same pieces instead of sampling separately. | new `Model/Geometry/EvalPath_Sampled.swift` or `Model/Evaluation/`; `CanvasDrawing_Objects`, `MetalCanvas`, `SketchModel_Geometry` | M |
-| 84 | Graph extras reference their plot | `GraphFeature` carries the source plot `UUID` with the old expression as a decoded fallback; editing the plot updates every extra, and deleting a plot prunes its extras as it does other dependents. The script writer round-trips extras. Wire-tag change: `SketchDocument` revision 2 and a migration decoding the revision-1 string cases. | `GraphFeature.swift`, `GeometryEval_Graphs.swift`, `SketchModel_Construction.swift`, `SketchModel_Editing.swift`, `Script_Writing.swift`, `Document.swift` migration | S–M |
+| 84 | Graph extras reference their plot | `GraphFeature` carries the source plot `UUID` with the old expression as a decoded fallback; editing the plot updates every extra, and deleting a plot prunes its extras as it does other dependents. The script writer round-trips extras. Wire-tag change: `SketchDocument` revision 2 and a migration decoding the revision-1 string cases. | `GraphFeature.swift`, `Model/Evaluation/Families/GeometryEval_Graphs.swift`, `Model/Sketch/Construction/SketchModel_Construction.swift`, `Model/Sketch/Interaction/SketchModel_Editing.swift`, `Script_Writing.swift`, `Document.swift` migration | S–M |
 | 85 | Editable expressions and validation | A function plot's expression is editable in the inspector (live parse, undoable, shown as `y = …`). `FunctionSheet` reports a parse error inline instead of only disabling Plot; function names complete. | `InspectorSections.swift`, `InspectorBindings_Editors.swift`, `FunctionSheet.swift` | S |
-| 86 | Plot domain and visible-window sampling | An optional `[xMin, xMax]` per plot (default: visible window), editable in the inspector. Derivative, integral, table and root finding use the parent's domain and the visible bounds instead of constants; derivatives break at asymptotes; tables follow from/to/step without the 200-row cap. Additive decode on the plot payload. | `ObjectModel.swift`, `GeometryEval_Graphs.swift`, `SketchModel_Geometry.swift`, inspector | M |
-| 87 | Parameters and named functions in expressions | First, plot expressions resolve parameter objects by label (`a sin(b x)` updates as the slider moves; the evaluation cache is keyed on `objectsRevision` and the evaluation settings). Then named definitions `f(x) = …` stored as objects and usable in any plot or calculation (`f(2x) + 1`, derivatives of `f`). | `Expression.swift`, `GeometryEval_Graphs.swift`, script syntax, inspector | M (parameters) / L (named functions) |
+| 86 | Plot domain and visible-window sampling | An optional `[xMin, xMax]` per plot (default: visible window), editable in the inspector. Derivative, integral, table and root finding use the parent's domain and the visible bounds instead of constants; derivatives break at asymptotes; tables follow from/to/step without the 200-row cap. Additive decode on the plot payload. | `ObjectModel.swift`, `Model/Evaluation/Families/GeometryEval_Graphs.swift`, `Model/Sketch/Interaction/SketchModel_Geometry.swift`, inspector | M |
+| 87 | Parameters and named functions in expressions | First, plot expressions resolve parameter objects by label (`a sin(b x)` updates as the slider moves; the evaluation cache is keyed on `objectsRevision` and the evaluation settings). Then named definitions `f(x) = …` stored as objects and usable in any plot or calculation (`f(2x) + 1`, derivatives of `f`). | `Expression.swift`, `Model/Evaluation/Families/GeometryEval_Graphs.swift`, script syntax, inspector | M (parameters) / L (named functions) |
 
 **Exit criteria:** panning or zooming does not re-sample a plot more than once
 per frame; editing a plot's expression updates its derivative, integral,
@@ -950,4 +950,4 @@ The archive uses standard DEFLATE (ZIP method 8) and has been checked with
 | 70 | Harden the archive reader: names-only index, CRC verification, duplicate/unsafe-name checks, size and entry limits, ZIP64 refusal | `Service/Interchange/ZipArchive.swift` | M |
 | 71 | Route any ZIP by its entries, so a `.gso` is never mistaken for a `.ggb` | `GeoGebraFile.swift`, `SketchFileDocument.swift` | S |
 | 72 | Remove duplicate-ID trap, add the load-time repair pass and the one-shot “Sketch Checked” note | `GeometryEval.swift`, `Document.swift`, `DocumentWorkspace.swift` | M |
-| 73 | Add the default-format preference (`.gso` or `.ggb`) and apply it to new documents and Save As | `AppPreferences.swift`, `SettingsView.swift`, `SketchFileDocument.swift` | S |
+| 73 | Add the default-format preference (`.gso` or `.ggb`) and apply it to new documents and Save As | `AppPreferences.swift`, `View/Settings/SettingsView.swift`, `SketchFileDocument.swift` | S |
