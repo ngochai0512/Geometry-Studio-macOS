@@ -34,3 +34,11 @@ final class WindowReportingView: NSView {
         onWindowChange?(window)
     }
 }
+
+#Preview("Hosting window reader") {
+    Text("Window reader")
+        .padding()
+        .background {
+            HostingWindowReader { _ in }
+        }
+}

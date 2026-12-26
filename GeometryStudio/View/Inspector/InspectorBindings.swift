@@ -233,3 +233,8 @@ extension InspectorView {
         max(model.settings.lengthUnit.perUnit, 1e-6)
     }
 }
+
+#Preview("Inspector bindings") {
+    InspectorView(model: SketchModel.sample())
+        .frame(width: 320, height: 700)
+}

@@ -160,3 +160,8 @@ extension SketchCanvas {
         drawMarquee(context: &context, size: size)
     }
 }
+
+#Preview("Canvas drawing") {
+    SketchCanvas(model: SketchModel.sample(), onTextAt: { _ in })
+        .frame(width: 860, height: 620)
+}

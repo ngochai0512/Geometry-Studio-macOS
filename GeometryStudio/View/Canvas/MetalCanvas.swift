@@ -713,3 +713,12 @@ struct MetalSceneBuilder {
                                     a: Float(color.a * alpha)))
     }
 }
+
+#Preview("Metal canvas") {
+    ZStack {
+        Color.white
+        MetalCanvas(model: SketchModel.sample(),
+                    palette: CanvasSettings().palette(systemDark: false))
+    }
+    .frame(width: 640, height: 480)
+}
