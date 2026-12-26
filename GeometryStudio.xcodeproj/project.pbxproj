@@ -141,6 +141,12 @@
 		AB12CD34EF5600000000020A /* SketchModel_HitTesting.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000010A /* SketchModel_HitTesting.swift */; };
 		AB12CD34EF5600000000020B /* GeometryEval_Cache.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000010B /* GeometryEval_Cache.swift */; };
 		AB12CD34EF5600000000020C /* GeometryEval_PlotIntersections.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000010C /* GeometryEval_PlotIntersections.swift */; };
+		AB12CD34EF56000000000501 /* SketchModel_Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000401 /* SketchModel_Clipboard.swift */; };
+		AB12CD34EF56000000000502 /* SketchModel_Dragging.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000402 /* SketchModel_Dragging.swift */; };
+		AB12CD34EF56000000000503 /* SettingsGeneralTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000403 /* SettingsGeneralTab.swift */; };
+		AB12CD34EF56000000000504 /* SettingsAppearanceTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000404 /* SettingsAppearanceTab.swift */; };
+		AB12CD34EF56000000000505 /* SettingsUnitsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000405 /* SettingsUnitsTab.swift */; };
+		AB12CD34EF56000000000506 /* SettingsCanvasTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000406 /* SettingsCanvasTab.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -302,6 +308,12 @@
 		AB12CD34EF5600000000010A /* SketchModel_HitTesting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_HitTesting.swift; sourceTree = "<group>"; };
 		AB12CD34EF5600000000010B /* GeometryEval_Cache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryEval_Cache.swift; sourceTree = "<group>"; };
 		AB12CD34EF5600000000010C /* GeometryEval_PlotIntersections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryEval_PlotIntersections.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000401 /* SketchModel_Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Clipboard.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000402 /* SketchModel_Dragging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Dragging.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000403 /* SettingsGeneralTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsGeneralTab.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000404 /* SettingsAppearanceTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAppearanceTab.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000405 /* SettingsUnitsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsUnitsTab.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000406 /* SettingsCanvasTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCanvasTab.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -679,6 +691,8 @@
 				AB12CD34EF56000000000109 /* SketchModel_SelectionTransforms.swift */,
 				AB12CD34EF56000000000108 /* SketchModel_Snapping.swift */,
 				854D8A97208F6AF3CD7F0F9F /* SketchModel_ToolActions.swift */,
+				AB12CD34EF56000000000401 /* SketchModel_Clipboard.swift */,
+				AB12CD34EF56000000000402 /* SketchModel_Dragging.swift */,
 			);
 			path = Interaction;
 			sourceTree = "<group>";
@@ -689,6 +703,10 @@
 				AB12CD34EF56000000000103 /* LaunchAtLogin.swift */,
 				AB12CD34EF56000000000104 /* ScriptKeyRecorder.swift */,
 				576C3FFF64C9988A56597844 /* SettingsView.swift */,
+				AB12CD34EF56000000000403 /* SettingsGeneralTab.swift */,
+				AB12CD34EF56000000000404 /* SettingsAppearanceTab.swift */,
+				AB12CD34EF56000000000405 /* SettingsUnitsTab.swift */,
+				AB12CD34EF56000000000406 /* SettingsCanvasTab.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -798,6 +816,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB12CD34EF56000000000506 /* SettingsCanvasTab.swift in Sources */,
+				AB12CD34EF56000000000505 /* SettingsUnitsTab.swift in Sources */,
+				AB12CD34EF56000000000504 /* SettingsAppearanceTab.swift in Sources */,
+				AB12CD34EF56000000000503 /* SettingsGeneralTab.swift in Sources */,
+				AB12CD34EF56000000000502 /* SketchModel_Dragging.swift in Sources */,
+				AB12CD34EF56000000000501 /* SketchModel_Clipboard.swift in Sources */,
 				AB12CD34EF5600000000020C /* GeometryEval_PlotIntersections.swift in Sources */,
 				AB12CD34EF5600000000020B /* GeometryEval_Cache.swift in Sources */,
 				AB12CD34EF5600000000020A /* SketchModel_HitTesting.swift in Sources */,
