@@ -414,9 +414,9 @@ enum CanvasTheme: String, Codable, CaseIterable, Identifiable {
 /// card, axis and halo colours change together, so a dark canvas never leaves
 /// black text on black or white chips on white.
 struct CanvasPalette {
-    /// Contrast target for object colours on a dark canvas, matching the WCAG AA
+    /// Contrast target for object colours on any canvas, matching the WCAG AA
     /// threshold for normal text.
-    static let darkMinimumContrast = 4.5
+    static let minimumContrast = 4.5
 
     var isDark: Bool
     /// The background actually drawn, so colours can be judged against it.
@@ -430,45 +430,44 @@ struct CanvasPalette {
     var grid: RGBA
 
     /// Returns the colour actually drawn. On a dark canvas, dark neutral strokes
-    /// borrow the ink token and every other colour that would fall below
-    /// `darkMinimumContrast` against the canvas or a card is blended toward white
-    /// just enough to read, keeping its hue. On a light canvas, near-white
-    /// strokes borrow the ink token and the other colours pass through.
+    /// borrow the ink token and other colours that would fall below
+    /// `minimumContrast` are blended toward white just enough to read, keeping
+    /// their hue. On a light canvas, near-white strokes borrow the ink token and
+    /// other colours are blended toward black until they clear the same target.
     func resolve(_ color: RGBA) -> RGBA {
         if isDark {
             if color.isNeutralDark {
                 return ink
             }
-            return liftedForDarkCanvas(color)
+            return adjustedForContrast(color, toward: RGBA(1, 1, 1, color.a))
         }
         if color.luminance > 0.92 {
             return ink
         }
-        return color
+        return adjustedForContrast(color, toward: RGBA(0, 0, 0, color.a))
     }
 
-    /// Blends a colour toward white until it clears `darkMinimumContrast`
-    /// against the lightest surface it can sit on (the canvas or a card), or
-    /// returns it unchanged when it already reads well.
-    private func liftedForDarkCanvas(_ color: RGBA) -> RGBA {
+    /// Blends a colour toward `target` until it clears `minimumContrast` against
+    /// the lightest surface it can sit on (the canvas or a card), or returns it
+    /// unchanged when it already reads well.
+    private func adjustedForContrast(_ color: RGBA, toward target: RGBA) -> RGBA {
         let surface = card.relativeLuminance > background.relativeLuminance ? card : background
-        guard color.contrastRatio(against: surface) < Self.darkMinimumContrast else {
+        guard color.contrastRatio(against: surface) < Self.minimumContrast else {
             return color
         }
-        let white = RGBA(1, 1, 1, color.a)
         // Binary search the smallest blend that clears the target; 12 steps
         // settle the amount within 0.0003.
         var low = 0.0
         var high = 1.0
         for _ in 0..<12 {
             let mid = (low + high) / 2
-            if color.blended(with: white, amount: mid).contrastRatio(against: surface)
-                < Self.darkMinimumContrast {
+            if color.blended(with: target, amount: mid).contrastRatio(against: surface)
+                < Self.minimumContrast {
                 low = mid
             } else {
                 high = mid
             }
         }
-        return color.blended(with: white, amount: high)
+        return color.blended(with: target, amount: high)
     }
 }

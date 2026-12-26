@@ -453,7 +453,7 @@ struct EditingTests {
 
     /// Verifies the dark canvas lifts the default family colours and dark user colours
     /// to readable contrast against the canvas and its cards while keeping their hue,
-    /// and that a light canvas leaves the stored colours alone.
+    /// and that a light canvas leaves colours that already read well alone.
     @Test("dark canvas keeps object colours readable")
     func darkCanvasColorContrast() {
         let dark = CanvasSettings().palette(systemDark: true)
@@ -461,24 +461,46 @@ struct EditingTests {
         let defaults = AppearancePreferences()
         for family in AppearanceFamily.allCases {
             let drawn = dark.resolve(defaults.color(for: family))
-            #expect(drawn.contrastRatio(against: dark.background) >= CanvasPalette.darkMinimumContrast)
-            #expect(drawn.contrastRatio(against: dark.card) >= CanvasPalette.darkMinimumContrast)
+            #expect(drawn.contrastRatio(against: dark.background) >= CanvasPalette.minimumContrast)
+            #expect(drawn.contrastRatio(against: dark.card) >= CanvasPalette.minimumContrast)
         }
         // Neutral near-black becomes the ink token; a dark saturated colour is brightened
         // rather than stripped to white.
         #expect(dark.resolve(.black) == dark.ink)
         let navy = RGBA(0.05, 0.10, 0.45)
         let liftedNavy = dark.resolve(navy)
-        #expect(liftedNavy.contrastRatio(against: dark.card) >= CanvasPalette.darkMinimumContrast)
+        #expect(liftedNavy.contrastRatio(against: dark.card) >= CanvasPalette.minimumContrast)
         #expect(liftedNavy.b > liftedNavy.r)
         #expect(dark.resolve(.secondaryInk).contrastRatio(against: dark.card)
-            >= CanvasPalette.darkMinimumContrast)
+            >= CanvasPalette.minimumContrast)
 
         let light = CanvasSettings().palette(systemDark: false)
         #expect(!light.isDark)
         #expect(light.resolve(.rose) == .rose)
         #expect(light.resolve(.ink) == .ink)
         #expect(light.resolve(RGBA(1, 1, 1)) == light.ink)
+    }
+
+    /// Verifies the light canvas darkens the default family colours and any pale
+    /// user colour until they clear the contrast target, without changing hues that
+    /// already read well on white.
+    @Test("light canvas keeps object colours readable")
+    func lightCanvasColorContrast() {
+        let light = CanvasSettings().palette(systemDark: false)
+        #expect(!light.isDark)
+        let defaults = AppearancePreferences()
+        for family in AppearanceFamily.allCases {
+            let drawn = light.resolve(defaults.color(for: family))
+            #expect(drawn.contrastRatio(against: light.background) >= CanvasPalette.minimumContrast)
+            #expect(drawn.contrastRatio(against: light.card) >= CanvasPalette.minimumContrast)
+        }
+        // Orange is too pale on white, so it darkens but stays orange; a colour that
+        // already reads well stays untouched.
+        let orange = light.resolve(.orange)
+        #expect(orange.contrastRatio(against: light.background) >= CanvasPalette.minimumContrast)
+        #expect(orange.r > orange.g && orange.g > orange.b)
+        #expect(orange != RGBA.orange)
+        #expect(light.resolve(.rose) == .rose)
     }
 
     /// Verifies undo history walks back to an empty sketch and forward again across two
