@@ -116,14 +116,14 @@ jobs:
           hdiutil verify "$RUNNER_TEMP/GeometryStudio.dmg"
           ls -lh "$RUNNER_TEMP/GeometryStudio.dmg"
 
-      # Every screenshot scene is rendered, so the inspector, dark mode, help
-      # window and settings are checked alongside the main canvas.
+      # Every screenshot scene is rendered in one run, so the inspector, dark
+      # mode, help window and settings are checked alongside the main canvas.
       - name: Screenshot smoke test
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
+          "$RUNNER_TEMP/swift-build/debug/GeometryStudio" \
+            --screenshot "$RUNNER_TEMP/shots" --scene all
           for scene in main dark selected help settings; do
-            "$RUNNER_TEMP/swift-build/debug/GeometryStudio" \
-              --screenshot "$RUNNER_TEMP/shots/$scene.png" --scene "$scene"
             test -s "$RUNNER_TEMP/shots/$scene.png"
           done
           ls -lh "$RUNNER_TEMP/shots"

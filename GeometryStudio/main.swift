@@ -14,9 +14,11 @@ if let flag = arguments.firstIndex(of: "--screenshot"),
     let output = arguments[arguments.index(after: flag)]
     // Each `--scene <name>` selects one or more interface surfaces to render
     // (comma-separated, or `all` for every scene); none renders the main view.
-    // More than one scene treats the output path as a directory.
+    // More than one scene treats the output path as a directory. Scenes are
+    // collected from the whole command line, so their order relative to
+    // `--screenshot` does not matter.
     var scenes: [String] = []
-    var index = flag
+    var index = arguments.startIndex
     while index < arguments.endIndex {
         if arguments[index] == "--scene",
            arguments.index(after: index) < arguments.endIndex {

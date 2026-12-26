@@ -72,18 +72,34 @@ enum ScreenshotRunner {
         return result.isEmpty ? nil : result
     }
 
+    /// Reports whether `outputPath` can hold `sceneCount` screenshots. A single
+    /// scene writes to any path; several scenes need a directory, so a path
+    /// ending in `.png` is rejected instead of silently becoming a folder.
+    static func canWrite(_ sceneCount: Int, to outputPath: String) -> Bool {
+        guard sceneCount > 1 else {
+            return true
+        }
+        return URL(filePath: outputPath).pathExtension.lowercased() != "png"
+    }
+
     /// Renders the named interface scenes headlessly and writes them to
     /// `outputPath`. A single scene writes exactly that file; several scenes
     /// treat `outputPath` as a directory and write `<scene>.png` inside it.
     /// Each scene runs a borderless, non-activating window sized to it for
     /// `settleFrames`, captures it, and the app quits after the last capture.
-    /// An unknown scene name lists the valid scenes and exits with 2.
+    /// An unknown scene name or a `.png` target for several scenes reports
+    /// the mistake on stderr and exits with 2.
     @MainActor
     static func run(outputPath: String, sceneNames: [String] = []) {
         guard let resolved = resolvedScenes(for: sceneNames) else {
             let names = ScreenshotScene.allCases.map(\.rawValue).joined(separator: ", ")
             let unknown = sceneNames.joined(separator: ", ")
             fputs("Unknown screenshot scene '\(unknown)'. Available scenes: \(names), all.\n", stderr)
+            exit(2)
+        }
+        guard canWrite(resolved.count, to: outputPath) else {
+            fputs("Cannot write \(resolved.count) screenshots to '\(outputPath)': use a directory, not a .png file.\n",
+                  stderr)
             exit(2)
         }
 
