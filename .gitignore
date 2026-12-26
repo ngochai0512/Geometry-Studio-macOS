@@ -114,8 +114,8 @@ opencode.json
 *~
 *.orig
 *.rej
-core
-core.*
+/core
+/core.*
 
 # =========================
 # Sparkle signing key exports
