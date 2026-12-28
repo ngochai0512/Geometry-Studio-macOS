@@ -50,15 +50,17 @@ extension SketchCanvas {
     func dragGesture(size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
-                // Pan the view instead of editing when Pan is armed or Space is held.
-                if model.tool == .pan || model.spacePanning {
+                // Pan the view instead of editing when Pan is armed or Space is
+                // held. A gesture that begins as a pan stays a pan for its whole
+                // duration, so releasing Space mid-drag cannot move an object.
+                if model.tool == .pan || isPanning
+                    || (model.spacePanning && dragStartScreen == nil) {
                     if !isPanning {
+                        clearDragEditState()
                         isPanning = true
-                        NSCursor.closedHand.set()
-                    }
-                    if dragStartScreen == nil {
                         dragStartScreen = value.startLocation
                         panStartCenter = model.viewport.center
+                        NSCursor.closedHand.set()
                     }
                     let dx = value.location.x - value.startLocation.x
                     let dy = value.location.y - value.startLocation.y
@@ -305,29 +307,7 @@ extension SketchCanvas {
                     }
                     dragStartScreen = nil
                     panStartCenter = .zero
-                    dragPointID = nil
-                    dragObjectID = nil
-                    dragObjectBasePositions = [:]
-                    dragObjectStartWorld = .zero
-                    lastMoveSnap = nil
-                    dragLabelID = nil
-                    dragLabelIsCaption = false
-                    dragCheckpointed = false
-                    didMove = false
-                    pressHitID = nil
-                    pressStartedAt = .distantPast
-                    holdReached = false
-                    holdSelectionDone = false
-                    dragNeedsHold = false
-                    lastSnapWorld = nil
-                    lastRotationDetent = nil
-                    marqueeStart = nil
-                    marqueeCurrent = nil
-                    hudScreen = nil
-                    selectionHandle = nil
-                    handleBasePositions = [:]
-                    dragPreviewStart = nil
-                    dragPreviewCurrent = nil
+                    clearDragEditState()
                     if model.tool != .pan, !model.spacePanning {
                         model.clearSmartGuides()
                     }
@@ -444,6 +424,34 @@ extension SketchCanvas {
                                       additive: NSEvent.modifierFlags.contains(.shift))
                 }
             }
+    }
+
+    /// Clears every gesture-scoped editing field without touching the pan
+    /// latch, cursor or gesture start, so a pan can begin from a clean slate.
+    private func clearDragEditState() {
+        dragPointID = nil
+        dragObjectID = nil
+        dragObjectBasePositions = [:]
+        dragObjectStartWorld = .zero
+        lastMoveSnap = nil
+        dragLabelID = nil
+        dragLabelIsCaption = false
+        dragCheckpointed = false
+        didMove = false
+        pressHitID = nil
+        pressStartedAt = .distantPast
+        holdReached = false
+        holdSelectionDone = false
+        dragNeedsHold = false
+        lastSnapWorld = nil
+        lastRotationDetent = nil
+        marqueeStart = nil
+        marqueeCurrent = nil
+        hudScreen = nil
+        selectionHandle = nil
+        handleBasePositions = [:]
+        dragPreviewStart = nil
+        dragPreviewCurrent = nil
     }
 
     /// Builds the pinch-to-zoom gesture, which starts each pinch from the

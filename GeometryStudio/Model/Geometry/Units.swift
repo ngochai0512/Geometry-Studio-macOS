@@ -98,7 +98,6 @@ enum SketchMetrics {
 
 enum AngleUnit: String, Codable, CaseIterable, Identifiable {
     case degrees
-    case directedDegrees
     case radians
     var id: String {
         rawValue
@@ -107,8 +106,6 @@ enum AngleUnit: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .degrees:
             return String(localized: "Degrees")
-        case .directedDegrees:
-            return String(localized: "Directed degrees")
         case .radians:
             return String(localized: "Radians")
         }
@@ -117,10 +114,22 @@ enum AngleUnit: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .degrees:
             return "°"
-        case .directedDegrees:
-            return "°"
         case .radians:
             return "rad"
         }
+    }
+
+    /// Reads a stored angle unit, treating the retired directed-degrees value
+    /// as degrees so older sketches and preferences still open.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        self = raw == AngleUnit.radians.rawValue ? .radians : .degrees
+    }
+
+    /// Writes the raw value so documents and preferences stay readable.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
     }
 }

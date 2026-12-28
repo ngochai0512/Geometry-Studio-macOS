@@ -46,6 +46,19 @@ enum GridMetrics {
     static let coordinateGridOpacity: Double = 0.16
     static let coordinateAxisOpacity: Double = 0.55
 
+    /// Screen dimensions of the optional arrowheads at both ends of the axes:
+    /// length along the axis, half-width across it, the gap from the viewport
+    /// edge and the extra room ticks leave around them, in points.
+    static let axisArrowLength: Double = 9
+    static let axisArrowHalfWidth: Double = 4
+    static let axisArrowTipInset: Double = 1
+    static let axisArrowTickClearance: Double = 2
+
+    /// Half-lengths of the ticks across the axes, in points: minor ticks are
+    /// shorter, major ticks longer and slightly thicker.
+    static let minorTickHalfLength: Double = 3
+    static let majorTickHalfLength: Double = 5
+
     // MARK: - device pixels
 
     /// Snapping for axis-aligned rules. Positions and widths are in device
@@ -101,6 +114,12 @@ enum GridMetrics {
     struct Plan: Equatable {
         var x: AxisPlan
         var y: AxisPlan
+    }
+
+    /// One tick on an axis: its world value and whether it marks a major line.
+    struct AxisTick: Equatable {
+        var value: Double
+        var major: Bool
     }
 
     // MARK: - spacing
@@ -183,6 +202,20 @@ enum GridMetrics {
         AxisPlan(spacing: spacing,
                  majorRange: indexRange(min: min, max: max, step: spacing.major),
                  minorRange: indexRange(min: min, max: max, step: spacing.minor))
+    }
+
+    /// Returns the ticks for one axis plan: every minor line, marked major
+    /// when it coincides with a major line. The origin (index 0) is skipped
+    /// because the axes and their "0" label mark it already.
+    static func ticks(for axis: AxisPlan) -> [AxisTick] {
+        axis.minorRange.compactMap { index in
+            guard index != 0 else {
+                return nil
+            }
+            let value = Double(index) * axis.spacing.minor
+            let major = index % axis.spacing.subdivisions == 0
+            return AxisTick(value: value, major: major)
+        }
     }
 
     /// Converts a world interval to a half-open integer range, rounded out so

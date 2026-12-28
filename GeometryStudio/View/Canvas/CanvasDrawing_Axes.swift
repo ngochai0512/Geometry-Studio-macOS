@@ -4,44 +4,125 @@ import SwiftUI
 
 extension SketchCanvas {
 
-    /// Draws two short ticks per minor line along each visible axis. Icons stay
-    /// out of the grid path so the tick width is independent of the line tiers.
+    /// Draws arrowheads at both ends of each visible axis: the left and right
+    /// ends of the x-axis and the top and bottom ends of the y-axis. Each axis
+    /// keeps its arrows only while its line is on screen.
+    func drawAxisArrows(context: inout GraphicsContext, size: CGSize, origin: CGPoint) {
+        let length = CGFloat(GridMetrics.axisArrowLength)
+        let halfWidth = CGFloat(GridMetrics.axisArrowHalfWidth)
+        let inset = CGFloat(GridMetrics.axisArrowTipInset)
+        var heads = Path()
+        if origin.y >= 0, origin.y <= size.height {
+            let leftTip = inset
+            heads.move(to: CGPoint(x: leftTip, y: origin.y))
+            heads.addLine(to: CGPoint(x: leftTip + length, y: origin.y - halfWidth))
+            heads.addLine(to: CGPoint(x: leftTip + length, y: origin.y + halfWidth))
+            heads.closeSubpath()
+            let rightTip = size.width - inset
+            heads.move(to: CGPoint(x: rightTip, y: origin.y))
+            heads.addLine(to: CGPoint(x: rightTip - length, y: origin.y - halfWidth))
+            heads.addLine(to: CGPoint(x: rightTip - length, y: origin.y + halfWidth))
+            heads.closeSubpath()
+        }
+        if origin.x >= 0, origin.x <= size.width {
+            let topTip = inset
+            heads.move(to: CGPoint(x: origin.x, y: topTip))
+            heads.addLine(to: CGPoint(x: origin.x - halfWidth, y: topTip + length))
+            heads.addLine(to: CGPoint(x: origin.x + halfWidth, y: topTip + length))
+            heads.closeSubpath()
+            let bottomTip = size.height - inset
+            heads.move(to: CGPoint(x: origin.x, y: bottomTip))
+            heads.addLine(to: CGPoint(x: origin.x - halfWidth, y: bottomTip - length))
+            heads.addLine(to: CGPoint(x: origin.x + halfWidth, y: bottomTip - length))
+            heads.closeSubpath()
+        }
+        context.fill(heads, with: .color(opaqueGridColor(palette.grid,
+                                                         alpha: GridMetrics.axisGridOpacity)))
+    }
+
+    /// Draws major and minor ticks along both axes, pinned to the nearest
+    /// viewport edge when an axis itself is off screen. Ticks that would sit
+    /// under an axis arrowhead are skipped so the two never overlap.
     func drawAxisTicks(context: inout GraphicsContext, size: CGSize, plan: GridMetrics.Plan) {
-        guard model.settings.axes else {
+        let settings = model.settings
+        guard settings.axes, settings.axesTicks else {
             return
         }
         let origin = model.screenPoint(Vec2(0, 0), size: size)
-        let xVisible = origin.y >= 0 && origin.y <= size.height
-        let yVisible = origin.x >= 0 && origin.x <= size.width
-        guard xVisible || yVisible else {
-            return
-        }
-        var ticks = Path()
-        let half: CGFloat = 3
-        if xVisible {
-            for index in plan.x.minorRange {
-                let x = Double(index) * plan.x.spacing.minor
-                let sx = model.screenPoint(Vec2(x, 0), size: size).x
-                guard sx.isFinite else {
-                    continue
-                }
-                ticks.addRect(verticalRuleRect(x: sx, widthPixels: 1,
-                                               y: origin.y - half, height: half * 2))
+        let xOnScreen = origin.y >= 0 && origin.y <= size.height
+        let yOnScreen = origin.x >= 0 && origin.x <= size.width
+        let xBase: CGFloat = xOnScreen ? origin.y : (origin.y < 0 ? 0 : size.height)
+        let yBase: CGFloat = yOnScreen ? origin.x : (origin.x < 0 ? 0 : size.width)
+        let inset = CGFloat(GridMetrics.axisArrowTipInset)
+        let arrowClearance = CGFloat(GridMetrics.axisArrowLength
+                                     + GridMetrics.axisArrowTickClearance)
+        var minor = Path()
+        var major = Path()
+
+        // X-axis ticks are vertical rules at each visible x value.
+        for tick in GridMetrics.ticks(for: plan.x) {
+            let sx = model.screenPoint(Vec2(tick.value, 0), size: size).x
+            guard sx.isFinite, sx >= 0, sx <= size.width else {
+                continue
+            }
+            if xOnScreen, settings.axesArrows,
+               sx <= inset + arrowClearance
+                || sx >= size.width - inset - arrowClearance {
+                continue
+            }
+            let half = CGFloat(tick.major
+                ? GridMetrics.majorTickHalfLength : GridMetrics.minorTickHalfLength)
+            let top: CGFloat
+            if xOnScreen {
+                top = xBase - half
+            } else if origin.y < 0 {
+                top = 0
+            } else {
+                top = size.height - half * 2
+            }
+            let rect = verticalRuleRect(x: sx,
+                                        widthPixels: tick.major ? axisWidthPixels : 1,
+                                        y: top, height: half * 2)
+            if tick.major {
+                major.addRect(rect)
+            } else {
+                minor.addRect(rect)
             }
         }
-        if yVisible {
-            for index in plan.y.minorRange {
-                let y = Double(index) * plan.y.spacing.minor
-                let sy = model.screenPoint(Vec2(0, y), size: size).y
-                guard sy.isFinite else {
-                    continue
-                }
-                ticks.addRect(horizontalRuleRect(y: sy, widthPixels: 1,
-                                                 x: origin.x - half, width: half * 2))
+
+        // Y-axis ticks are horizontal rules at each visible y value.
+        for tick in GridMetrics.ticks(for: plan.y) {
+            let sy = model.screenPoint(Vec2(0, tick.value), size: size).y
+            guard sy.isFinite, sy >= 0, sy <= size.height else {
+                continue
+            }
+            if yOnScreen, settings.axesArrows,
+               sy <= inset + arrowClearance
+                || sy >= size.height - inset - arrowClearance {
+                continue
+            }
+            let half = CGFloat(tick.major
+                ? GridMetrics.majorTickHalfLength : GridMetrics.minorTickHalfLength)
+            let left: CGFloat
+            if yOnScreen {
+                left = yBase - half
+            } else if origin.x < 0 {
+                left = 0
+            } else {
+                left = size.width - half * 2
+            }
+            let rect = horizontalRuleRect(y: sy,
+                                          widthPixels: tick.major ? axisWidthPixels : 1,
+                                          x: left, width: half * 2)
+            if tick.major {
+                major.addRect(rect)
+            } else {
+                minor.addRect(rect)
             }
         }
-        context.fill(ticks, with: .color(opaqueGridColor(palette.ink,
-                                                         alpha: GridMetrics.axisGridOpacity)))
+        let color = opaqueGridColor(palette.ink, alpha: GridMetrics.axisGridOpacity)
+        context.fill(minor, with: .color(color))
+        context.fill(major, with: .color(color))
     }
 
     /// Draws numbers on major lines only. Labels follow the axis when it is on

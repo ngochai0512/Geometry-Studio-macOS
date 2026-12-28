@@ -134,6 +134,15 @@ extension ScriptCompletion {
                     stack.append(Frame(kind: .coordinates, commas: 0))
                 }
                 pending = nil
+            case "|":
+                // An unknown name followed by a pipe is the `A(x|y)` point
+                // binding, so its parentheses hold coordinates, not arguments.
+                if let last = stack.indices.last,
+                   case .call(let command) = stack[last].kind,
+                   command == nil {
+                    stack[last].kind = .coordinates
+                }
+                pending = nil
             case ",":
                 if let last = stack.indices.last, case .call = stack[last].kind {
                     stack[last].commas += 1
@@ -185,6 +194,97 @@ extension ScriptCompletion {
         character.isLetter || character.isNumber || character == "_"
     }
 
+    /// Reads a coordinate pair `(x, y)` or `(x|y)` starting at `open` and
+    /// requires it to reach the end of `content`. When `pipeOnly` is true,
+    /// only the pipe form is accepted, matching the `name(x|y)` binding.
+    private static func isCoordinatePair(in content: String,
+                                         from open: String.Index,
+                                         pipeOnly: Bool) -> Bool {
+        guard open < content.endIndex, content[open] == "(" else {
+            return false
+        }
+        var index = skipWhitespace(in: content,
+                                   from: content.index(after: open))
+        guard let afterX = endOfNumber(in: content, from: index) else {
+            return false
+        }
+        index = skipWhitespace(in: content, from: afterX)
+        guard index < content.endIndex else {
+            return false
+        }
+        let separator = content[index]
+        if pipeOnly {
+            guard separator == "|" else {
+                return false
+            }
+        } else {
+            guard separator == "|" || separator == "," else {
+                return false
+            }
+        }
+        index = skipWhitespace(in: content,
+                               from: content.index(after: index))
+        guard let afterY = endOfNumber(in: content, from: index) else {
+            return false
+        }
+        index = skipWhitespace(in: content, from: afterY)
+        guard index < content.endIndex, content[index] == ")" else {
+            return false
+        }
+        return content.index(after: index) == content.endIndex
+    }
+
+    /// Returns the index just past one number starting at `start`, or nil
+    /// when no valid number begins there. Mirrors the script tokenizer's
+    /// number grammar closely enough for binding detection.
+    private static func endOfNumber(in content: String,
+                                    from start: String.Index) -> String.Index? {
+        guard start < content.endIndex else {
+            return nil
+        }
+        var cursor = start
+        if content[cursor] == "+" || content[cursor] == "-" {
+            cursor = content.index(after: cursor)
+            guard cursor < content.endIndex else {
+                return nil
+            }
+        }
+        if content[cursor] == "." {
+            cursor = content.index(after: cursor)
+            guard cursor < content.endIndex, content[cursor].isNumber else {
+                return nil
+            }
+        } else if !content[cursor].isNumber {
+            return nil
+        }
+        var index = start
+        while index < content.endIndex, isNumberBody(content[index]) {
+            index = content.index(after: index)
+        }
+        let text = String(content[start..<index])
+        guard Double(text) != nil else {
+            return nil
+        }
+        return index
+    }
+
+    /// Returns the first index at or after `start` that is not whitespace.
+    private static func skipWhitespace(in content: String,
+                                       from start: String.Index) -> String.Index {
+        var index = start
+        while index < content.endIndex, content[index].isWhitespace {
+            index = content.index(after: index)
+        }
+        return index
+    }
+
+    /// Reports whether a character may continue a number literal, matching
+    /// the script tokenizer.
+    private static func isNumberBody(_ character: Character) -> Bool {
+        character.isNumber || character == "." || character == "e"
+            || character == "E" || character == "+" || character == "-"
+    }
+
     // MARK: - Bindings
 
     /// Returns the objects bound by complete lines before the caret's line, in
@@ -205,8 +305,9 @@ extension ScriptCompletion {
         return result
     }
 
-    /// Reads `name = expression` from one complete line and infers what the
-    /// expression builds from its first token.
+    /// Reads a binding line (`name = expression`, `name(x|y)` or
+    /// `name:(x, y)`) and infers what the expression builds from its first
+    /// token.
     private static func binding(in line: String) -> ScriptObjectSummary? {
         let content = lineWithoutComment(line).trimmingCharacters(in: .whitespaces)
         guard let first = content.first, isIdentifierStart(first) else {
@@ -221,7 +322,25 @@ extension ScriptCompletion {
         while index < content.endIndex, content[index].isWhitespace {
             index = content.index(after: index)
         }
-        guard index < content.endIndex, content[index] == "=" else {
+        guard index < content.endIndex else {
+            return nil
+        }
+        if content[index] == ":" {
+            index = skipWhitespace(in: content,
+                                   from: content.index(after: index))
+            guard isCoordinatePair(in: content, from: index, pipeOnly: false) else {
+                return nil
+            }
+            return ScriptObjectSummary(label: name, product: .point)
+        }
+        if content[index] == "(" {
+            guard ScriptCatalog.command(named: name) == nil,
+                  isCoordinatePair(in: content, from: index, pipeOnly: true) else {
+                return nil
+            }
+            return ScriptObjectSummary(label: name, product: .point)
+        }
+        guard content[index] == "=" else {
             return nil
         }
         index = content.index(after: index)

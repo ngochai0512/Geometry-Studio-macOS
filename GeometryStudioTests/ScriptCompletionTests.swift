@@ -287,6 +287,25 @@ struct ScriptCompletionTests {
         #expect(second.last?.product == .circle)
     }
 
+    /// Verifies coordinate bindings use the point form while command calls
+    /// with inline coordinates or pipes in text do not become bindings.
+    @Test("coordinate bindings do not capture command calls")
+    func coordinateBindings() {
+        let source = """
+        A(1|2)
+        B:(3, 4)
+        C = (5|6)
+        Segment(A, (7|8))
+        Text(1, 2, "a|b")
+        S
+        """
+        let bindings = ScriptCompletion.bindings(in: source, before: source.endIndex)
+        #expect(bindings.map(\.label) == ["A", "B", "C"])
+        #expect(bindings.allSatisfy { $0.product == .point })
+        #expect(context("A(1|", at: 4)?.position == .coordinates)
+        #expect(context("Segm(", at: 5)?.position == .argument(command: nil, index: 0))
+    }
+
     // MARK: - Templates
 
     /// Verifies the exact template text for representative commands.

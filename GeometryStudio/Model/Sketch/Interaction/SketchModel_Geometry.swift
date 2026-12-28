@@ -195,7 +195,9 @@ extension SketchModel {
         current.useMetalRenderer = new.useMetalRenderer
         current.axes = new.axes
         current.axesLabels = new.axesLabels
+        current.axesTicks = new.axesTicks
         current.axesLabelStyle = new.axesLabelStyle
+        current.axesArrows = new.axesArrows
         current.snap = new.snap
         current.snapToPoints = new.snapToPoints
         current.snapToIntersections = new.snapToIntersections

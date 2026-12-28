@@ -44,6 +44,20 @@ struct GridMetricsTests {
         #expect(five.subdivisions == 5)
     }
 
+    /// Verifies the tick plan marks every minor line, flags major lines, and
+    /// leaves the origin to the axes and their zero label.
+    @Test("axis ticks mark minor lines and flag major ones")
+    func axisTicks() {
+        let spacing = GridMetrics.Spacing(major: 5, minor: 1, subdivisions: 5)
+        let axis = GridMetrics.AxisPlan(spacing: spacing, majorRange: -1..<2,
+                                        minorRange: -5..<6)
+        let ticks = GridMetrics.ticks(for: axis)
+        #expect(ticks.count == 10)
+        #expect(!ticks.contains { $0.value == 0 })
+        #expect(ticks.filter(\.major).map(\.value) == [-5, 5])
+        #expect(ticks.map(\.value) == [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5])
+    }
+
     /// Verifies that display units scale the world step without changing the
     /// 250–500 point window, so inches and centimetres both stay readable.
     @Test("display units keep the same pixel window")

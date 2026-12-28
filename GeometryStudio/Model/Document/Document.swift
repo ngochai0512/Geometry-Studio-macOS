@@ -61,7 +61,11 @@ struct CanvasSettings: Codable, Hashable {
     var useMetalRenderer: Bool = false
     var axes: Bool = true
     var axesLabels: Bool = true
+    /// Whether the axes carry major and minor tick marks.
+    var axesTicks: Bool = true
     var axesLabelStyle: AxisLabelStyle = AxisLabelStyle()
+    /// Whether both ends of the axes carry arrowheads.
+    var axesArrows: Bool = false
     var snap: Bool = false
     /// Clicking near an existing point reuses it instead of creating a second
     /// point, and the point wins over grid snapping.
@@ -113,8 +117,10 @@ struct CanvasSettings: Codable, Hashable {
         useMetalRenderer = try c.decodeIfPresent(Bool.self, forKey: .useMetalRenderer) ?? false
         axes = try c.decodeIfPresent(Bool.self, forKey: .axes) ?? true
         axesLabels = try c.decodeIfPresent(Bool.self, forKey: .axesLabels) ?? true
+        axesTicks = try c.decodeIfPresent(Bool.self, forKey: .axesTicks) ?? true
         axesLabelStyle = try c.decodeIfPresent(AxisLabelStyle.self, forKey: .axesLabelStyle)
             ?? AxisLabelStyle()
+        axesArrows = try c.decodeIfPresent(Bool.self, forKey: .axesArrows) ?? false
         snap = try c.decodeIfPresent(Bool.self, forKey: .snap) ?? false
         snapToPoints = try c.decodeIfPresent(Bool.self, forKey: .snapToPoints) ?? true
         snapToIntersections = try c.decodeIfPresent(Bool.self, forKey: .snapToIntersections) ?? true
@@ -323,12 +329,7 @@ extension CanvasSettings {
         let secondary = dark ? RGBA(0.68, 0.70, 0.76)
             : (warm ? RGBA(0.42, 0.36, 0.28) : RGBA.secondaryInk)
         // Keep the grid visible at both ends of the luminance range.
-        var effectiveGrid = gridColor
-        if dark, gridColor.luminance < 0.45 {
-            effectiveGrid = RGBA(0.82, 0.84, 0.88, gridColor.a)
-        } else if !dark, gridColor.luminance > 0.82 {
-            effectiveGrid = RGBA(0.35, 0.36, 0.40, gridColor.a)
-        }
+        let effectiveGrid = readableNeutral(gridColor, darkBackground: dark)
         // Assemble the palette from the chosen tokens.
         return CanvasPalette(
             isDark: dark,
@@ -361,9 +362,20 @@ extension CanvasSettings {
         result.card = RGBA(1, 1, 1, 0.92)
         result.cardBorder = RGBA(0.12, 0.13, 0.16, 0.14)
         result.axisLabel = .secondaryInk
-        result.grid = gridColor.luminance > 0.82
-            ? RGBA(0.35, 0.36, 0.40, gridColor.a)
-            : gridColor
+        result.grid = readableNeutral(gridColor, darkBackground: false)
         return result
+    }
+
+    /// Returns a neutral grid-family colour adjusted so it stays visible on a
+    /// dark or light background: dark colours are lightened on dark canvases
+    /// and light colours darkened on light ones, preserving alpha.
+    func readableNeutral(_ color: RGBA, darkBackground: Bool) -> RGBA {
+        if darkBackground, color.luminance < 0.45 {
+            return RGBA(0.82, 0.84, 0.88, color.a)
+        }
+        if !darkBackground, color.luminance > 0.82 {
+            return RGBA(0.35, 0.36, 0.40, color.a)
+        }
+        return color
     }
 }

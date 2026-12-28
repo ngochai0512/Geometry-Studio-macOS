@@ -81,11 +81,135 @@ extension SVGExporter {
                                               ("stroke", hex(RGBA.ink)),
                                               ("stroke-opacity", opacity(GridMetrics.axisGridOpacity)),
                                               ("stroke-width", "1")]))
+                if settings.axesArrows {
+                    parts.append(contentsOf: axisArrowParts(origin: origin))
+                }
+            }
+            if settings.axesTicks {
+                parts.append(contentsOf: axisTickParts(plan: plan, origin: origin))
             }
             if settings.axesLabels,
                settings.gridType == .orthogonal || settings.gridType == .orthogonalDense {
                 parts.append(contentsOf: axisLabelParts(plan: plan, origin: origin))
             }
+        }
+        return parts
+    }
+
+    /// Emits the arrowheads at both ends of each visible axis that match the
+    /// canvas: the left and right ends of the x-axis and the top and bottom
+    /// ends of the y-axis, while on the page.
+    private func axisArrowParts(origin: (x: Double, y: Double)) -> [String] {
+        let length = GridMetrics.axisArrowLength
+        let halfWidth = GridMetrics.axisArrowHalfWidth
+        let inset = GridMetrics.axisArrowTipInset
+        var d = ""
+        if origin.y >= 0, origin.y <= height {
+            let leftTip = inset
+            d += "M \(num(leftTip)) \(num(origin.y)) "
+                + "L \(num(leftTip + length)) \(num(origin.y - halfWidth)) "
+                + "L \(num(leftTip + length)) \(num(origin.y + halfWidth)) Z "
+            let rightTip = width - inset
+            d += "M \(num(rightTip)) \(num(origin.y)) "
+                + "L \(num(rightTip - length)) \(num(origin.y - halfWidth)) "
+                + "L \(num(rightTip - length)) \(num(origin.y + halfWidth)) Z "
+        }
+        if origin.x >= 0, origin.x <= width {
+            let topTip = inset
+            d += "M \(num(origin.x)) \(num(topTip)) "
+                + "L \(num(origin.x - halfWidth)) \(num(topTip + length)) "
+                + "L \(num(origin.x + halfWidth)) \(num(topTip + length)) Z "
+            let bottomTip = height - inset
+            d += "M \(num(origin.x)) \(num(bottomTip)) "
+                + "L \(num(origin.x - halfWidth)) \(num(bottomTip - length)) "
+                + "L \(num(origin.x + halfWidth)) \(num(bottomTip - length)) Z "
+        }
+        guard !d.isEmpty else {
+            return []
+        }
+        return [element("path", [("d", d),
+                                 ("fill", hex(settings.gridColor)),
+                                 ("fill-opacity", opacity(GridMetrics.axisGridOpacity))])]
+    }
+
+    /// Emits major and minor ticks along both axes, using the same pinned-edge
+    /// rule as the labels and skipping ticks under arrowheads.
+    private func axisTickParts(plan: GridMetrics.Plan,
+                               origin: (x: Double, y: Double)) -> [String] {
+        let xOn = origin.y >= 0 && origin.y <= height
+        let yOn = origin.x >= 0 && origin.x <= width
+        let xBase = xOn ? origin.y : (origin.y < 0 ? 0 : height)
+        let yBase = yOn ? origin.x : (origin.x < 0 ? 0 : width)
+        let inset = GridMetrics.axisArrowTipInset
+        let clearance = settings.axesArrows
+            ? GridMetrics.axisArrowLength + GridMetrics.axisArrowTickClearance : 0
+        var minor = ""
+        var major = ""
+        for tick in GridMetrics.ticks(for: plan.x) {
+            let p = screen(Vec2(tick.value, 0))
+            guard p.x.isFinite, p.x >= 0, p.x <= width else {
+                continue
+            }
+            if xOn, clearance > 0,
+               p.x <= inset + clearance
+                || p.x >= width - inset - clearance {
+                continue
+            }
+            let half = tick.major
+                ? GridMetrics.majorTickHalfLength : GridMetrics.minorTickHalfLength
+            let top: Double
+            if xOn {
+                top = xBase - half
+            } else if origin.y < 0 {
+                top = 0
+            } else {
+                top = height - half * 2
+            }
+            let line = "M \(num(p.x)) \(num(top)) L \(num(p.x)) \(num(top + half * 2)) "
+            if tick.major {
+                major += line
+            } else {
+                minor += line
+            }
+        }
+        for tick in GridMetrics.ticks(for: plan.y) {
+            let p = screen(Vec2(0, tick.value))
+            guard p.y.isFinite, p.y >= 0, p.y <= height else {
+                continue
+            }
+            if yOn, clearance > 0,
+               p.y <= inset + clearance
+                || p.y >= height - inset - clearance {
+                continue
+            }
+            let half = tick.major
+                ? GridMetrics.majorTickHalfLength : GridMetrics.minorTickHalfLength
+            let left: Double
+            if yOn {
+                left = yBase - half
+            } else if origin.x < 0 {
+                left = 0
+            } else {
+                left = width - half * 2
+            }
+            let line = "M \(num(left)) \(num(p.y)) L \(num(left + half * 2)) \(num(p.y)) "
+            if tick.major {
+                major += line
+            } else {
+                minor += line
+            }
+        }
+        let attributes: [(String, String)] = [
+            ("fill", "none"),
+            ("stroke", hex(RGBA.ink)),
+            ("stroke-opacity", opacity(GridMetrics.axisGridOpacity))
+        ]
+        var parts: [String] = []
+        if !minor.isEmpty {
+            parts.append(element("path", [("d", minor)] + attributes + [("stroke-width", "0.7")]))
+        }
+        if !major.isEmpty {
+            parts.append(element("path", [("d", major)] + attributes + [("stroke-width", "1.2")]))
         }
         return parts
     }

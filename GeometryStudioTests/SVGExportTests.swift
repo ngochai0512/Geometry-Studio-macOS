@@ -50,6 +50,52 @@ struct SVGExportTests {
         #expect(parser.parse())
     }
 
+    /// Verifies the optional axis arrowheads appear in SVG only when enabled.
+    @Test("axis arrows follow the setting in SVG export")
+    func axisArrows() {
+        var withArrows = settings()
+        withArrows.axes = true
+        withArrows.axesArrows = true
+        let shown = SVGExporter(objects: [], settings: withArrows,
+                                size: CGSize(width: 400, height: 300)).svg()
+        let arrowFill = String(format: "fill-opacity=\"%.3f\"", GridMetrics.axisGridOpacity)
+        #expect(shown.contains(arrowFill))
+        // Both ends of each axis carry a head.
+        #expect(shown.contains("M 1.00 150.00 "))
+        #expect(shown.contains("M 399.00 150.00 "))
+        #expect(shown.contains("M 200.00 1.00 "))
+        #expect(shown.contains("M 200.00 299.00 "))
+        var withoutArrows = withArrows
+        withoutArrows.axesArrows = false
+        let hidden = SVGExporter(objects: [], settings: withoutArrows,
+                                 size: CGSize(width: 400, height: 300)).svg()
+        #expect(!hidden.contains(arrowFill))
+        var colored = withArrows
+        colored.gridColor = RGBA(hex: 0x6E6D73)
+        let chosen = SVGExporter(objects: [], settings: colored,
+                                 size: CGSize(width: 400, height: 300)).svg()
+        #expect(chosen.contains("fill=\"#6e6d73\""))
+    }
+
+    /// Verifies axis ticks appear in SVG only when enabled, as separate minor
+    /// and major paths.
+    @Test("axis ticks follow the setting in SVG export")
+    func axisTicks() {
+        var withTicks = settings()
+        withTicks.scale = 8
+        withTicks.axes = true
+        withTicks.axesTicks = true
+        let shown = SVGExporter(objects: [], settings: withTicks,
+                                size: CGSize(width: 400, height: 300)).svg()
+        #expect(shown.contains("stroke-width=\"0.7\""))
+        #expect(shown.contains("stroke-width=\"1.2\""))
+        withTicks.axesTicks = false
+        let hidden = SVGExporter(objects: [], settings: withTicks,
+                                 size: CGSize(width: 400, height: 300)).svg()
+        #expect(!hidden.contains("stroke-width=\"0.7\""))
+        #expect(!hidden.contains("stroke-width=\"1.2\""))
+    }
+
     /// Verifies that every point shape has a distinct, well-formed export and
     /// that the newer marker shapes add path geometry.
     @Test("all point shapes export valid marker geometry")

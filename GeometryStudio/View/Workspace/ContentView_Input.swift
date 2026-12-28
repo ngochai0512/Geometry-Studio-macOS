@@ -84,9 +84,23 @@ extension ContentView {
                 model.spacePanning = true
                 return nil
             }
-            // Nudge the selection by 1 point on screen, or 10 with Shift, converted
-            // to world units through the current scale.
+            // Pan with the Pan tool or while Space is held; otherwise nudge
+            // the selection by 1 point on screen, or 10 with Shift.
             if [123, 124, 125, 126].contains(event.keyCode) {
+                if model.tool == .pan || model.spacePanning {
+                    let step = event.modifierFlags.contains(.shift) ? 40.0 : 10.0
+                    switch event.keyCode {
+                    case 123:
+                        model.pan(dx: -step, dy: 0)
+                    case 124:
+                        model.pan(dx: step, dy: 0)
+                    case 125:
+                        model.pan(dx: 0, dy: step)
+                    default:
+                        model.pan(dx: 0, dy: -step)
+                    }
+                    return nil
+                }
                 guard !model.selection.isEmpty else {
                     return event
                 }

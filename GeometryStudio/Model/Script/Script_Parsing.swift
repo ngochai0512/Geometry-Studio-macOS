@@ -123,7 +123,7 @@ extension SketchScript {
                 tokens.append(.number(value))
                 continue
             }
-            if "(),=".contains(character) {
+            if "(),=|:".contains(character) {
                 tokens.append(.symbol(character))
                 index += 1
                 continue
@@ -210,15 +210,30 @@ extension SketchScript {
             self.line = line
         }
 
-        /// Reads `name = expression` or a bare expression, then rejects any
+        /// Reads a statement in one of the coordinate forms (`A = (x, y)`,
+        /// `A(x|y)`, `A:(x, y)`) or as a bare expression, then rejects any
         /// tokens left over.
         mutating func parseStatement() throws -> Statement {
             var name: String?
-            if case .identifier(let candidate)? = peek(), peekSymbol(offset: 1) == "=" {
-                name = candidate
-                index += 2
+            var prefixedCoordinates: SketchScript.Expression?
+            if case .identifier(let candidate)? = peek() {
+                if peekSymbol(offset: 1) == "=" {
+                    name = candidate
+                    index += 2
+                } else if peekSymbol(offset: 1) == ":" {
+                    name = candidate
+                    index += 2
+                    prefixedCoordinates = try parseCoordinatePair()
+                } else if peekSymbol(offset: 1) == "(",
+                          case .number? = peek(offset: 2),
+                          peekSymbol(offset: 3) == "|",
+                          ScriptCatalog.command(named: candidate) == nil {
+                    name = candidate
+                    index += 1
+                    prefixedCoordinates = try parseCoordinatePair()
+                }
             }
-            let expression = try parseExpression()
+            let expression = try prefixedCoordinates ?? parseExpression()
             guard index == tokens.count else {
                 throw SketchScript.ScriptError(
                     line: line,
@@ -255,13 +270,23 @@ extension SketchScript {
                         message: Strings.Script.unexpected(SketchScript.describe(token))
                     )
                 }
-                index += 1
-                let x = try parseNumber(what: Strings.Script.xCoordinate)
-                try expectSymbol(",")
-                let y = try parseNumber(what: Strings.Script.yCoordinate)
-                try expectSymbol(")")
-                return .coordinates(x: x, y: y)
+                return try parseCoordinatePair()
             }
+        }
+
+        /// Reads a coordinate pair `(x, y)` or `(x|y)` and returns it as a
+        /// coordinates expression.
+        mutating func parseCoordinatePair() throws -> SketchScript.Expression {
+            try expectSymbol("(")
+            let x = try parseNumber(what: Strings.Script.xCoordinate)
+            if peekSymbol() == "|" {
+                index += 1
+            } else {
+                try expectSymbol(",")
+            }
+            let y = try parseNumber(what: Strings.Script.yCoordinate)
+            try expectSymbol(")")
+            return .coordinates(x: x, y: y)
         }
 
         /// Reads a bracketed argument list, which may be empty.

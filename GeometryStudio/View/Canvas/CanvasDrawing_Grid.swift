@@ -49,6 +49,9 @@ extension SketchCanvas {
         }
         context.fill(axes, with: .color(opaqueGridColor(palette.ink,
                                                         alpha: GridMetrics.axisGridOpacity)))
+        if model.settings.axesArrows {
+            drawAxisArrows(context: &context, size: size, origin: origin)
+        }
     }
 
     /// Draws only the grid rules. Printing, export and the plain SwiftUI canvas
@@ -73,12 +76,10 @@ extension SketchCanvas {
     func drawGridOverlay(context: inout GraphicsContext, size: CGSize,
                          rect: WorldRect, plan: GridMetrics.Plan) {
         let settings = model.settings
-        let orthogonal = settings.gridType == .orthogonal || settings.gridType == .orthogonalDense
-        guard orthogonal else {
-            return
-        }
+        // Ticks belong to the axes themselves, so every grid type draws them.
         drawAxisTicks(context: &context, size: size, plan: plan)
-        guard settings.axes, settings.axesLabels else {
+        let orthogonal = settings.gridType == .orthogonal || settings.gridType == .orthogonalDense
+        guard orthogonal, settings.axes, settings.axesLabels else {
             return
         }
         drawAxisLabels(context: &context, size: size, plan: plan)

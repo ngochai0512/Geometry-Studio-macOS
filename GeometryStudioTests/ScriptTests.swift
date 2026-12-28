@@ -35,6 +35,35 @@ struct ScriptTests {
         #expect(model.evaluated(segment.id).path != nil)
     }
 
+    /// Verifies the alternative coordinate forms A(x|y), A:(x, y) and (x|y)
+    /// define points in the canvas unit, and diagnostics accept them.
+    @Test("alternative coordinate forms define points")
+    func alternativeCoordinateForms() throws {
+        let model = SketchModel()
+        let source = """
+        A(1|2)
+        B:(3, 4)
+        C = (5|6)
+        Segment(A, (7, 8))
+        """
+        let result = model.runScript(source)
+        #expect(result.error == nil)
+        let a = try #require(model.objects.first { $0.label == "A" })
+        #expect(a.position == Vec2(1, 2))
+        let b = try #require(model.objects.first { $0.label == "B" })
+        #expect(b.position == Vec2(3, 4))
+        let c = try #require(model.objects.first { $0.label == "C" })
+        #expect(c.position == Vec2(5, 6))
+        let inline = try #require(model.objects.first { object in
+            if case .freePoint = object.kind {
+                return object.position == Vec2(7, 8)
+            }
+            return false
+        })
+        #expect(inline.position == Vec2(7, 8))
+        #expect(SketchScript.diagnostics(in: source).isEmpty)
+    }
+
     /// Verifies that running the same named script twice adds nothing the
     /// second time, and reports the skipped lines.
     @Test("a repeated run skips the names it already built")

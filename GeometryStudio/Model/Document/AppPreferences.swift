@@ -96,6 +96,8 @@ enum AppPreferences {
         static let useMetalRenderer = "newSketch.useMetalRenderer"
         static let axes = "newSketch.axes"
         static let axesLabels = "newSketch.axesLabels"
+        static let axesTicks = "newSketch.axesTicks"
+        static let axesArrows = "newSketch.axesArrows"
         static let axesLabelBold = "newSketch.axesLabelBold"
         static let axesLabelSerif = "newSketch.axesLabelSerif"
         static let snap = "newSketch.snap"
@@ -191,6 +193,12 @@ enum AppPreferences {
         if defaults.object(forKey: Keys.axesLabels) != nil {
             settings.axesLabels = defaults.bool(forKey: Keys.axesLabels)
         }
+        if defaults.object(forKey: Keys.axesTicks) != nil {
+            settings.axesTicks = defaults.bool(forKey: Keys.axesTicks)
+        }
+        if defaults.object(forKey: Keys.axesArrows) != nil {
+            settings.axesArrows = defaults.bool(forKey: Keys.axesArrows)
+        }
         if defaults.object(forKey: Keys.axesLabelBold) != nil {
             settings.axesLabelStyle.bold = defaults.bool(forKey: Keys.axesLabelBold)
         }
@@ -260,6 +268,8 @@ enum AppPreferences {
         defaults.set(settings.useMetalRenderer, forKey: Keys.useMetalRenderer)
         defaults.set(settings.axes, forKey: Keys.axes)
         defaults.set(settings.axesLabels, forKey: Keys.axesLabels)
+        defaults.set(settings.axesTicks, forKey: Keys.axesTicks)
+        defaults.set(settings.axesArrows, forKey: Keys.axesArrows)
         defaults.set(settings.axesLabelStyle.bold, forKey: Keys.axesLabelBold)
         defaults.set(settings.axesLabelStyle.serif, forKey: Keys.axesLabelSerif)
         defaults.set(settings.snap, forKey: Keys.snap)

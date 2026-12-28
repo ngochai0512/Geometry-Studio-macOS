@@ -154,8 +154,7 @@ extension GeometryEval {
         let u = (pa - pv).normalized()
         let v = (pc - pv).normalized()
         let unsigned = acos(min(max(u.dot(v), -1), 1))
-        // Plain degrees are undirected (0–180°); directed degrees and
-        // radians keep the sign.
+        // Plain degrees are undirected (0–180°); radians keep the sign.
         let value = settings.angleUnit == .degrees ? unsigned : atan2(u.cross(v), u.dot(v))
         // Fall back to a perpendicular when the legs are back to back.
         var bisector = (u + v).normalized()

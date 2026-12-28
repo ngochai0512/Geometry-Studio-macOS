@@ -189,8 +189,6 @@
 			dstSubfolderSpec = 13;
 			files = (
 				4D0BF0B5C72D05505C6F608A /* SketchPreviewExtension.appex in Embed Foundation Extensions */,
-				A68E62CD9EE86B5EAB3DCFEF /* CanvasDrawing_GridPreviews.swift in Sources */,
-				2890C87FF5DA8F78F369339B /* CanvasDrawing_Axes.swift in Sources */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1038,6 +1036,8 @@
 				ACB6D0194A6EB28EA088E7B5 /* CommandPaletteTypes.swift in Sources */,
 				D8233183F5F2E3A76EDC8576 /* ConstructCommand.swift in Sources */,
 				DAA496DC7F30829CB87131E1 /* ScriptWindowController.swift in Sources */,
+				2890C87FF5DA8F78F369339B /* CanvasDrawing_Axes.swift in Sources */,
+				A68E62CD9EE86B5EAB3DCFEF /* CanvasDrawing_GridPreviews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

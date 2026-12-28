@@ -32,19 +32,7 @@ struct SettingsCanvasTab: View {
                     }
                     .pickerStyle(.menu)
                     LabeledContent("Grid color") {
-                        Picker("Grid color", selection: $settings.gridColor) {
-                            ForEach(RGBA.gridPalette, id: \.0) { name, color in
-                                HStack(spacing: 6) {
-                                    Circle()
-                                        .fill(color.color)
-                                        .frame(width: 10, height: 10)
-                                    Text(verbatim: name)
-                                }
-                                .tag(color)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
+                        palettePicker(title: "Grid color", selection: $settings.gridColor)
                     }
                     Toggle("Bold grid", isOn: $settings.gridBold)
                 }
@@ -56,6 +44,8 @@ struct SettingsCanvasTab: View {
                 Toggle("Show axes", isOn: $settings.axes)
                 if settings.axes {
                     Toggle("Axes numbers", isOn: $settings.axesLabels)
+                    Toggle("Show ticks", isOn: $settings.axesTicks)
+                    Toggle("Show arrows", isOn: $settings.axesArrows)
                     LabeledContent("Label style") {
                         Picker("Label style", selection: $settings.axesLabelStyle) {
                             ForEach(AxisLabelStyle.presets, id: \.self) { style in
@@ -144,6 +134,25 @@ struct SettingsCanvasTab: View {
                 settings = updated
             }
         )
+    }
+
+    /// Builds a menu over the neutral grid palette, each row showing a colour
+    /// swatch and its name, for the grid colour picker.
+    private func palettePicker(title: LocalizedStringKey,
+                               selection: Binding<RGBA>) -> some View {
+        Picker(title, selection: selection) {
+            ForEach(RGBA.gridPalette, id: \.0) { name, color in
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(color.color)
+                        .frame(width: 10, height: 10)
+                    Text(verbatim: name)
+                }
+                .tag(color)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
     }
 
     /// The background control only appears where the user can change it: a

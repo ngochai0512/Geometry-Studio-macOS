@@ -2947,17 +2947,6 @@
         }
       }
     },
-    "Directed degrees" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Độ có hướng"
-          }
-        }
-      }
-    },
     "Direction" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12577,6 +12566,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đồ thị hàm số"
+          }
+        }
+      }
+    },
+    "Show arrows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện mũi tên"
+          }
+        }
+      }
+    },
+    "Show ticks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện vạch chia"
           }
         }
       }

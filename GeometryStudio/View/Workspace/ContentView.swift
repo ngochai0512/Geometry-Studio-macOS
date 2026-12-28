@@ -78,21 +78,23 @@ struct ContentView: View {
     /// Wraps the canvas in the window chrome: inspector column, status bar and
     /// toolbar, with the inspector and toolbar hidden in presentation mode.
     func chrome<V: View>(_ content: V) -> some View {
-        content
-            .inspector(isPresented: inspectorVisibleBinding) {
-                InspectorView(model: model)
-                    .inspectorColumnWidth(min: 280, ideal: 306, max: 380)
+        // The status bar takes its own height below the canvas instead of
+        // overlaying it, so bottom axis arrows and the scale bar stay visible.
+        VStack(spacing: 0) {
+            content
+            if !model.presentationMode {
+                SketchStatusBar(model: model)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !model.presentationMode {
-                    SketchStatusBar(model: model)
-                }
-            }
-            .toolbar(id: "sketch.v2") {
-                toolbarContent
-            }
-            .toolbarVisibility(model.presentationMode ? .hidden : .visible,
-                               for: .windowToolbar)
+        }
+        .inspector(isPresented: inspectorVisibleBinding) {
+            InspectorView(model: model)
+                .inspectorColumnWidth(min: 280, ideal: 306, max: 380)
+        }
+        .toolbar(id: "sketch.v2") {
+            toolbarContent
+        }
+        .toolbarVisibility(model.presentationMode ? .hidden : .visible,
+                           for: .windowToolbar)
     }
 
     /// Layers the floating pieces over the canvas: the command palette at the top,

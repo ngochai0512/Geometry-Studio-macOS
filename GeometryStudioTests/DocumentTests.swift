@@ -18,6 +18,9 @@ struct DocumentTests {
         #expect(!settings.autoNamePoints)
         #expect(settings.traceLength == 800)
         #expect(settings.traceFade)
+        #expect(!settings.axesArrows)
+        #expect(settings.axesTicks)
+        #expect(AngleUnit.allCases == [.degrees, .radians])
     }
 
     /// Verifies unit factors follow the 72-point inch: an inch is 2.54 cm and a pixel 2.54/72.
@@ -46,6 +49,8 @@ struct DocumentTests {
         document.settings.backgroundColor = RGBA(0.1, 0.2, 0.3, 0.5)
         document.settings.useMetalRenderer = true
         document.settings.axesLabels = false
+        document.settings.axesTicks = false
+        document.settings.axesArrows = true
         let labelStyle = AxisLabelStyle(bold: false, serif: true)
         document.settings.axesLabelStyle = labelStyle
         document.title = "Round Trip"
@@ -65,6 +70,8 @@ struct DocumentTests {
         #expect(decoded.settings.backgroundColor == RGBA(0.1, 0.2, 0.3, 0.5))
         #expect(decoded.settings.useMetalRenderer)
         #expect(!decoded.settings.axesLabels)
+        #expect(!decoded.settings.axesTicks)
+        #expect(decoded.settings.axesArrows)
         #expect(decoded.settings.axesLabelStyle == labelStyle)
         #expect(decoded.version == SketchDocument.currentVersion)
     }
@@ -385,6 +392,8 @@ struct DocumentTests {
         updated.useMetalRenderer = true
         updated.axes = false
         updated.axesLabels = false
+        updated.axesTicks = false
+        updated.axesArrows = true
         updated.axesLabelStyle.bold = true
         updated.axesLabelStyle.serif = true
         updated.snap = true
@@ -489,6 +498,8 @@ struct DocumentTests {
         #expect(decoded.settings.backgroundColor == RGBA(1, 1, 1))
         #expect(!decoded.settings.useMetalRenderer)
         #expect(decoded.settings.axesLabels)
+        #expect(decoded.settings.axesTicks)
+        #expect(!decoded.settings.axesArrows)
         #expect(decoded.settings.axesLabelStyle == AxisLabelStyle())
         #expect(decoded.settings.scale == SketchMetrics.pixelsPerCentimetre)
         #expect(decoded.settings.smartGuides)
@@ -497,6 +508,20 @@ struct DocumentTests {
         #expect(decoded.settings.autoNamePoints)
         #expect(decoded.settings.traceLength == 800)
         #expect(decoded.settings.traceFade)
+    }
+
+    /// Verifies the retired directed-degrees angle unit decodes as degrees so
+    /// older sketches keep opening, while the picker offers only degrees and
+    /// radians.
+    @Test("legacy directed degrees decode as degrees")
+    func legacyDirectedDegrees() throws {
+        let data = try JSONSerialization.data(withJSONObject: [
+            "objects": [],
+            "settings": ["angleUnit": "directedDegrees"]
+        ])
+        let decoded = try JSONDecoder().decode(SketchDocument.self, from: data)
+        #expect(decoded.settings.angleUnit == .degrees)
+        #expect(AngleUnit.allCases == [.degrees, .radians])
     }
 
     /// Verifies the triangle template wires six point-like objects and one three-vertex polygon.
