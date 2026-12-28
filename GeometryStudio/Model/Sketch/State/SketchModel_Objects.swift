@@ -89,6 +89,51 @@ extension SketchModel {
         statusMessage = Strings.Status.graphStyleUpdated
     }
 
+    /// Restyles every point-like object in the document to `shape`, in one
+    /// undoable step. Called when the point-shape default changes, so the open
+    /// sketch follows the setting instead of waiting for the next new point.
+    func applyPointShape(_ shape: PointShape) {
+        var updated = objects
+        var changed = false
+        for index in updated.indices
+        where AppearanceFamily.family(for: updated[index].kind) == .point {
+            guard updated[index].style.pointShape != shape else {
+                continue
+            }
+            updated[index].style.pointShape = shape
+            changed = true
+        }
+        guard changed else {
+            return
+        }
+        checkpoint(Strings.Undo.changePointShape, coalescing: "point-shape")
+        objects = updated
+        statusMessage = Strings.Status.pointShapeUpdated
+    }
+
+    /// Restyles every object in `family` to `color`, in one undoable step.
+    /// Called when a family's default colour changes, so the open sketch follows
+    /// the setting instead of waiting for the next new object.
+    func applyFamilyColor(_ color: RGBA, for family: AppearanceFamily) {
+        var updated = objects
+        var changed = false
+        for index in updated.indices
+        where AppearanceFamily.family(for: updated[index].kind) == family {
+            guard updated[index].style.color != color else {
+                continue
+            }
+            updated[index].style.color = color
+            changed = true
+        }
+        guard changed else {
+            return
+        }
+        checkpoint(Strings.Undo.changeColor,
+                   coalescing: "appearance-color-\(family.rawValue)")
+        objects = updated
+        statusMessage = Strings.Status.colorsUpdated
+    }
+
     /// Makes an object of the given kind with its family's default style applied.
     func makeObject(kind: ObjectKind) -> SketchObject {
         var object = SketchObject(kind: kind)
@@ -248,7 +293,7 @@ extension SketchModel {
         case .caption:
             return String(localized: "Text")
         case .functionPlot:
-            return String(localized: "Function plot")
+            return String(localized: "Function Plot")
         case .transformed:
             return String(localized: "Transformed Image")
         case .locus:

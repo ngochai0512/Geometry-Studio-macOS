@@ -29,7 +29,7 @@ struct SettingsAppearanceTab: View {
             } header: {
                 Text("Default Object Colors")
             } footer: {
-                Text("Applied to newly created objects. Existing objects keep their own colors and point shape.")
+                Text("Applied to the open sketch immediately and used for newly created objects.")
             }
 
             Section {

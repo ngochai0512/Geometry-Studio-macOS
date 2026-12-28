@@ -1,27 +1,39 @@
 // The observable sketch model: stored state, lifecycle and document accessors.
 
+import Foundation
 import Observation
 import SwiftUI
 
 /// The sketch in the key document window. Settings is a separate scene, so it
 /// uses this weak reference to read and apply changes to the active document.
 /// Setting a different sketch posts `activeSketchChanged` so open views can
-/// follow the newly active document instead of holding a stale copy.
+/// follow the newly active document instead of holding a stale copy. Every
+/// model that has appeared in a document window is also held weakly, so
+/// app-wide settings can reach every open sketch at once.
 @MainActor
 enum ActiveSketch {
     private static weak var current: SketchModel?
+    private static let openModels = NSHashTable<SketchModel>.weakObjects()
 
     static var model: SketchModel? {
         get {
             current
         }
         set {
+            if let newValue {
+                openModels.add(newValue)
+            }
             guard current !== newValue else {
                 return
             }
             current = newValue
             NotificationCenter.default.post(name: .activeSketchChanged, object: newValue)
         }
+    }
+
+    /// Every live document model, in no particular order.
+    static var allModels: [SketchModel] {
+        openModels.allObjects
     }
 }
 
@@ -445,7 +457,8 @@ final class SketchModel {
         if let i = index(of: coords) {
             objects[i].offset = Vec2(0.6, 0.55)
         }
-        let caption = add(kind: .caption("Drag A, B or C — the whole construction follows."),
+        let captionText = String(localized: "Drag A, B or C — the whole construction follows.")
+        let caption = add(kind: .caption(captionText),
                           position: Vec2(-9.2, 7.4), silent: true)
         if let i = index(of: caption) {
             objects[i].style.color = .secondaryInk

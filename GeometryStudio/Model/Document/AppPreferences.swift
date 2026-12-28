@@ -52,9 +52,9 @@ enum AppearanceFamily: String, CaseIterable, Identifiable {
     }
 }
 
-/// Default object colours and graph line style for newly created geometry.
-/// Existing objects keep their stored style, so changing these never restyles
-/// an open sketch.
+/// Default object colours, point shape and graph line style. Settings applies
+/// changes to the open sketch immediately and uses them for newly created
+/// objects.
 struct AppearancePreferences: Codable, Hashable {
     /// Family defaults: blue points, ink lines, violet circles, teal regions and
     /// rose measurements, so a new sketch distinguishes kinds at a glance.

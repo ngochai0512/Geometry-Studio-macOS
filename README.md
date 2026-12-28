@@ -39,7 +39,7 @@ Distance, length, perimeter, circumference, angle, area, radius, ratio, coordina
 Mark a mirror line, centre, angle, ratio, or vector — then reflect, rotate, dilate, or translate. Copies stay live: change the original and the image follows.
 
 **Graph**
-Standard, dense, triangular, polar, and isometric grids. The grid is drawn with Core Graphics from only the visible lines, snapped to device pixels, with a 1-2-5 adaptive step and independent x/y scales, so it stays sharp at any zoom or pan; labels switch to scientific notation for extreme values. Plot `y = …` functions with implicit multiplication and `sin x`-style shorthand — plot angles are in radians, independent of the measurement unit — add derivatives, integrals, tangents, value tables, and solve for roots and intersections. Set a graph's thickness and line style in the inspector; Settings > Appearance sets them for graphs in the open sketch and for newly plotted ones.
+Standard, dense, triangular, polar, and isometric grids. The grid is drawn with Core Graphics from only the visible lines, snapped to device pixels, with a 1-2-5 adaptive step and independent x/y scales, so it stays sharp at any zoom or pan; labels switch to scientific notation for extreme values. Plot `y = …` functions with implicit multiplication and `sin x`-style shorthand — plot angles are in radians, independent of the measurement unit — add derivatives, integrals, tangents, value tables, and solve for roots and intersections. Set a graph's thickness and line style in the inspector; Settings > Appearance applies object colours, point shape and graph style to every open sketch immediately and uses them for newly created objects.
 
 **Bring it to life**
 Animate a point along its path (0.25×–4×, forward/reverse, step-by-frame), trace moving objects, and build loci from a driver point. Traces fade toward the tail and keep a length you set in Settings; loci sample adaptively so curves and goosenecks stay smooth.
@@ -73,7 +73,7 @@ Shortcuts you'll use daily: `⌘Z` undo, `⌘D` duplicate, `⌘G` group, `⇧⌘
 
 Press `⌘?` or choose Help > Geometry Studio Help for a searchable guide. Every tool and construction has a page, and the classic recipes walk through the orthocenter, circumcenter, centroid, incenter and a tangent from an external point step by step. The guide's text is localized in English and Vietnamese.
 
-Settings > General > Language switches between System, English and Tiếng Việt. The app relaunches to apply the choice, and the interface, Help window and error messages follow it. The Settings window follows the active sketch for canvas, unit and appearance options, and **Restore Original Settings…** returns every option in the window — language, files, feedback, scripting and its shortcuts, appearance, units, canvas and tracing — to its original value, applying the canvas defaults to the open sketch. Every unsaved window keeps its own crash-recovery checkpoint, so several untitled sketches can be open at once.
+Settings > General > Language switches between System, English and Tiếng Việt. The app relaunches to apply the choice, and the interface, Help window and error messages follow it. The Settings window follows the active sketch for canvas and unit options, and every setting takes effect immediately: canvas and unit edits apply to the active sketch and become the defaults for new sketches, appearance defaults restyle every open sketch, and dependent options such as grid style appear only while Show grid is on. **Restore Original Settings…** returns every option in the window — language, files, feedback, scripting and its shortcuts, appearance, units, canvas and tracing — to its original value, applying the canvas defaults to the open sketch. Every unsaved window keeps its own crash-recovery checkpoint, so several untitled sketches can be open at once.
 
 ## Requirements
 
@@ -89,9 +89,9 @@ swift run GeometryStudio
 # Evaluation timing report for a synthetic sketch (debug builds only)
 ./.build/debug/GeometryStudio --stress 10000
 # Visual check without activating the app (debug builds only). Scenes: main
-# (default), dark, selected, help, settings.
+# (default), dark, selected, help, settings, graph, script.
 ./.build/debug/GeometryStudio --screenshot /tmp/geometry-studio.png --scene main
-# Several scenes at once write <scene>.png into the directory: all five, a
+# Several scenes at once write <scene>.png into the directory: every scene, a
 # comma-separated list, or repeated --scene flags.
 ./.build/debug/GeometryStudio --screenshot /tmp/shots --scene all
 ```
@@ -109,8 +109,8 @@ open GeometryStudio.xcodeproj
 - `Scripts/check-strings.py` — checks that every programmatic `String(localized:)`
   key is in `App/Localizable.xcstrings`, marked manual and has a Vietnamese
   translation, and that no raw string literal bypasses the catalog in status
-  messages, measurement refusals or script diagnostics; CI runs it before
-  building. `--fix` restores entries Xcode removed.
+  messages, measurement refusals, script diagnostics or View helper returns;
+  CI runs it before building. `--fix` restores entries Xcode removed.
 - CI treats Swift warnings as errors and renders every `--screenshot` scene.
 
 No third-party dependencies — Xcode command-line tools are enough.

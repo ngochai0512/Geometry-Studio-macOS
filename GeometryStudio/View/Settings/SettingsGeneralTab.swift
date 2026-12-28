@@ -56,72 +56,76 @@ struct SettingsGeneralTab: View {
 
             Section {
                 Toggle("Enable Scripting", isOn: $scriptingEnabled)
-                Toggle("Suggestions", isOn: $suggestionsEnabled)
-                    .disabled(!scriptingEnabled)
-                Picker("Suggestion style", selection: $suggestionStyle) {
-                    ForEach(ScriptSuggestionStyle.allCases) { style in
-                        Text(verbatim: style.title).tag(style)
+                if scriptingEnabled {
+                    Toggle("Suggestions", isOn: $suggestionsEnabled)
+                    if suggestionsEnabled {
+                        Picker("Suggestion style", selection: $suggestionStyle) {
+                            ForEach(ScriptSuggestionStyle.allCases) { style in
+                                Text(verbatim: style.title).tag(style)
+                            }
+                        }
+                        .pickerStyle(.menu)
                     }
                 }
-                .pickerStyle(.menu)
-                .disabled(!scriptingEnabled || !suggestionsEnabled)
             } header: {
                 Text("Script")
             } footer: {
                 Text("Turn off scripting to hide Script View in every window. Inline ghost suggestions accept with Tab or the Right Arrow.")
             }
 
-            Section {
-                ForEach(ScriptKeyAction.allCases) { action in
-                    let chords = keyRecorder.bindings[action] ?? []
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(verbatim: action.title)
-                                .font(.callout)
-                            Spacer()
-                            Button(keyRecorder.recordingAction == action
-                                   ? String(localized: "Press a key…")
-                                   : String(localized: "Add Key")) {
-                                keyRecorder.toggleRecording(action)
+            if scriptingEnabled {
+                Section {
+                    ForEach(ScriptKeyAction.allCases) { action in
+                        let chords = keyRecorder.bindings[action] ?? []
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(verbatim: action.title)
+                                    .font(.callout)
+                                Spacer()
+                                Button(keyRecorder.recordingAction == action
+                                       ? String(localized: "Press a key…")
+                                       : String(localized: "Add Key")) {
+                                    keyRecorder.toggleRecording(action)
+                                }
+                                .controlSize(.small)
                             }
-                            .controlSize(.small)
-                        }
-                        if chords.isEmpty {
-                            Text("No keys assigned")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } else {
-                            HStack(spacing: 6) {
-                                ForEach(chords, id: \.self) { chord in
-                                    Button {
-                                        keyRecorder.remove(chord, from: action)
-                                    } label: {
-                                        Text(verbatim: chord.display)
-                                            .font(.system(.caption, design: .monospaced))
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
+                            if chords.isEmpty {
+                                Text("No keys assigned")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                HStack(spacing: 6) {
+                                    ForEach(chords, id: \.self) { chord in
+                                        Button {
+                                            keyRecorder.remove(chord, from: action)
+                                        } label: {
+                                            Text(verbatim: chord.display)
+                                                .font(.system(.caption, design: .monospaced))
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .controlSize(.small)
+                                        .help(Text(verbatim: String(localized: "Remove Key")))
                                     }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-                                    .help(Text(verbatim: String(localized: "Remove Key")))
                                 }
                             }
+                            if keyRecorder.recordingAction == action {
+                                Text("Press the key combination to assign. Click Add Key again to cancel.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
-                        if keyRecorder.recordingAction == action {
-                            Text("Press the key combination to assign. Click Add Key again to cancel.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                        .padding(.vertical, 2)
                     }
-                    .padding(.vertical, 2)
+                    Button("Reset Shortcuts") {
+                        keyRecorder.reset()
+                    }
+                } header: {
+                    Text("Script Shortcuts")
+                } footer: {
+                    Text("Shortcuts apply to Script View immediately. Click a key chip to remove it.")
                 }
-                Button("Reset Shortcuts") {
-                    keyRecorder.reset()
-                }
-            } header: {
-                Text("Script Shortcuts")
-            } footer: {
-                Text("Shortcuts apply to Script View immediately. Click a key chip to remove it.")
             }
 
             Section {

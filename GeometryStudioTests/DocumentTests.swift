@@ -368,6 +368,85 @@ struct DocumentTests {
         #expect(model.objects[2].style.dash == .solid)
     }
 
+    /// Verifies applying canvas defaults copies every document-owned setting
+    /// while keeping the sketch's own zoom and pan.
+    @Test("applying canvas defaults updates every canvas setting")
+    func applyCanvasDefaultsCoversEveryField() {
+        let model = SketchModel()
+        var updated = CanvasSettings()
+        updated.grid = false
+        updated.gridType = .polar
+        updated.gridColor = .orange
+        updated.gridBold = true
+        updated.backgroundColor = .rose
+        updated.customBackground = .teal
+        updated.paperBackground = .violet
+        updated.theme = .custom
+        updated.useMetalRenderer = true
+        updated.axes = false
+        updated.axesLabels = false
+        updated.axesLabelStyle.bold = true
+        updated.axesLabelStyle.serif = true
+        updated.snap = true
+        updated.snapToPoints = false
+        updated.snapToIntersections = false
+        updated.showLabels = false
+        updated.autoNamePoints = true
+        updated.showLengths = false
+        updated.smartGuides = false
+        updated.traceLength = 1200
+        updated.traceFade = false
+        updated.angleSnap = 15
+        updated.lengthUnit = .inches
+        updated.angleUnit = .radians
+        updated.precision = 4
+
+        model.applyCanvasDefaults(updated)
+
+        var expected = updated
+        expected.scale = model.document.settings.scale
+        expected.center = model.document.settings.center
+        #expect(model.document.settings == expected)
+    }
+
+    /// Verifies the point-shape command restyles every point-like object and
+    /// leaves paths alone.
+    @Test("applying a point shape restyles only points")
+    func applyPointShape() {
+        let model = SketchModel()
+        var point = SketchObject(kind: .freePoint)
+        point.style.pointShape = .filled
+        var midpoint = SketchObject(kind: .midpoint(a: UUID(), b: UUID()))
+        midpoint.style.pointShape = .filled
+        let segment = SketchObject(kind: .segment(a: UUID(), b: UUID()))
+        model.objects = [point, midpoint, segment]
+
+        model.applyPointShape(.triangle)
+
+        #expect(model.objects[0].style.pointShape == .triangle)
+        #expect(model.objects[1].style.pointShape == .triangle)
+        #expect(model.objects[2].style.pointShape == .filled)
+    }
+
+    /// Verifies a family colour change restyles only that family.
+    @Test("applying a family colour restyles only that family")
+    func applyFamilyColor() {
+        let model = SketchModel()
+        var point = SketchObject(kind: .freePoint)
+        point.style.color = .accent
+        var segment = SketchObject(kind: .segment(a: UUID(), b: UUID()))
+        segment.style.color = .ink
+        var circle = SketchObject(kind: .circle(center: UUID(), through: UUID()))
+        circle.style.color = .violet
+        model.objects = [point, segment, circle]
+
+        model.applyFamilyColor(.orange, for: .line)
+
+        #expect(model.objects[0].style.color == .accent)
+        #expect(model.objects[1].style.color == .orange)
+        #expect(model.objects[2].style.color == .violet)
+    }
+
     /// Verifies an unversioned document decodes as revision 0 and migrates to the current
     /// revision with its title intact.
     @Test("an unversioned sketch is revision 0 and migrates")

@@ -60,7 +60,7 @@ struct SettingsView: View {
                     SettingsUnitsTab(settings: $settings)
                 }
                 Tab("Canvas", systemImage: "squareshape.split.2x2", value: SettingsTab.canvas) {
-                    SettingsCanvasTab(settings: $settings, persist: { persist($0) })
+                    SettingsCanvasTab(settings: $settings)
                 }
             }
             // One height for every tab, so the window keeps the same size when
@@ -100,12 +100,21 @@ struct SettingsView: View {
         }
         .onChange(of: appearance) { oldValue, newValue in
             AppPreferences.saveAppearance(newValue)
-            // Graph thickness and style apply to the open sketch at once; the
-            // other appearance values stay defaults for newly created objects.
-            if oldValue.graphLineWidth != newValue.graphLineWidth
-                || oldValue.graphDash != newValue.graphDash {
-                ActiveSketch.model?.applyGraphStyle(lineWidth: newValue.graphLineWidth,
-                                                    dash: newValue.graphDash)
+            // Appearance defaults are app-wide: apply them to every open sketch
+            // at once, and keep them for newly created objects.
+            for model in ActiveSketch.allModels {
+                if oldValue.graphLineWidth != newValue.graphLineWidth
+                    || oldValue.graphDash != newValue.graphDash {
+                    model.applyGraphStyle(lineWidth: newValue.graphLineWidth,
+                                          dash: newValue.graphDash)
+                }
+                if oldValue.pointShape != newValue.pointShape {
+                    model.applyPointShape(newValue.pointShape)
+                }
+                for family in AppearanceFamily.allCases
+                where oldValue.color(for: family) != newValue.color(for: family) {
+                    model.applyFamilyColor(newValue.color(for: family), for: family)
+                }
             }
         }
         .onChange(of: defaultFormat) { _, newValue in
@@ -182,13 +191,12 @@ struct SettingsView: View {
         loadedSettings = original
         settings = original
         persist(original)
-        // Appearance returns to the original defaults, and graphs in the open
-        // sketch follow the restored thickness and line style.
+        // Appearance returns to the original defaults; the appearance observer
+        // applies the restored colours, point shape and graph style to the open
+        // sketch.
         let originalAppearance = AppearancePreferences()
         appearance = originalAppearance
         AppPreferences.saveAppearance(originalAppearance)
-        ActiveSketch.model?.applyGraphStyle(lineWidth: originalAppearance.graphLineWidth,
-                                            dash: originalAppearance.graphDash)
         // Files, feedback and the script options return to their original values.
         defaultFormat = .geometryStudio
         hapticsEnabled = true

@@ -5,8 +5,6 @@ import SwiftUI
 
 struct SettingsCanvasTab: View {
     @Binding var settings: CanvasSettings
-    /// Saves canvas settings and applies them to the open sketch when a control needs it.
-    let persist: (CanvasSettings) -> Void
 
     var body: some View {
         Form {
@@ -26,43 +24,47 @@ struct SettingsCanvasTab: View {
 
             Section {
                 Toggle("Show grid", isOn: $settings.grid)
-                Picker("Grid style", selection: gridTypeBinding) {
-                    ForEach(GridType.allCases) { type in
-                        Text(verbatim: type.title).tag(type)
-                    }
-                }
-                .pickerStyle(.menu)
-                LabeledContent("Grid color") {
-                    Picker("Grid color", selection: $settings.gridColor) {
-                        ForEach(RGBA.gridPalette, id: \.0) { name, color in
-                            HStack(spacing: 6) {
-                                Circle()
-                                    .fill(color.color)
-                                    .frame(width: 10, height: 10)
-                                Text(verbatim: name)
-                            }
-                            .tag(color)
+                if settings.grid {
+                    Picker("Grid style", selection: $settings.gridType) {
+                        ForEach(GridType.allCases) { type in
+                            Text(verbatim: type.title).tag(type)
                         }
                     }
-                    .labelsHidden()
                     .pickerStyle(.menu)
+                    LabeledContent("Grid color") {
+                        Picker("Grid color", selection: $settings.gridColor) {
+                            ForEach(RGBA.gridPalette, id: \.0) { name, color in
+                                HStack(spacing: 6) {
+                                    Circle()
+                                        .fill(color.color)
+                                        .frame(width: 10, height: 10)
+                                    Text(verbatim: name)
+                                }
+                                .tag(color)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                    }
+                    Toggle("Bold grid", isOn: $settings.gridBold)
                 }
-                Toggle("Bold grid", isOn: $settings.gridBold)
             } header: {
                 Text("Grid")
             }
 
             Section {
                 Toggle("Show axes", isOn: $settings.axes)
-                Toggle("Axes numbers", isOn: $settings.axesLabels)
-                LabeledContent("Label style") {
-                    Picker("Label style", selection: $settings.axesLabelStyle) {
-                        ForEach(AxisLabelStyle.presets, id: \.self) { style in
-                            Text(verbatim: style.title).tag(style)
+                if settings.axes {
+                    Toggle("Axes numbers", isOn: $settings.axesLabels)
+                    LabeledContent("Label style") {
+                        Picker("Label style", selection: $settings.axesLabelStyle) {
+                            ForEach(AxisLabelStyle.presets, id: \.self) { style in
+                                Text(verbatim: style.title).tag(style)
+                            }
                         }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
                 }
             } header: {
                 Text("Axes")
@@ -108,21 +110,6 @@ struct SettingsCanvasTab: View {
         }
         .formStyle(.grouped)
         .padding(12)
-    }
-
-    /// Choosing a style while the grid is hidden would look like a no-op, so
-    /// selecting one also makes the grid visible.
-    private var gridTypeBinding: Binding<GridType> {
-        Binding(
-            get: { settings.gridType },
-            set: { newValue in
-                var updated = settings
-                updated.gridType = newValue
-                updated.grid = true
-                settings = updated
-                persist(updated)
-            }
-        )
     }
 
     /// The trace-length slider works in whole samples.
@@ -238,6 +225,6 @@ struct SettingsCanvasTab: View {
 
 #Preview("Canvas settings") {
     @Previewable @State var settings = CanvasSettings()
-    SettingsCanvasTab(settings: $settings, persist: { _ in })
+    SettingsCanvasTab(settings: $settings)
         .frame(width: 500, height: 520)
 }
