@@ -1,7 +1,6 @@
 // Object drawing: fills, strokes, points, angles, texts and vectors.
 
 import SwiftUI
-import AppKit
 
 extension SketchCanvas {
 
@@ -729,11 +728,30 @@ private func tracePreviewModel() -> SketchModel {
     return model
 }
 
+/// Renders one canvas layer for the previews below: the model's background,
+/// a canvas bound to the model, and the preview's own draw calls. Each preview
+/// stays focused on the one layer it exercises.
+@MainActor
+private struct PreviewCanvas: View {
+    let model: SketchModel
+    var width: CGFloat = 560
+    var height: CGFloat = 380
+    let draw: @MainActor (SketchCanvas, inout GraphicsContext, inout GeometryEval, CGSize) -> Void
+
+    var body: some View {
+        let canvas = SketchCanvas(model: model, onTextAt: { _ in })
+        Canvas { context, size in
+            var evaluator = model.evaluator()
+            draw(canvas, &context, &evaluator, size)
+        }
+        .background(model.settings.displayBackground(systemDark: false).color)
+        .frame(width: width, height: height)
+    }
+}
+
 #Preview("Objects") {
     let model = SketchModel.sample()
-    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
-    Canvas { context, size in
-        var evaluator = model.evaluator()
+    PreviewCanvas(model: model, width: 860, height: 620) { canvas, context, evaluator, size in
         canvas.drawPaths(context: &context, size: size,
                          rect: model.visibleRect(size: size),
                          evaluator: &evaluator,
@@ -742,78 +760,54 @@ private func tracePreviewModel() -> SketchModel {
                                evaluator: &evaluator,
                                ordered: model.objectsInDrawOrder)
     }
-    .background(model.settings.displayBackground(systemDark: false).color)
-    .frame(width: 860, height: 620)
 }
 
 #Preview("Points") {
     let model = pointsPreviewModel()
-    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
-    Canvas { context, size in
-        var evaluator = model.evaluator()
+    PreviewCanvas(model: model) { canvas, context, evaluator, size in
         canvas.drawPoints(context: &context, size: size, evaluator: &evaluator,
                           ordered: model.objectsInDrawOrder)
     }
-    .background(model.settings.displayBackground(systemDark: false).color)
-    .frame(width: 560, height: 380)
 }
 
 #Preview("Labels") {
     let model = labelsPreviewModel()
-    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
-    Canvas { context, size in
-        var evaluator = model.evaluator()
+    PreviewCanvas(model: model) { canvas, context, evaluator, size in
         canvas.drawTexts(context: &context, size: size, evaluator: &evaluator,
                          ordered: model.objectsInDrawOrder)
     }
-    .background(model.settings.displayBackground(systemDark: false).color)
-    .frame(width: 560, height: 380)
 }
 
 #Preview("Vectors") {
     let model = vectorsPreviewModel()
-    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
-    Canvas { context, size in
-        var evaluator = model.evaluator()
+    PreviewCanvas(model: model) { canvas, context, evaluator, size in
         canvas.drawPaths(context: &context, size: size,
                          rect: model.visibleRect(size: size),
                          evaluator: &evaluator,
                          ordered: model.objectsInDrawOrder)
         canvas.drawVectors(context: &context, size: size, evaluator: &evaluator)
     }
-    .background(model.settings.displayBackground(systemDark: false).color)
-    .frame(width: 560, height: 380)
 }
 
 #Preview("Angle marker") {
     let model = anglePreviewModel()
-    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
-    Canvas { context, size in
-        var evaluator = model.evaluator()
+    PreviewCanvas(model: model) { canvas, context, evaluator, size in
         canvas.drawAngles(context: &context, size: size, evaluator: &evaluator,
                           ordered: model.objectsInDrawOrder)
     }
-    .background(model.settings.displayBackground(systemDark: false).color)
-    .frame(width: 560, height: 380)
 }
 
 #Preview("Parameter card") {
     let model = parameterPreviewModel()
-    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
-    Canvas { context, size in
+    PreviewCanvas(model: model) { canvas, context, _, size in
         canvas.drawParameters(context: &context, size: size,
                               ordered: model.objectsInDrawOrder)
     }
-    .background(model.settings.displayBackground(systemDark: false).color)
-    .frame(width: 560, height: 380)
 }
 
 #Preview("Trace") {
     let model = tracePreviewModel()
-    let canvas = SketchCanvas(model: model, onTextAt: { _ in })
-    Canvas { context, size in
+    PreviewCanvas(model: model) { canvas, context, _, size in
         canvas.drawTraces(context: &context, size: size)
     }
-    .background(model.settings.displayBackground(systemDark: false).color)
-    .frame(width: 560, height: 380)
 }

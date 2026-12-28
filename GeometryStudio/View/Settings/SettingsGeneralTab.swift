@@ -174,32 +174,26 @@ struct SettingsGeneralTab: View {
 }
 
 #Preview("General settings") {
-    GeneralSettingsPreview()
-}
+    @Previewable @State var language = AppLanguage.system
+    @Previewable @State var launchAtLogin = LaunchAtLogin()
+    @Previewable @State var settings = CanvasSettings()
+    @Previewable @State var scriptingEnabled = true
+    @Previewable @State var suggestionsEnabled = true
+    @Previewable @State var suggestionStyle = ScriptSuggestionStyle.popup
+    // SettingsGeneralTab observes the recorder itself, so plain State keeps it
+    // alive for the preview without a wrapper view.
+    @Previewable @State var keyRecorder = ScriptKeyRecorder()
+    @Previewable @State var hapticsEnabled = true
+    @Previewable @State var defaultFormat = DefaultDocumentFormat.geometryStudio
 
-/// Hosts the General pane with its own state so the preview stays interactive.
-@MainActor
-private struct GeneralSettingsPreview: View {
-    @State private var language = AppLanguage.system
-    @State private var launchAtLogin = LaunchAtLogin()
-    @State private var settings = CanvasSettings()
-    @State private var scriptingEnabled = true
-    @State private var suggestionsEnabled = true
-    @State private var suggestionStyle = ScriptSuggestionStyle.popup
-    @StateObject private var keyRecorder = ScriptKeyRecorder()
-    @State private var hapticsEnabled = true
-    @State private var defaultFormat = DefaultDocumentFormat.geometryStudio
-
-    var body: some View {
-        SettingsGeneralTab(language: $language,
-                           launchAtLogin: launchAtLogin,
-                           settings: $settings,
-                           scriptingEnabled: $scriptingEnabled,
-                           suggestionsEnabled: $suggestionsEnabled,
-                           suggestionStyle: $suggestionStyle,
-                           keyRecorder: keyRecorder,
-                           hapticsEnabled: $hapticsEnabled,
-                           defaultFormat: $defaultFormat)
-            .frame(width: 500, height: 640)
-    }
+    SettingsGeneralTab(language: $language,
+                       launchAtLogin: launchAtLogin,
+                       settings: $settings,
+                       scriptingEnabled: $scriptingEnabled,
+                       suggestionsEnabled: $suggestionsEnabled,
+                       suggestionStyle: $suggestionStyle,
+                       keyRecorder: keyRecorder,
+                       hapticsEnabled: $hapticsEnabled,
+                       defaultFormat: $defaultFormat)
+        .frame(width: 500, height: 640)
 }

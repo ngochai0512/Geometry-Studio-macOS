@@ -216,10 +216,10 @@ extension InspectorView {
     }
 }
 
-/// The sample with point A selected, so the point bindings have an object to
-/// show coordinates and position editors for.
+/// The sample with point A selected, so inspector previews have an object to
+/// show coordinates, position editors and sections.
 @MainActor
-private func pointPreviewModel() -> SketchModel {
+func selectedPointPreviewModel() -> SketchModel {
     let model = SketchModel.sample()
     if let a = model.objects.first(where: { $0.label == "A" }) {
         model.select(a.id)
@@ -228,6 +228,6 @@ private func pointPreviewModel() -> SketchModel {
 }
 
 #Preview("Inspector points") {
-    InspectorView(model: pointPreviewModel())
+    InspectorView(model: selectedPointPreviewModel())
         .frame(width: 320, height: 700)
 }

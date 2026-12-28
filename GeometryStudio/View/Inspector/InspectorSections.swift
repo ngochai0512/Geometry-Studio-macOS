@@ -773,18 +773,8 @@ extension InspectorView {
 
 }
 
-/// The sample with point A selected, so each section has an object to show.
-@MainActor
-private func sectionsPreviewModel() -> SketchModel {
-    let model = SketchModel.sample()
-    if let a = model.objects.first(where: { $0.label == "A" }) {
-        model.select(a.id)
-    }
-    return model
-}
-
 #Preview("Inspector sections") {
-    let model = sectionsPreviewModel()
+    let model = selectedPointPreviewModel()
     List {
         InspectorView(model: model).objectSection
         InspectorView(model: model).numericSection
