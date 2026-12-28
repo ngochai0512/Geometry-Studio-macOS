@@ -27,10 +27,10 @@ extension SketchCanvas {
         drawGridOverlay(context: &context, size: size, rect: rect, plan: plan)
     }
 
-    /// The axis rule is two device pixels on Retina and one on non-Retina,
-    /// matching the previous Core Graphics stroke while staying crisp.
+    /// The axis rule is three device pixels on Retina and two on non-Retina,
+    /// keeping it clearly heavier than the major grid lines.
     var axisWidthPixels: Double {
-        gridDisplayScale >= 2 ? 2 : 1
+        gridDisplayScale >= 2 ? 3 : 2
     }
 
     /// Draws the two world axes in the thickest tier, wherever the origin is.
@@ -154,15 +154,15 @@ extension SketchCanvas {
 
     /// Draws thin minor lines, darker major lines and the two axes. Minor lines
     /// that coincide with a major line are skipped so the tiers never stack.
-    /// Rules are one or two device pixels wide and snapped to the pixel grid.
+    /// Rules are one to three device pixels wide and snapped to the pixel grid.
     func drawOrthogonalGrid(context: inout GraphicsContext, size: CGSize,
                             rect: WorldRect, plan: GridMetrics.Plan) {
         let settings = model.settings
         let bold = settings.gridBold
         let subdivisions = plan.x.spacing.subdivisions
         let ySubdivisions = plan.y.spacing.subdivisions
-        let minorPixels = 1.0
-        let majorPixels = bold ? 2.0 : 1.0
+        let minorPixels = bold ? 2.0 : 1.0
+        let majorPixels = bold ? 3.0 : 2.0
 
         // Minor tier: filled one-pixel rectangles, opaque against the background.
         var minor = Path()
@@ -309,17 +309,17 @@ extension SketchCanvas {
     }
 
     /// Strokes the grid's minor and major paths with the theme's opacities and
-    /// the bold-mode widths.
+    /// the normal or bold line widths.
     private func strokeGrid(minor: Path, major: Path, context: inout GraphicsContext) {
         let bold = model.settings.gridBold
         let color = palette.grid
         context.stroke(minor, with: .color(opaqueGridColor(color, alpha: bold
                                                           ? GridMetrics.boldMinorGridOpacity
                                                           : GridMetrics.minorGridOpacity)),
-                       lineWidth: pixelLineWidth(1))
+                       lineWidth: pixelLineWidth(bold ? 2 : 1))
         context.stroke(major, with: .color(opaqueGridColor(color, alpha: bold
                                                           ? GridMetrics.boldMajorGridOpacity
                                                           : GridMetrics.majorGridOpacity)),
-                       lineWidth: pixelLineWidth(bold ? 2 : 1))
+                       lineWidth: pixelLineWidth(bold ? 3 : 2))
     }
 }

@@ -31,14 +31,14 @@ extension SVGExporter {
                                               ("stroke-opacity", opacity(bold
                                                   ? GridMetrics.boldMinorGridOpacity
                                                   : GridMetrics.minorGridOpacity)),
-                                              ("stroke-width", bold ? "1" : "0.7")]))
+                                              ("stroke-width", bold ? "1.4" : "1.0")]))
                 parts.append(element("path", [("d", gridLines(plan: plan, major: true)),
                                               ("fill", "none"),
                                               ("stroke", gridColor),
                                               ("stroke-opacity", opacity(bold
                                                   ? GridMetrics.boldMajorGridOpacity
                                                   : GridMetrics.majorGridOpacity)),
-                                              ("stroke-width", bold ? "1.4" : "0.8")]))
+                                              ("stroke-width", bold ? "2.0" : "1.4")]))
             case .triangular:
                 parts.append(element("path", [("d", triangularGridPath(plan: plan)),
                                               ("fill", "none"),
@@ -46,7 +46,7 @@ extension SVGExporter {
                                               ("stroke-opacity", opacity(bold
                                                   ? GridMetrics.boldMinorGridOpacity
                                                   : GridMetrics.minorGridOpacity)),
-                                              ("stroke-width", bold ? "1" : "0.7")]))
+                                              ("stroke-width", bold ? "1.4" : "1.0")]))
             case .polar:
                 parts.append(element("path", [("d", polarGridPath(plan: plan)),
                                               ("fill", "none"),
@@ -54,7 +54,7 @@ extension SVGExporter {
                                               ("stroke-opacity", opacity(bold
                                                   ? GridMetrics.boldMinorGridOpacity
                                                   : GridMetrics.minorGridOpacity)),
-                                              ("stroke-width", bold ? "1" : "0.7")]))
+                                              ("stroke-width", bold ? "1.4" : "1.0")]))
             case .isometric:
                 parts.append(element("path", [("d", isometricGridPath(plan: plan)),
                                               ("fill", "none"),
@@ -62,7 +62,7 @@ extension SVGExporter {
                                               ("stroke-opacity", opacity(bold
                                                   ? GridMetrics.boldMinorGridOpacity
                                                   : GridMetrics.minorGridOpacity)),
-                                              ("stroke-width", bold ? "1" : "0.7")]))
+                                              ("stroke-width", bold ? "1.4" : "1.0")]))
             }
         }
 
@@ -80,7 +80,7 @@ extension SVGExporter {
                 parts.append(element("path", [("d", d), ("fill", "none"),
                                               ("stroke", hex(RGBA.ink)),
                                               ("stroke-opacity", opacity(GridMetrics.axisGridOpacity)),
-                                              ("stroke-width", "1")]))
+                                              ("stroke-width", "1.8")]))
                 if settings.axesArrows {
                     parts.append(contentsOf: axisArrowParts(origin: origin))
                 }

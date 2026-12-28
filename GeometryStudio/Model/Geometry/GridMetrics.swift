@@ -35,14 +35,14 @@ enum GridMetrics {
 
     // MARK: - grid colour strength
 
-    /// Opaque colour strengths after pre-blending against the canvas. These are
-    /// deliberately darker than the original 0.08/0.14/0.34 so the grid reads
-    /// clearly on paper and light backgrounds.
-    static let minorGridOpacity: Double = 0.16
-    static let majorGridOpacity: Double = 0.30
-    static let boldMinorGridOpacity: Double = 0.24
-    static let boldMajorGridOpacity: Double = 0.44
-    static let axisGridOpacity: Double = 0.55
+    /// Opaque colour strengths after pre-blending against the canvas. Tuned so
+    /// the grid reads clearly on paper and light backgrounds and the axes stay
+    /// visibly heavier than every grid tier.
+    static let minorGridOpacity: Double = 0.26
+    static let majorGridOpacity: Double = 0.46
+    static let boldMinorGridOpacity: Double = 0.34
+    static let boldMajorGridOpacity: Double = 0.60
+    static let axisGridOpacity: Double = 0.82
     static let coordinateGridOpacity: Double = 0.16
     static let coordinateAxisOpacity: Double = 0.55
 
