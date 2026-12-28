@@ -24,6 +24,27 @@ extension InspectorView {
                         return definition == type || definition == "\(type) \(objectName)"
                     }
                 }()
+                // The title an unlabelled object shows is its kind; compare
+                // against that displayed title so a fallback never repeats it.
+                let titleText: String = {
+                    if needsLabel(object) {
+                        return object.label.isEmpty ? type : object.label
+                    }
+                    return objectName.isEmpty ? type : objectName
+                }()
+                let subtitleText: String? = {
+                    let candidate: String
+                    if definitionRepeatsHeader {
+                        guard !objectName.isEmpty else {
+                            return nil
+                        }
+                        candidate = type
+                    } else {
+                        candidate = definition
+                    }
+                    let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return trimmed.isEmpty || candidate == titleText ? nil : candidate
+                }()
                 HStack(spacing: 8) {
                     Image(systemName: model.symbol(for: object))
                         .foregroundStyle(.tint)
@@ -37,17 +58,11 @@ extension InspectorView {
                                 .frame(minWidth: 48, maxWidth: 180, alignment: .leading)
                                 .help("Math: ^{2}, _{1}, \\alpha, \\overline{AB}, \\widehat{AB}")
                         } else {
-                            Text(verbatim: objectName.isEmpty ? type : objectName)
+                            Text(verbatim: titleText)
                                 .font(.callout.weight(.semibold))
                         }
-                        if definitionRepeatsHeader {
-                            if !objectName.isEmpty {
-                                Text(verbatim: type)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } else {
-                            Text(verbatim: definition)
+                        if let subtitleText {
+                            Text(verbatim: subtitleText)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
