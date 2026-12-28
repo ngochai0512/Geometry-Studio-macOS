@@ -140,6 +140,7 @@ This project is an independent implementation, not a port. The code and its test
 
 ## 3. Architecture Hygiene
 
+- **Reuse before writing.** Code should be reusable, and new code must not overlap something that already exists: search first, then call or extend the existing helper, type, switch, formatter or view instead of copying or re-implementing it. If two blocks differ only in a small detail, parameterise the shared one rather than forking the body. One concept has one home (for example `ObjectKind.kindWord`, `SketchScript.describe`, `Strings`).
 - Geometry math lives in `Model/Geometry/`. Views never do geometry: `CanvasDrawing` draws what `GeometryEval` returns and `SketchModel_Geometry` owns screen↔world conversion; `ContentView` presents.
 - Adding an object kind touches four places, and all four are part of the change: an `ObjectKind` case (`Model/Objects/ObjectModel.swift`), a `GeometryEval` branch (`Model/Evaluation/`, by family), drawing plus hit-testing (`View/Canvas/CanvasDrawing*.swift`, `Model/Sketch/Interaction/SketchModel_Geometry.swift`), and the inspector/measure UI (`View/Inspector/`, `View/Workspace/ContentView*.swift`). Adding the enum case alone ships a half-object that Codable accepts and the canvas cannot draw.
 - Units, precision and scale have single sources: `SketchMetrics`, `LengthUnit`, `AngleUnit`, `CanvasSettings`. Never re-derive `72`, `2.54`, or `0.01` at a call site.
@@ -280,6 +281,7 @@ Before reporting a change as finished, confirm all of the following:
 - [ ] `swift test` passes — or the report says which suite could not run and why.
 - [ ] The screenshot path still runs in a debug build: `--screenshot /tmp/geometry-studio.png` writes a non-empty PNG.
 - [ ] No dead code, commented-out code, or unexplained temporary hacks left behind.
+- [ ] New code calls or extends existing helpers instead of duplicating them (see §3 “Reuse before writing”).
 - [ ] Persisted `Codable` shape changed additively only, or not at all.
 - [ ] New object kinds are wired through all four places in section 3.
 - [ ] No new dependency added without approval (section 4).
