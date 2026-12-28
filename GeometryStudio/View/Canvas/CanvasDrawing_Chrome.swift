@@ -1,7 +1,6 @@
 // Draft, labels, handles, marquee, guides and the scale bar.
 
 import SwiftUI
-import AppKit
 
 extension SketchCanvas {
 

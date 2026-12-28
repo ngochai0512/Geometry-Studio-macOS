@@ -89,7 +89,7 @@ extension GeometryEval {
                 return nil
             }
             let newStart = (mappedStart - mappedCenter).angle
-            var delta = positiveAngle((mappedMid - mappedCenter).angle - newStart)
+            var delta = normalizedAngle((mappedMid - mappedCenter).angle - newStart)
             if delta > .pi {
                 delta -= 2 * .pi
             }

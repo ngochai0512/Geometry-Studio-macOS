@@ -145,10 +145,7 @@ extension ScriptEditorCoordinator {
                 )
             }
         } else {
-            let glyphIndex = layoutManager.glyphIndexForCharacter(at: location)
-            let line = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex,
-                                                      effectiveRange: nil)
-            let glyph = layoutManager.location(forGlyphAt: glyphIndex)
+            let (line, glyph) = caretLineGeometry(at: location, in: layoutManager)
             viewRect = NSRect(
                 x: line.minX + glyph.x + textView.textContainerOrigin.x,
                 y: line.minY + textView.textContainerOrigin.y,

@@ -1,7 +1,6 @@
 // Vec2 and WorldRect, the 2D value types used across the app.
 
 import Foundation
-import CoreGraphics
 
 // MARK: - Small vector type
 
@@ -17,9 +16,6 @@ struct Vec2: Codable, Hashable {
 
     static let zero = Vec2(0, 0)
 
-    var cg: CGPoint {
-        CGPoint(x: x, y: y)
-    }
     var length: Double {
         (x * x + y * y).squareRoot()
     }

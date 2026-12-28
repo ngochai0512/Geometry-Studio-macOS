@@ -1,7 +1,6 @@
 // Canvas entry points: background, foreground and the Metal fallback.
 
 import SwiftUI
-import AppKit
 
 extension SketchCanvas {
 

@@ -199,31 +199,37 @@ extension SketchModel {
     /// Creates the perpendicular to the first selected straight through the first selected point.
     /// Reports through `statusMessage` when either is missing.
     func constructPerpendicular() {
-        let points = selectedPoints()
-        let straights = selectedStraights()
-        guard let point = points.first, let line = straights.first else {
-            statusMessage = Strings.Status.selectAPointAndAStraightObject
-            return
-        }
-        checkpoint(String(localized: "Construct Perpendicular"))
-        let id = commit(kind: .perpendicular(line: line, point: point), label: "")
-        selection = [id]
-        statusMessage = Strings.Status.perpendicularCreated
+        constructThroughSelectedPoint(
+            kind: { .perpendicular(line: $0, point: $1) },
+            action: String(localized: "Construct Perpendicular"),
+            message: Strings.Status.perpendicularCreated
+        )
     }
 
     /// Creates the parallel to the first selected straight through the first selected point.
     /// Reports through `statusMessage` when either is missing.
     func constructParallel() {
+        constructThroughSelectedPoint(
+            kind: { .parallel(line: $0, point: $1) },
+            action: String(localized: "Construct Parallel"),
+            message: Strings.Status.parallelCreated
+        )
+    }
+
+    /// Builds a perpendicular or parallel line through the first selected point
+    /// and straight, selecting the new line or reporting the missing inputs.
+    private func constructThroughSelectedPoint(kind: (UUID, UUID) -> ObjectKind,
+                                               action: String, message: String) {
         let points = selectedPoints()
         let straights = selectedStraights()
         guard let point = points.first, let line = straights.first else {
             statusMessage = Strings.Status.selectAPointAndAStraightObject
             return
         }
-        checkpoint(String(localized: "Construct Parallel"))
-        let id = commit(kind: .parallel(line: line, point: point), label: "")
+        checkpoint(action)
+        let id = commit(kind: kind(line, point), label: "")
         selection = [id]
-        statusMessage = Strings.Status.parallelCreated
+        statusMessage = message
     }
 
     /// Creates the angle bisector of three selected points.

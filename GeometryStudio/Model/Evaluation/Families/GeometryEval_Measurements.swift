@@ -526,17 +526,6 @@ extension GeometryEval {
         return AngleGeometry(start: pa, vertex: pv, end: pc, value: value, bisector: bisector)
     }
 
-    /// Wraps an angle into 0..<2π with one modulo of a full turn, keeping arc
-    /// sweeps and root angles comparable.
-    func positiveAngle(_ angle: Double) -> Double {
-        let twoPi = 2 * Double.pi
-        var value = angle.truncatingRemainder(dividingBy: twoPi)
-        if value < 0 {
-            value += twoPi
-        }
-        return value
-    }
-
     /// Formats a number for a label at `precision` decimals, capped at
     /// `Metrics.maximumFractionDigits`. Non-finite values read "undefined" and large
     /// magnitudes switch to `Metrics.scientificDigits` significant figures.

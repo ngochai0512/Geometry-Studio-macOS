@@ -43,9 +43,8 @@ enum Strings {
         static var clickMoreVertices: String { String(localized: "Click more vertices") }
         static var colorsUpdated: String { String(localized: "Colors updated") }
         static func commonTangentsCreated(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "%lld common tangent created"), count)
-                : String(format: String(localized: "%lld common tangents created"), count)
+            countMessage(count, String(localized: "%lld common tangent created"),
+                         String(localized: "%lld common tangents created"))
         }
         static var copyFailed: String { String(localized: "Could not copy the selection") }
         static func couldNotExport(_ format: String) -> String {
@@ -64,14 +63,12 @@ enum Strings {
         static var graphStyleUpdated: String { String(localized: "Graph style updated") }
         static var integralShaded: String { String(localized: "Integral shaded") }
         static func intersectionsCreated(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "%lld intersection created"), count)
-                : String(format: String(localized: "%lld intersections created"), count)
+            countMessage(count, String(localized: "%lld intersection created"),
+                         String(localized: "%lld intersections created"))
         }
         static func intersectionsFound(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "%lld intersection found"), count)
-                : String(format: String(localized: "%lld intersections found"), count)
+            countMessage(count, String(localized: "%lld intersection found"),
+                         String(localized: "%lld intersections found"))
         }
         static var lockedObjectsCannotBeDeleted: String {
             String(localized: "Locked objects cannot be deleted")
@@ -95,9 +92,8 @@ enum Strings {
         }
         static var marksCleared: String { String(localized: "Marks cleared") }
         static func measurementsCreated(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "%lld measurement created"), count)
-                : String(format: String(localized: "%lld measurements created"), count)
+            countMessage(count, String(localized: "%lld measurement created"),
+                         String(localized: "%lld measurements created"))
         }
         static var midpointCreated: String { String(localized: "Midpoint created") }
         static func mirrorMarked(_ name: String) -> String {
@@ -117,19 +113,16 @@ enum Strings {
         }
         static var nothingToPaste: String { String(localized: "There are no copied objects") }
         static func objectsCopied(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "Copied %lld object"), count)
-                : String(format: String(localized: "Copied %lld objects"), count)
+            countMessage(count, String(localized: "Copied %lld object"),
+                         String(localized: "Copied %lld objects"))
         }
         static func objectsDeleted(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "Deleted %lld object"), count)
-                : String(format: String(localized: "Deleted %lld objects"), count)
+            countMessage(count, String(localized: "Deleted %lld object"),
+                         String(localized: "Deleted %lld objects"))
         }
         static func objectsDuplicated(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "Duplicated %lld object"), count)
-                : String(format: String(localized: "Duplicated %lld objects"), count)
+            countMessage(count, String(localized: "Duplicated %lld object"),
+                         String(localized: "Duplicated %lld objects"))
         }
         static func objectsGrouped(_ count: Int) -> String {
             String(format: String(localized: "Grouped %lld objects"), count)
@@ -137,19 +130,16 @@ enum Strings {
         static var objectsHidden: String { String(localized: "Objects hidden") }
         static var objectsLocked: String { String(localized: "Objects locked") }
         static func objectsPasted(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "Pasted %lld object"), count)
-                : String(format: String(localized: "Pasted %lld objects"), count)
+            countMessage(count, String(localized: "Pasted %lld object"),
+                         String(localized: "Pasted %lld objects"))
         }
         static func objectsTracing(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "Tracing %lld object"), count)
-                : String(format: String(localized: "Tracing %lld objects"), count)
+            countMessage(count, String(localized: "Tracing %lld object"),
+                         String(localized: "Tracing %lld objects"))
         }
         static func objectsUngrouped(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "Ungrouped %lld object"), count)
-                : String(format: String(localized: "Ungrouped %lld objects"), count)
+            countMessage(count, String(localized: "Ungrouped %lld object"),
+                         String(localized: "Ungrouped %lld objects"))
         }
         static var objectsUnlocked: String { String(localized: "Objects unlocked") }
         static var parallelCreated: String { String(localized: "Parallel created") }
@@ -184,14 +174,12 @@ enum Strings {
             String(format: String(localized: "Redo %@"), action)
         }
         static func rootsFound(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "%lld root found"), count)
-                : String(format: String(localized: "%lld roots found"), count)
+            countMessage(count, String(localized: "%lld root found"),
+                         String(localized: "%lld roots found"))
         }
         static func scriptAdded(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "Script added %lld object"), count)
-                : String(format: String(localized: "Script added %lld objects"), count)
+            countMessage(count, String(localized: "Script added %lld object"),
+                         String(localized: "Script added %lld objects"))
         }
         static var scriptAlreadyBuilt: String { String(localized: "Script already built") }
         static var scriptHasNoStatements: String { String(localized: "Script has no statements") }
@@ -274,9 +262,8 @@ enum Strings {
             String(localized: "Select a point on a path and a measurement")
         }
         static func selectPointsForTool(_ count: Int, _ name: String) -> String {
-            count == 1
-                ? String(format: String(localized: "Select %lld point for %@"), count, name)
-                : String(format: String(localized: "Select %lld points for %@"), count, name)
+            countMessage(count, String(localized: "Select %lld point for %@"),
+                         String(localized: "Select %lld points for %@"), name)
         }
         static var selectRatioLengths: String {
             String(localized: "Select the two objects whose lengths define the ratio")
@@ -304,9 +291,8 @@ enum Strings {
         static var tableAdded: String { String(localized: "Table added") }
         static var tangentPlotted: String { String(localized: "Tangent plotted") }
         static func tangentsCreated(_ count: Int) -> String {
-            count == 1
-                ? String(format: String(localized: "%lld tangent created"), count)
-                : String(format: String(localized: "%lld tangents created"), count)
+            countMessage(count, String(localized: "%lld tangent created"),
+                         String(localized: "%lld tangents created"))
         }
         static var thoseObjectsDoNotMeet: String { String(localized: "Those objects do not meet") }
         static var thosePointsAreCollinear: String { String(localized: "Those points are collinear") }
@@ -342,6 +328,23 @@ enum Strings {
             String(format: String(localized: "Vector marked: %@ → %@"), from, to)
         }
         static var vectorSumCreated: String { String(localized: "Vector sum created") }
+
+        /// Formats a count message, choosing the singular template for one
+        /// item and the plural template otherwise. The templates stay literal
+        /// in the entries above so the String Catalog scan still finds them.
+        private static func countMessage(_ count: Int,
+                                         _ singular: String,
+                                         _ plural: String) -> String {
+            String(format: count == 1 ? singular : plural, count)
+        }
+
+        /// Formats a count message that names an object after the count.
+        private static func countMessage(_ count: Int,
+                                         _ singular: String,
+                                         _ plural: String,
+                                         _ name: String) -> String {
+            String(format: count == 1 ? singular : plural, count, name)
+        }
     }
 
     /// Undo action names, shown in the history panel and in Undo/Redo status messages.

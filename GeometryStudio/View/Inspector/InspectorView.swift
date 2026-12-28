@@ -1,7 +1,6 @@
 // The inspector panel frame, tabs and layer list.
 
 import SwiftUI
-import AppKit
 
 /// The right-hand inspector: a scrolling properties pane above a pinned layer
 /// pane, so layers stay reachable while editing an object. Canvas settings

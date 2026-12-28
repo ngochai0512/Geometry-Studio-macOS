@@ -375,8 +375,9 @@ enum StraightKind {
     static let line = 2
 }
 
-/// Wraps `angle` radians into the half-open range 0 to 2π.
-private func normalizedAngle(_ angle: Double) -> Double {
+/// Wraps `angle` radians into the half-open range 0 to 2π, keeping arc sweeps
+/// and root angles comparable.
+func normalizedAngle(_ angle: Double) -> Double {
     let twoPi = 2 * Double.pi
     var value = angle.truncatingRemainder(dividingBy: twoPi)
     if value < 0 {

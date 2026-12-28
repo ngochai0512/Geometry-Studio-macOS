@@ -1,6 +1,5 @@
 // The first-run welcome sheet and its tips list.
 
-import AppKit
 import SwiftUI
 
 /// Tips shown by the welcome sheet; the first-run tips explain the basics.

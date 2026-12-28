@@ -28,11 +28,11 @@ extension GeometryEval {
         let start = (a - center).angle
         let end = (c - center).angle
         let through = (b - center).angle
-        let ccwSweep = positiveAngle(end - start)
+        let ccwSweep = normalizedAngle(end - start)
         guard ccwSweep > Metrics.epsilon else {
             return nil
         }
-        let throughOffset = positiveAngle(through - start)
+        let throughOffset = normalizedAngle(through - start)
         let sweep = throughOffset <= ccwSweep + Metrics.epsilon ? ccwSweep : ccwSweep - 2 * .pi
         return .arc(center: center, radius: radius, start: start, sweep: sweep)
     }

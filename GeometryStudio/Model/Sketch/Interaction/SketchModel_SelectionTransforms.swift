@@ -1,6 +1,6 @@
 // On-canvas selection transforms: movable points, bounds and handle changes.
 
-import SwiftUI
+import Foundation
 
 extension SketchModel {
 

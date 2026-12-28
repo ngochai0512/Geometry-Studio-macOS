@@ -3,6 +3,18 @@
 
 import AppKit
 
+/// Returns the line fragment rect and glyph location for the character at
+/// `location`, the caret geometry shared by the completion anchor, the line
+/// number gutter and the inline ghost text.
+@MainActor
+func caretLineGeometry(at location: Int,
+                       in layoutManager: NSLayoutManager) -> (line: NSRect, glyph: NSPoint) {
+    let glyphIndex = layoutManager.glyphIndexForCharacter(at: location)
+    let line = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex, effectiveRange: nil)
+    let glyph = layoutManager.location(forGlyphAt: glyphIndex)
+    return (line, glyph)
+}
+
 @MainActor
 extension ScriptSyntaxKind {
     /// Resolves the token's tuned light or dark ink for the current appearance.
@@ -143,10 +155,8 @@ final class ScriptLineNumberRulerView: NSRulerView {
             let lineNumber = index + 1
             let y: CGFloat
             if offset < length {
-                let glyphIndex = layoutManager.glyphIndexForCharacter(at: offset)
-                let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex,
-                                                              effectiveRange: nil)
-                y = relativePoint.y + fragment.minY + textView.textContainerOrigin.y
+                let (line, _) = caretLineGeometry(at: offset, in: layoutManager)
+                y = relativePoint.y + line.minY + textView.textContainerOrigin.y
             } else {
                 let extra = layoutManager.extraLineFragmentRect
                 if !extra.isEmpty {
@@ -305,10 +315,7 @@ final class ScriptCompletionTextView: NSTextView {
                                  y: line.minY + textContainerOrigin.y)
             }
         } else {
-            let glyphIndex = layoutManager.glyphIndexForCharacter(at: location)
-            let line = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex,
-                                                      effectiveRange: nil)
-            let glyph = layoutManager.location(forGlyphAt: glyphIndex)
+            let (line, glyph) = caretLineGeometry(at: location, in: layoutManager)
             origin = NSPoint(x: line.minX + glyph.x + textContainerOrigin.x,
                              y: line.minY + textContainerOrigin.y)
         }
