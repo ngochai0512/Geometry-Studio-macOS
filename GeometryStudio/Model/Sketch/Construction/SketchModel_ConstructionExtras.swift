@@ -83,13 +83,8 @@ extension SketchModel {
                     label: ""
                 ))
             }
-            var eval = evaluator()
-            let valid = created.filter { eval.path($0) != nil }
-            if valid.count != created.count {
-                objects.removeAll { created.contains($0.id) && !valid.contains($0.id) }
-            }
-            selection = valid
-            statusMessage = Strings.Status.commonTangentsCreated(valid.count)
+            let count = keepResolvableTangents(created)
+            statusMessage = Strings.Status.commonTangentsCreated(count)
             return
         }
         // A point and a circle give two tangents through that point.
@@ -102,16 +97,23 @@ extension SketchModel {
                     label: ""
                 ))
             }
-            var eval = evaluator()
-            let valid = created.filter { eval.path($0) != nil }
-            if valid.count != created.count {
-                objects.removeAll { created.contains($0.id) && !valid.contains($0.id) }
-            }
-            selection = valid
-            statusMessage = Strings.Status.tangentsCreated(valid.count)
+            let count = keepResolvableTangents(created)
+            statusMessage = Strings.Status.tangentsCreated(count)
             return
         }
         statusMessage = Strings.Status.selectTangentInputs
+    }
+
+    /// Drops the created tangents the evaluator cannot resolve, selects the
+    /// survivors, and returns how many remain.
+    private func keepResolvableTangents(_ created: [UUID]) -> Int {
+        var eval = evaluator()
+        let valid = created.filter { eval.path($0) != nil }
+        if valid.count != created.count {
+            objects.removeAll { created.contains($0.id) && !valid.contains($0.id) }
+        }
+        selection = valid
+        return valid.count
     }
 
     /// Creates the radical axis of the first two selected circles.

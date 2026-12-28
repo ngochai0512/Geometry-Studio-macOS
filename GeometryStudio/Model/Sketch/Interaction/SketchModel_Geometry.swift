@@ -219,20 +219,8 @@ extension SketchModel {
     /// `SketchMetrics.pixelsPerCentimetre`.
     func fitCanvas(size: CGSize) {
         var e = evaluator()
-        var pts: [Vec2] = []
         // Collect the visible points and path bounds.
-        for object in objects where object.visible {
-            let r = e.evaluate(object.id)
-            if let p = r.point {
-                pts.append(p)
-            }
-            if let b = r.path?.boundingBox {
-                if b.width.isFinite && b.height.isFinite && b.width < 1_000 && b.height < 1_000 {
-                    pts.append(Vec2(b.minX, b.minY))
-                    pts.append(Vec2(b.maxX, b.maxY))
-                }
-            }
-        }
+        let pts = framePoints(for: objects, evaluator: &e)
         // Fall back to a default view for an empty sketch or a tiny canvas.
         guard !pts.isEmpty, size.width > 40, size.height > 40 else {
             updateViewport(center: .zero, scale: SketchMetrics.pixelsPerCentimetre)
@@ -250,13 +238,17 @@ extension SketchModel {
             return
         }
         var e = evaluator()
+        let targets = selection.compactMap { objectByID($0) }
+        frame(points: framePoints(for: targets, evaluator: &e), size: size)
+    }
+
+    /// Collects each visible object's point and finite path bounds under 1,000
+    /// units, the collection Fit and Zoom to Selection frame.
+    private func framePoints(for objects: [SketchObject],
+                             evaluator: inout GeometryEval) -> [Vec2] {
         var pts: [Vec2] = []
-        // Collect the visible points and path bounds of the selection.
-        for id in selection {
-            guard let object = objectByID(id), object.visible else {
-                continue
-            }
-            let r = e.evaluate(id)
+        for object in objects where object.visible {
+            let r = evaluator.evaluate(object.id)
             if let p = r.point {
                 pts.append(p)
             }
@@ -267,7 +259,7 @@ extension SketchModel {
                 }
             }
         }
-        frame(points: pts, size: size)
+        return pts
     }
 
     /// Centres the view on a set of world points and picks a zoom that leaves a margin.

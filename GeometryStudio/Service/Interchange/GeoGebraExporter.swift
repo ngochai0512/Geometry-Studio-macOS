@@ -49,7 +49,7 @@ enum GeoGebraExporter {
             let result = evaluator.evaluate(object.id)
             guard let spec = spec(for: object, labels: labels, result: result) else {
                 warnings.append(String(format: String(localized: "Skipped %@ “%@”."),
-                                       describe(object.kind), label))
+                                       object.kind.kindWord, label))
                 continue
             }
             elementBodies.append(elementXML(object: object, label: label, spec: spec))
@@ -618,47 +618,5 @@ enum GeoGebraExporter {
         result = result.replacingOccurrences(of: "\"", with: "&quot;")
         result = result.replacingOccurrences(of: "\n", with: "&#10;")
         return result
-    }
-
-    /// The plain word used in an export warning, so the user can find the object.
-    private static func describe(_ kind: ObjectKind) -> String {
-        switch kind {
-        case .freePoint, .pointOnPath, .midpoint, .intersection:
-            return String(localized: "point")
-        case .segment:
-            return String(localized: "segment")
-        case .ray:
-            return String(localized: "ray")
-        case .line, .perpendicular, .parallel, .angleBisector:
-            return String(localized: "line")
-        case .circle, .circleRadius:
-            return String(localized: "circle")
-        case .arcOnCircle, .arcThroughPoints:
-            return String(localized: "arc")
-        case .polygon:
-            return String(localized: "polygon")
-        case .angle:
-            return String(localized: "angle")
-        case .measurement, .calculation:
-            return String(localized: "measurement")
-        case .caption:
-            return String(localized: "caption")
-        case .functionPlot, .graph:
-            return String(localized: "graph")
-        case .transformed:
-            return String(localized: "transformed object")
-        case .locus:
-            return String(localized: "locus")
-        case .parameter:
-            return String(localized: "parameter")
-        case .construction:
-            return String(localized: "construction")
-        case .vector:
-            return String(localized: "vector")
-        case .coordinateSystem:
-            return String(localized: "coordinate system")
-        case .table:
-            return String(localized: "table")
-        }
     }
 }

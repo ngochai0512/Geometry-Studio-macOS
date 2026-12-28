@@ -466,7 +466,8 @@ private struct ScriptDiagnosticAnalyzer {
                     }
                     if third != .placeholder, !compatible(third, .solutionIndex) {
                         report(.error, line: line,
-                               message: Strings.Script.notAKind(name, describe(arguments[2]),
+                               message: Strings.Script.notAKind(name,
+                                                                SketchScript.describe(arguments[2]),
                                                                 Strings.Script.aSolutionNumber),
                                term: term(for: arguments[2]))
                         return nil
@@ -503,7 +504,8 @@ private struct ScriptDiagnosticAnalyzer {
                 }
                 guard compatible(kind, expected) else {
                     report(.error, line: line,
-                           message: Strings.Script.notAKind(name, describe(arguments[index]),
+                           message: Strings.Script.notAKind(name,
+                                                            SketchScript.describe(arguments[index]),
                                                             argumentDescription(expected)),
                            term: term(for: arguments[index]))
                     return nil
@@ -537,7 +539,7 @@ private struct ScriptDiagnosticAnalyzer {
         switch kind {
         case .number, .text:
             report(.error, line: line,
-                   message: Strings.Script.notAKind(spelling, describe(expression),
+                   message: Strings.Script.notAKind(spelling, SketchScript.describe(expression),
                                                     Strings.Script.anObject),
                    term: term(for: expression))
             return nil
@@ -629,22 +631,6 @@ private struct ScriptDiagnosticAnalyzer {
             return Strings.Script.aSolutionNumber
         case .pointOrNumber:
             return Strings.Script.aPointOrANumber
-        }
-    }
-
-    /// Describes an expression for an error message.
-    private func describe(_ expression: SketchScript.Expression) -> String {
-        switch expression {
-        case .reference(let name):
-            return name
-        case .number(let value):
-            return SketchScript.numberText(value)
-        case .text(let text):
-            return SketchScript.quoted(text)
-        case .coordinates:
-            return Strings.Script.aCoordinatePair
-        case .call(let name, _):
-            return "\(name)(…)"
         }
     }
 

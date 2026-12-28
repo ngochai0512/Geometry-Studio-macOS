@@ -486,7 +486,7 @@ private struct ScriptRunner {
         guard case .object(let id) = value else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: Strings.Script.notAKind(signature, describe(list[index]),
+                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
                                                  Strings.Script.anObject)
             )
         }
@@ -500,7 +500,7 @@ private struct ScriptRunner {
         guard isPoint(id) else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: Strings.Script.notAKind(signature, describe(list[index]),
+                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
                                                  Strings.Script.aPoint)
             )
         }
@@ -514,7 +514,7 @@ private struct ScriptRunner {
         guard model.evaluated(id).path != nil else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: Strings.Script.notAKind(signature, describe(list[index]),
+                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
                                                  Strings.Script.aPath)
             )
         }
@@ -528,7 +528,7 @@ private struct ScriptRunner {
         guard straightObject(id) != nil else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: Strings.Script.notAKind(signature, describe(list[index]),
+                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
                                                  Strings.Script.aStraightObject)
             )
         }
@@ -542,7 +542,7 @@ private struct ScriptRunner {
         guard isCircle(id) else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: Strings.Script.notAKind(signature, describe(list[index]),
+                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
                                                  Strings.Script.aCircle)
             )
         }
@@ -556,7 +556,7 @@ private struct ScriptRunner {
         guard let path = model.evaluated(id).path, case .arc = path else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: Strings.Script.notAKind(signature, describe(list[index]),
+                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
                                                  Strings.Script.anArc)
             )
         }
@@ -574,7 +574,7 @@ private struct ScriptRunner {
         guard case .number(let number) = value else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: Strings.Script.notAKind(signature, describe(list[index]),
+                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
                                                  Strings.Script.aNumber)
             )
         }
@@ -592,7 +592,7 @@ private struct ScriptRunner {
         guard case .text(let text) = value else {
             throw SketchScript.ScriptError(
                 line: line,
-                message: Strings.Script.notAKind(signature, describe(list[index]),
+                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
                                                  Strings.Script.text)
             )
         }
@@ -600,22 +600,6 @@ private struct ScriptRunner {
     }
 
     // MARK: resolution and checks
-
-    /// Describes an argument for an error message.
-    private func describe(_ expression: SketchScript.Expression) -> String {
-        switch expression {
-        case .reference(let name):
-            return name
-        case .number(let value):
-            return SketchScript.numberText(value)
-        case .text(let text):
-            return SketchScript.quoted(text)
-        case .coordinates:
-            return Strings.Script.aCoordinatePair
-        case .call(let name, _):
-            return "\(name)(…)"
-        }
-    }
 
     /// Resolves a name through this run's bindings, then exact labels, then
     /// case-insensitive labels.

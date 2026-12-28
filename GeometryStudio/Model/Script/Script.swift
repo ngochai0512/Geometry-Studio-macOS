@@ -116,6 +116,24 @@ enum SketchScript {
         return out
     }
 
+    /// Describes an argument expression for a script error message: names,
+    /// numbers and quoted text read as written, while a coordinate pair and a
+    /// call get a short phrase.
+    static func describe(_ expression: Expression) -> String {
+        switch expression {
+        case .reference(let name):
+            return name
+        case .number(let value):
+            return numberText(value)
+        case .text(let text):
+            return quoted(text)
+        case .coordinates:
+            return Strings.Script.aCoordinatePair
+        case .call(let name, _):
+            return "\(name)(…)"
+        }
+    }
+
     /// Reports whether text can be a script name: a letter or underscore
     /// followed by letters, digits or underscores.
     static func isIdentifier(_ text: String) -> Bool {

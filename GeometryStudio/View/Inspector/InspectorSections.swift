@@ -257,38 +257,24 @@ extension InspectorView {
         case .derivative:
             EmptyView()
         case .integral:
-            LabeledContent("From") {
-                TextField("From", value: graphFromBinding(id), format: .number)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 64)
-            }
-            LabeledContent("To") {
-                TextField("To", value: graphToBinding(id), format: .number)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 64)
-            }
+            graphField("From", field: "From", value: graphFromBinding(id))
+            graphField("To", field: "To", value: graphToBinding(id))
         case .tangent:
-            LabeledContent("At x") {
-                TextField("x", value: graphTangentXBinding(id), format: .number)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 64)
-            }
+            graphField("At x", field: "x", value: graphTangentXBinding(id))
         case .table:
-            LabeledContent("From") {
-                TextField("From", value: graphFromBinding(id), format: .number)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 64)
-            }
-            LabeledContent("To") {
-                TextField("To", value: graphToBinding(id), format: .number)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 64)
-            }
-            LabeledContent("Step") {
-                TextField("Step", value: graphStepBinding(id), format: .number)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 64)
-            }
+            graphField("From", field: "From", value: graphFromBinding(id))
+            graphField("To", field: "To", value: graphToBinding(id))
+            graphField("Step", field: "Step", value: graphStepBinding(id))
+        }
+    }
+
+    /// One labelled numeric field for a graph feature's range or step.
+    private func graphField(_ title: LocalizedStringKey, field: LocalizedStringKey,
+                            value: Binding<Double>) -> some View {
+        LabeledContent(title) {
+            TextField(field, value: value, format: .number)
+                .textFieldStyle(.roundedBorder)
+                .frame(minWidth: 64)
         }
     }
 

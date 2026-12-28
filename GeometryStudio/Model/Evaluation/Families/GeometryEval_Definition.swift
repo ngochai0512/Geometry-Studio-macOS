@@ -164,46 +164,13 @@ extension GeometryEval {
         return name.isEmpty ? "" : " \(name)"
     }
 
-    /// The bare kind word used when an object has no name.
+    /// The bare kind word used when an object has no name. A transformed
+    /// object reads as an image in a definition.
     private func kindWord(_ kind: ObjectKind) -> String {
-        switch kind {
-        case .freePoint, .pointOnPath, .midpoint, .intersection:
-            return String(localized: "point")
-        case .segment:
-            return String(localized: "segment")
-        case .ray:
-            return String(localized: "ray")
-        case .line, .perpendicular, .parallel, .angleBisector:
-            return String(localized: "line")
-        case .circle, .circleRadius:
-            return String(localized: "circle")
-        case .arcOnCircle, .arcThroughPoints:
-            return String(localized: "arc")
-        case .polygon:
-            return String(localized: "polygon")
-        case .angle:
-            return String(localized: "angle")
-        case .measurement, .calculation:
-            return String(localized: "measurement")
-        case .parameter:
-            return String(localized: "parameter")
-        case .caption:
-            return String(localized: "caption")
-        case .functionPlot, .graph:
-            return String(localized: "graph")
-        case .transformed:
+        if case .transformed = kind {
             return String(localized: "image")
-        case .locus:
-            return String(localized: "locus")
-        case .table:
-            return String(localized: "table")
-        case .construction:
-            return String(localized: "construction")
-        case .vector:
-            return String(localized: "vector")
-        case .coordinateSystem:
-            return String(localized: "coordinate system")
         }
+        return kind.kindWord
     }
 
     /// Builds "Segment AB", or just "Segment" when neither endpoint is named.
