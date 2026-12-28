@@ -18,7 +18,7 @@ struct ScreenshotTests {
         #expect(ScreenshotRunner.resolvedScenes(for: ["dark", "dark,main"]) == [.dark, .main])
         #expect(ScreenshotRunner.resolvedScenes(for: ["all"]) == ScreenshotScene.allCases)
         #expect(ScreenshotRunner.resolvedScenes(for: ["selected,all"]) ==
-            [.selected, .main, .dark, .help, .settings])
+            [.selected, .main, .dark, .help, .settings, .graph, .script])
         #expect(ScreenshotRunner.resolvedScenes(for: ["bogus"]) == nil)
         #expect(ScreenshotRunner.resolvedScenes(for: ["main, unknown"]) == nil)
     }

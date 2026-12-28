@@ -6,20 +6,26 @@ import SwiftUI
 
 /// The interface scenes the debug screenshot runner can render. Each one
 /// exercises a different surface of the app, so a visual regression in the
-/// inspector, dark mode, help window or settings is caught by the same check.
+/// inspector, dark mode, graphs, Script View, help window or settings is
+/// caught by the same check.
 enum ScreenshotScene: String, CaseIterable {
     case main
     case dark
     case selected
     case help
     case settings
+    case graph
+    case script
 
     /// The rendered size of the scene: the document scenes use the standard
     /// check size, while the standalone windows use their own proportions.
     var size: CGSize {
         switch self {
-        case .main, .dark, .selected:
+        case .main, .dark, .selected, .graph:
             return CGSize(width: 1280, height: 820)
+        case .script:
+            // Script View's default standalone window size.
+            return CGSize(width: 760, height: 620)
         case .help:
             return CGSize(width: 1100, height: 760)
         case .settings:
@@ -182,8 +188,8 @@ enum ScreenshotRunner {
     }
 
     /// Builds the root view for one scene at the given size: the sample sketch
-    /// in light, dark or with a segment selected, or the Help and Settings
-    /// windows.
+    /// in light, dark or with a segment selected, the graph sketch, Script
+    /// View, or the Help and Settings windows.
     @MainActor
     private static func makeContent(for scene: ScreenshotScene, size: CGSize) -> AnyView {
         let scheme = scene.colorScheme
@@ -209,6 +215,18 @@ enum ScreenshotRunner {
                     .frame(width: size.width, height: size.height)
                     .environment(\.colorScheme, scheme)
             )
+        case .graph:
+            return AnyView(
+                ContentView(model: graphModel(), presentsOnboarding: false)
+                    .frame(width: size.width, height: size.height)
+                    .environment(\.colorScheme, scheme)
+            )
+        case .script:
+            return AnyView(
+                ScriptScreenshotView(model: SketchModel.sample())
+                    .frame(width: size.width, height: size.height)
+                    .environment(\.colorScheme, scheme)
+            )
         case .help:
             return AnyView(
                 HelpView()
@@ -222,6 +240,31 @@ enum ScreenshotRunner {
                     .environment(\.colorScheme, scheme)
             )
         }
+    }
+
+    /// Builds the graph scene's sketch: a sine plot with its derivative,
+    /// integral shading, tangent at x = 1 and a value table.
+    @MainActor
+    private static func graphModel() -> SketchModel {
+        let model = SketchModel()
+        model.settings.scale = 55
+        model.addFunctionPlot(expression: "sin(x)")
+        model.addDerivativePlot()
+        model.addIntegralPlot(from: -2, to: 2)
+        model.addTangentAt(1)
+        model.addValueTable(from: -3, to: 3, step: 1)
+        // Keep the value table card inside the viewport, away from the curves.
+        if let table = model.objects.firstIndex(where: { object in
+            if case .graph(.table) = object.kind {
+                return true
+            }
+            return false
+        }) {
+            model.objects[table].position = Vec2(6.5, 5.5)
+        }
+        model.selection = []
+        model.statusMessage = ""
+        return model
     }
 
     /// Captures the hosted view as PNG and writes it to `path`.
@@ -309,6 +352,23 @@ enum ScreenshotRunner {
         }
         // A page is blank unless a little of that sample grid is actually ink.
         return total == 0 || Double(nonWhite) / Double(total) < 0.004
+    }
+}
+
+/// Hosts Script View around a preloaded draft so the screenshot scene shows
+/// the editor with the sample sketch's script instead of an empty sheet.
+@MainActor
+private struct ScriptScreenshotView: View {
+    let model: SketchModel
+    @State private var text: String
+
+    init(model: SketchModel) {
+        self.model = model
+        _text = State(initialValue: model.scriptText())
+    }
+
+    var body: some View {
+        ScriptSheet(model: model, text: $text, startsLoaded: true)
     }
 }
 #endif
