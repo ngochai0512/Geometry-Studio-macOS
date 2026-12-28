@@ -147,7 +147,8 @@ extension SketchCanvas {
         GridMetrics.plan(rect: rect,
                          scaleX: model.scaleX,
                          scaleY: model.scaleY,
-                         worldUnitsPerDisplayUnit: model.settings.lengthUnit.perUnit)
+                         worldUnitsPerDisplayUnit: model.settings.lengthUnit.perUnit,
+                         targetSpacing: model.settings.gridTargetSpacing)
     }
 
     // MARK: - orthogonal

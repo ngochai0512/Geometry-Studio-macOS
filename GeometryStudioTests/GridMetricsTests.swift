@@ -58,6 +58,28 @@ struct GridMetricsTests {
         #expect(ticks.map(\.value) == [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5])
     }
 
+    /// Verifies the dense orthogonal grid uses a finer spacing target and
+    /// therefore draws smaller cells than the standard orthogonal grid.
+    @Test("orthogonal dense uses finer spacing than orthogonal")
+    func denseOrthogonal() {
+        let standard = CanvasSettings()
+        var dense = CanvasSettings()
+        dense.gridType = .orthogonalDense
+        #expect(standard.gridTargetSpacing == GridMetrics.targetSpacing)
+        #expect(dense.gridTargetSpacing == GridMetrics.denseTargetSpacing)
+        #expect(dense.gridTargetSpacing < standard.gridTargetSpacing)
+
+        let rect = WorldRect(minX: -10, minY: -10, maxX: 10, maxY: 10)
+        let scale = SketchMetrics.pixelsPerCentimetre
+        let standardPlan = GridMetrics.plan(rect: rect, scaleX: scale, scaleY: scale,
+                                            targetSpacing: standard.gridTargetSpacing)
+        let densePlan = GridMetrics.plan(rect: rect, scaleX: scale, scaleY: scale,
+                                         targetSpacing: dense.gridTargetSpacing)
+        #expect(densePlan.x.spacing.major < standardPlan.x.spacing.major)
+        #expect(densePlan.x.spacing.minor < standardPlan.x.spacing.minor)
+        #expect(densePlan.y.spacing.minor < standardPlan.y.spacing.minor)
+    }
+
     /// Verifies that display units scale the world step without changing the
     /// 250–500 point window, so inches and centimetres both stay readable.
     @Test("display units keep the same pixel window")

@@ -16,7 +16,8 @@ extension SVGExporter {
         let plan = GridMetrics.plan(rect: visibleRect,
                                     scaleX: settings.scale,
                                     scaleY: settings.scale,
-                                    worldUnitsPerDisplayUnit: settings.lengthUnit.perUnit)
+                                    worldUnitsPerDisplayUnit: settings.lengthUnit.perUnit,
+                                    targetSpacing: settings.gridTargetSpacing)
         var parts: [String] = []
 
         // Grid lines: minor plus major for orthogonal, one path for the rest.

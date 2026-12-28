@@ -314,6 +314,12 @@ extension SketchDocument {
 }
 
 extension CanvasSettings {
+    /// The spacing target for the active grid family: dense orthogonal halves
+    /// the standard target so its cells are finer.
+    var gridTargetSpacing: Double {
+        gridType == .orthogonalDense ? GridMetrics.denseTargetSpacing : GridMetrics.targetSpacing
+    }
+
     /// Builds the colour tokens the canvas draws with: ink chosen from the background
     /// luminance, warm tints for the paper theme, and a grid colour swapped for a neutral
     /// when it would vanish against the background.

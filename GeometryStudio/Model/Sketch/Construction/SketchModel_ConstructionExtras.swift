@@ -184,7 +184,8 @@ extension SketchModel {
             ?? ensureSilentPoint(at: hoverWorld ?? lastPointerWorld ?? settings.center)
         // Match the label spacing to the current grid's minor cell.
         let step = GridMetrics.spacing(pointsPerWorldUnit: settings.scale,
-                                       worldUnitsPerDisplayUnit: settings.lengthUnit.perUnit).minor
+                                       worldUnitsPerDisplayUnit: settings.lengthUnit.perUnit,
+                                       targetSpacing: settings.gridTargetSpacing).minor
         // Commit the system in the sketch's display unit.
         let id = commit(kind: .coordinateSystem(kind: kind, origin: origin,
                                                 step: step, unit: settings.lengthUnit),

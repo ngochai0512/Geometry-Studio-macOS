@@ -11,6 +11,10 @@ enum GridMetrics {
     /// lines are 1/5 (or 1/4, see `spacing`) of that, about 50 points.
     static let targetSpacing: Double = 250
 
+    /// The dense orthogonal grid halves the target spacing so its minor cells
+    /// stay finer than the standard orthogonal grid.
+    static let denseTargetSpacing: Double = targetSpacing / 2
+
     /// Magnitudes at or beyond these use scientific notation. Both thresholds
     /// are deliberately one constant pair so labels never disagree with tests.
     static let scientificUpperThreshold: Double = 10_000

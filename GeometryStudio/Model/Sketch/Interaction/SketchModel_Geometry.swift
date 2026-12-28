@@ -67,7 +67,8 @@ extension SketchModel {
     /// near 50, so snapping follows the same lines the renderer draws.
     func gridStep() -> Double {
         GridMetrics.spacing(pointsPerWorldUnit: viewport.scale,
-                            worldUnitsPerDisplayUnit: settings.lengthUnit.perUnit).minor
+                            worldUnitsPerDisplayUnit: settings.lengthUnit.perUnit,
+                            targetSpacing: settings.gridTargetSpacing).minor
     }
 
     /// Rounds a point to the nearest lattice point of the current grid, or returns
