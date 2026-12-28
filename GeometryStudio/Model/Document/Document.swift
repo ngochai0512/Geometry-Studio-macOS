@@ -636,7 +636,8 @@ enum SketchTemplate {
         de.style.dash = .dashed
         de.style.color = .secondaryInk
         // Close the sample with a caption explaining what to drag.
-        let caption = SketchObject(kind: .caption("Drag A, B or C — the midsegment follows."))
+        let captionText = String(localized: "Drag A, B or C — the midsegment follows.")
+        let caption = SketchObject(kind: .caption(captionText))
         var note = caption
         note.position = Vec2(-9, 7)
         note.order = 12

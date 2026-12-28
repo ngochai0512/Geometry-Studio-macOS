@@ -2,6 +2,8 @@
 
 This file instructs AI coding agents working in this repo. Humans: `README.md` is the product doc; this is the collaboration contract. Keep both current — when a rule below is violated and it hurts, fix the code; when a rule is wrong, fix this file.
 
+**Always update the docs when the project changes.** A behavior, layout, file, UI copy or build change is not finished until `README.md`, `AGENTS.md`, `PLAN.md` and `RELEASING.md` — whichever describe it — are updated to match.
+
 ## Orientation
 
 Read this before exploring; it saves a full README pass.
@@ -29,7 +31,7 @@ Read this before exploring; it saves a full README pass.
 
 ### Quick Pre-flight
 
-Before saying "done": build, exercise the screenshot path, confirm zero new warnings, and update `README.md` if user-visible behavior changed. Full checklist in section 9.
+Before saying "done": build, exercise the screenshot path, confirm zero new warnings, and update the docs for every change they describe (see the rule at the top). Full checklist in section 9.
 
 ### Codebase Knowledge Graph
 
@@ -145,7 +147,7 @@ This project is an independent implementation, not a port. The code and its test
 - Persistence: property names in `SketchDocument`, `SketchObject`, `CanvasSettings`, `ObjectStyle` are the on-disk keys. Renaming one silently discards user data. Add a new property **with a default** instead; the decoder runs without a version field to migrate against.
 - Coordinate space: model coordinates are world points where 100% zoom is 72 points per inch. Screen↔world conversion lives in `SketchModel_Geometry`; don't bake zoom or pan into stored geometry.
 - Viewport vs document: pan and zoom live in `SketchModel.viewport` (`@ObservationIgnored`) and are announced only through `viewportRevision`, which just the canvas and the zoom menu read. Actions read the merged `model.settings`; only `commitViewportToDocument()` (debounced after movement pauses) writes the viewport into `document.settings`, and callers that persist or serialise early use `model.documentWithViewport`. Don't read `settings.scale`/`.center` in another view body — it would not observe viewport changes, and reading the document there would re-introduce per-tick re-renders. The evaluation cache keys on `EvalCacheBox.SettingsKey` (units, angle mode, precision, zoom), never on view-only settings.
-- `Model/Geometry/Style.swift` imports SwiftUI and AppKit for the `color`/`nsColor` bridges, the canvas tokens and the attributed math-label builder; `Model/Geometry/Vec2.swift` imports CoreGraphics for `cg`. Keep new math types in `Model/Geometry/` free of view types so the core stays testable without a window.
+- `Model/Geometry/Style.swift` imports SwiftUI and AppKit for the `color`/`nsColor` bridges and the canvas tokens, and `Model/Geometry/MathLabel.swift` imports SwiftUI for the attributed math-label builder; `Model/Geometry/Vec2.swift` imports CoreGraphics for `cg`. Keep new math types in `Model/Geometry/` free of view types so the core stays testable without a window.
 - `--screenshot` is a debug-build contract used by automated checks; release builds compile the runner out. Keep the flags, the frame count, and the no-activation behavior working.
 - No dead code, no commented-out code, no "temporary" hacks without a one-line note saying when they go away. Delete rather than comment out.
 
@@ -282,7 +284,7 @@ Before reporting a change as finished, confirm all of the following:
 - [ ] New object kinds are wired through all four places in section 3.
 - [ ] No new dependency added without approval (section 4).
 - [ ] No deprecated API introduced (section 6).
-- [ ] `README.md` updated if user-visible behavior or build steps changed.
+- [ ] Docs updated for every change they describe (`README.md`, `AGENTS.md`, `PLAN.md`, `RELEASING.md`) — always update the docs when the project changes.
 - [ ] Nothing committed, amended, tagged or pushed unless the user asked for it in this turn (section 2).
 - [ ] Commit message follows the Conventional style in section 11 — drafted in the report, not applied until asked.
 

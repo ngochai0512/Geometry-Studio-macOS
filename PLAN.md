@@ -242,10 +242,13 @@ step.
 **Design.**
 
 - **One step model.** `ConstructionReplay` derives an ordered step list from the
-  construction protocol, not from raw array order. Custom-tool internals stay
-  collapsed exactly as the protocol already collapses them, and objects created
-  by a script are attributed to the script's step, so the replay never shows a
-  helper the protocol sheet does not.
+  construction protocol, not from raw array order, and the protocol sheet shows
+  the same steps. Today `constructionProtocol()` lists every object sorted by
+  `order`, so the step model adds the grouping: each creation action becomes one
+  step (a script run or an applied custom tool is one collapsed step, so its
+  helpers never appear separately), captured without adding anything to the
+  document schema. Because layer reordering rewrites `order`, replay keeps
+  chronological step order instead of re-sorting by `order`.
 - **State lives in the window.** `stepIndex` and playing state belong to the
   workspace view: they are not saved in the document and not undoable, the same
   way pan and zoom are not part of history.

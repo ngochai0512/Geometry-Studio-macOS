@@ -79,7 +79,7 @@ final class GeoGebraImporter {
             _ = object(for: label)
         }
         var document = SketchDocument()
-        document.title = title.isEmpty ? "Imported Sketch" : title
+        document.title = title.isEmpty ? String(localized: "Imported Sketch") : title
         document.objects = objects
         document.settings = settings
         return GeoGebraImportResult(document: document, warnings: warnings)

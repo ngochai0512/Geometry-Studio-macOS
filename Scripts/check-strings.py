@@ -18,9 +18,9 @@ source reference must be deleted or re-referenced by hand.
 It also fails when model, controller or service code assigns a raw string
 literal to a user-facing message channel (`statusMessage = ...`, a `.refused(...)`
 measurement refusal, or a `message:`/`message =` argument in the script model
-files). Such a literal
-never reaches the catalog, so it stays English for Vietnamese users even
-though the catalog check passes. Route the copy through `Strings` or
+files), or when a View helper returns a raw multi-word string literal. Such a
+literal never reaches the catalog, so it stays English for Vietnamese users
+even though the catalog check passes. Route the copy through `Strings` or
 `String(localized:)` instead.
 
 Exit status: 0 when covered, 1 when the catalog differs, 2 on unreadable
@@ -48,6 +48,7 @@ SWIFT_LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
 STATUS_ASSIGNMENT = re.compile(r"statusMessage\s*=")
 REFUSED_CALL = re.compile(r"\.refused\(")
 SCRIPT_MESSAGE = re.compile(r"\bmessage\s*[:=]")
+VIEW_RETURN = re.compile(r"\breturn\s+\"")
 
 
 def swift_files(source):
@@ -111,31 +112,41 @@ def read_literal_forms(source):
 
 def raw_user_facing_literals(source):
     """Returns `(path, line number, line)` for every raw string literal
-    assigned to a user-facing message channel in the source under `source`.
-    Localized `String(localized:)` literals and empty strings are allowed."""
+    assigned to a user-facing message channel or returned by a View helper in
+    the source under `source`. Localized `String(localized:)` literals, empty
+    strings, SF Symbol names and strings that only join interpolations are
+    allowed."""
     problems = []
     for path in swift_files(source):
+        in_view = "View" in path.parts
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             is_script = path.name.startswith("Script")
+            is_view_return = in_view and bool(VIEW_RETURN.search(line))
             if not (
                 STATUS_ASSIGNMENT.search(line)
                 or REFUSED_CALL.search(line)
                 or (is_script and SCRIPT_MESSAGE.search(line))
+                or is_view_return
             ):
                 continue
             # Drop localized literals; any remaining literal with words of its
             # own is raw copy that never reaches the String Catalog. A literal
-            # that only joins interpolations (such as " · ") is allowed.
+            # that only joins interpolations (such as " · ") is allowed. View
+            # returns need at least two words, so single-token SF Symbol names
+            # pass.
             remainder = LOCALIZED_LITERAL.sub("", line)
-            if any(
-                re.search(r"[A-Za-z]", strip_interpolations(match))
-                for match in SWIFT_LITERAL.findall(remainder)
-            ):
+            for match in SWIFT_LITERAL.findall(remainder):
+                stripped = strip_interpolations(match)
+                if not re.search(r"[A-Za-z]", stripped):
+                    continue
+                if is_view_return and not re.search(r"[A-Za-z]\s+[A-Za-z]", stripped):
+                    continue
                 try:
                     shown = path.relative_to(ROOT)
                 except ValueError:
                     shown = path
                 problems.append((shown, number, line.strip()))
+                break
     return problems
 
 

@@ -103,7 +103,10 @@ struct CustomToolsSheet: View {
     private func inputSummary(_ tool: CustomTool) -> String {
         let names = tool.inputs.map(\.name).joined(separator: ", ")
         let count = tool.inputs.count
-        return "\(count) input\(count == 1 ? "" : "s")\(names.isEmpty ? "" : ": \(names)")"
+        let summary = count == 1
+            ? String(format: String(localized: "%lld input"), count)
+            : String(format: String(localized: "%lld inputs"), count)
+        return names.isEmpty ? summary : "\(summary): \(names)"
     }
 }
 

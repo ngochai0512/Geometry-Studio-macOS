@@ -136,88 +136,91 @@ extension InspectorView {
         return false
     }
 
-    /// Returns the short kind name shown under the object's title, reading
-    /// measurement, transform, coordinate and graph names from their sub-kind.
+    /// Returns the localized short kind name shown under the object's title,
+    /// reading measurement, transform, coordinate and graph names from their
+    /// sub-kind.
     func typeDescription(_ object: SketchObject) -> String {
         switch object.kind {
         case .freePoint:
-            return "Free point"
+            return String(localized: "Free point")
         case .pointOnPath:
-            return "Point on an object"
+            return String(localized: "Point on an object")
         case .midpoint:
-            return "Constructed midpoint"
+            return String(localized: "Constructed midpoint")
         case .intersection:
-            return "Constructed intersection"
+            return String(localized: "Constructed intersection")
         case .segment:
-            return "Segment"
+            return String(localized: "Segment")
         case .ray:
-            return "Ray"
+            return String(localized: "Ray")
         case .line:
-            return "Line"
+            return String(localized: "Line")
         case .perpendicular:
-            return "Perpendicular line"
+            return String(localized: "Perpendicular line")
         case .parallel:
-            return "Parallel line"
+            return String(localized: "Parallel line")
         case .angleBisector:
-            return "Angle bisector"
+            return String(localized: "Angle bisector")
         case .circle:
-            return "Circle"
+            return String(localized: "Circle")
         case .circleRadius:
-            return "Circle by radius"
+            return String(localized: "Circle by radius")
         case .arcOnCircle:
-            return "Arc on a circle"
+            return String(localized: "Arc on a circle")
         case .arcThroughPoints:
-            return "Arc through three points"
+            return String(localized: "Arc through three points")
         case .polygon:
-            return "Polygon interior"
+            return String(localized: "Polygon interior")
         case .angle:
-            return "Angle marker"
+            return String(localized: "Angle marker")
         case .measurement(let kind, _):
             return String(format: String(localized: "%@ measurement"), kind.title)
         case .calculation:
-            return "Calculation"
+            return String(localized: "Calculation")
         case .caption:
-            return "Caption"
+            return String(localized: "Caption")
         case .functionPlot:
-            return "Function plot"
+            return String(localized: "Function plot")
         case .transformed(_, let spec):
             return String(format: String(localized: "%@ image"), spec.kind.title)
         case .locus:
-            return "Locus"
+            return String(localized: "Locus")
         case .parameter:
-            return "Parameter"
+            return String(localized: "Parameter")
         case .table:
-            return "Measurement table"
+            return String(localized: "Measurement table")
         case .construction(let kind):
             switch kind {
             case .perpendicularBisector:
-                return "Perpendicular bisector"
+                return String(localized: "Perpendicular bisector")
             case .tangentPointToCircle:
-                return "Tangent from a point"
+                return String(localized: "Tangent from a point")
             case .tangentCircleToCircle:
-                return "Common tangent"
+                return String(localized: "Common tangent")
             case .radicalAxis:
-                return "Radical axis"
+                return String(localized: "Radical axis")
             }
         case .vector(let kind):
             switch kind {
             case .fromPoints:
-                return "Vector"
+                return String(localized: "Vector")
             case .sum(_, _, let subtract):
-                return subtract ? "Vector difference" : "Vector sum"
+                return subtract
+                    ? String(localized: "Vector difference")
+                    : String(localized: "Vector sum")
             }
         case .coordinateSystem(let kind, _, _, _):
             return String(format: String(localized: "%@ coordinate system"), kind.title)
         case .graph(let feature):
             switch feature {
             case .derivative:
-                return "Derivative plot"
+                return String(localized: "Derivative plot")
             case .integral:
-                return "Integral shading"
+                return String(localized: "Integral shading")
             case .tangent:
-                return "Tangent line"
+                return String(localized: "Tangent line")
             case .table:
-                return "Value table"
+                return String(localized: "Value table")
             }
         }
     }

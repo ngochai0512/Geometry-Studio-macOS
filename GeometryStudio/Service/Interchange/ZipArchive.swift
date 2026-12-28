@@ -32,6 +32,7 @@ enum ZipArchive {
         case invalidEntryName(String)
         case duplicateEntry(String)
         case tooLarge(String)
+        case tooLargeArchive
         case tooManyEntries
         case encryptedEntry(String)
 
@@ -52,6 +53,8 @@ enum ZipArchive {
                 return String(format: String(localized: "The archive contains two entries named %@."), name)
             case .tooLarge(let name):
                 return String(format: String(localized: "The archive entry %@ is larger than this build will read."), name)
+            case .tooLargeArchive:
+                return String(localized: "The archive is larger than this build will read.")
             case .tooManyEntries:
                 return String(localized: "The archive contains too many entries for this build.")
             case .encryptedEntry(let name):
@@ -156,7 +159,7 @@ enum ZipArchive {
             }
             totalSize += uncompressedSize
             guard totalSize <= maximumTotalSize else {
-                throw Failure.tooLarge(String(localized: "archive"))
+                throw Failure.tooLargeArchive
             }
             entries.append(IndexEntry(name: name,
                                       method: method,
@@ -261,13 +264,13 @@ enum ZipArchive {
             }
             totalSize += entry.data.count
             guard totalSize <= maximumTotalSize else {
-                throw Failure.tooLarge(String(localized: "archive"))
+                throw Failure.tooLargeArchive
             }
         }
         // Leave room for headers and the central directory inside 32-bit
         // offsets; an archive this large is far outside the app's use.
         guard totalSize + entries.count * 256 < Int(UInt32.max) else {
-            throw Failure.tooLarge("archive")
+            throw Failure.tooLargeArchive
         }
         return archive(entries: entries)
     }
