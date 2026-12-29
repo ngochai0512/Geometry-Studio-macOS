@@ -35,7 +35,6 @@ struct SketchCanvas: View {
     @State var lastClickAt: Date = .distantPast
     @State var dragPreviewStart: Vec2?
     @State var dragPreviewCurrent: Vec2?
-    @State var metalReady = false
     @Environment(\.displayScale) var displayScale
     @State var editingLabelID: UUID?
     @State var labelDraft = ""
@@ -77,10 +76,6 @@ struct SketchCanvas: View {
         Color.accentColor
     }
 
-    var usesMetal: Bool {
-        !printing && model.settings.useMetalRenderer && MetalCanvas.isSupported
-    }
-
     /// The Canvas closure draws outside the body's observation scope, so read its
     /// inputs here to tie redraws to model changes. Hover is a drawing input only
     /// while a draft is being placed or the point tool previews its snap. The
@@ -108,30 +103,8 @@ struct SketchCanvas: View {
     var body: some View {
         let _ = observedDrawingState
         GeometryReader { geo in
-            Group {
-                if usesMetal {
-                    ZStack {
-                        Canvas { context, size in
-                            drawBackground(context: &context, size: size)
-                        }
-                        .allowsHitTesting(false)
-
-                        MetalCanvas(model: model, palette: palette) {
-                            metalReady = true
-                        }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .allowsHitTesting(false)
-
-                        Canvas { context, size in
-                            drawForeground(context: &context, size: size)
-                        }
-                        .allowsHitTesting(false)
-                    }
-                } else {
-                    Canvas { context, size in
-                        draw(context: &context, size: size)
-                    }
-                }
+            Canvas { context, size in
+                draw(context: &context, size: size)
             }
             .background {
                 if printing {
@@ -149,7 +122,8 @@ struct SketchCanvas: View {
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let point):
-                    if !model.isPointerOverCanvas {
+                    let entered = !model.isPointerOverCanvas
+                    if entered {
                         model.isPointerOverCanvas = true
                     }
                     let world = model.worldPoint(point, size: geo.size)
@@ -169,6 +143,7 @@ struct SketchCanvas: View {
                         }
                     }
                     if dragStartScreen == nil {
+                        let previousHover = hoveredObjectID
                         // The pan tool never highlights or grabs objects on
                         // hover, so skip hit testing while it is armed: moving
                         // around the canvas then costs no hit-test work.
@@ -184,7 +159,9 @@ struct SketchCanvas: View {
                                 hoveredObjectID = hit
                             }
                         }
-                        updateCursor(for: hoveredObjectID)
+                        if entered || previousHover != hoveredObjectID {
+                            updateCursor(for: hoveredObjectID)
+                        }
                     }
                 case .ended:
                     lastSnapWorld = nil
@@ -211,9 +188,6 @@ struct SketchCanvas: View {
                 if !isPanning {
                     updateCursor(for: hoveredObjectID)
                 }
-            }
-            .onChange(of: model.settings.useMetalRenderer) { _, _ in
-                metalReady = false
             }
             .onDisappear {
                 NSCursor.arrow.set()

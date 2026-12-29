@@ -58,7 +58,6 @@ struct CanvasSettings: Codable, Hashable {
     var customBackground: RGBA = RGBA(1, 1, 1)
     var paperBackground: RGBA = RGBA(0.97, 0.95, 0.90)
     var theme: CanvasTheme = .automatic
-    var useMetalRenderer: Bool = false
     var axes: Bool = true
     var axesLabels: Bool = true
     /// Whether the axes carry major and minor tick marks.
@@ -100,8 +99,9 @@ struct CanvasSettings: Codable, Hashable {
     init() {}
 
     /// Builds settings from a saved sketch, reading every key with its default so an
-    /// older or partial file still decodes. Scale is clamped to 12–420 points per unit,
-    /// a non-finite centre falls back to the origin, and an unknown angle snap turns off.
+    /// older or partial file still decodes. Scale is clamped to
+    /// `GridMetrics.minimumScale`…`maximumScale`, a non-finite centre falls back to
+    /// the origin, and an unknown angle snap turns off.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         grid = try c.decodeIfPresent(Bool.self, forKey: .grid) ?? true
@@ -114,7 +114,6 @@ struct CanvasSettings: Codable, Hashable {
         paperBackground = try c.decodeIfPresent(RGBA.self, forKey: .paperBackground)
             ?? backgroundColor
         theme = try c.decodeIfPresent(CanvasTheme.self, forKey: .theme) ?? .automatic
-        useMetalRenderer = try c.decodeIfPresent(Bool.self, forKey: .useMetalRenderer) ?? false
         axes = try c.decodeIfPresent(Bool.self, forKey: .axes) ?? true
         axesLabels = try c.decodeIfPresent(Bool.self, forKey: .axesLabels) ?? true
         axesTicks = try c.decodeIfPresent(Bool.self, forKey: .axesTicks) ?? true

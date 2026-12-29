@@ -93,7 +93,6 @@ enum AppPreferences {
         static let customBackground = "newSketch.customBackground"
         static let paperBackground = "newSketch.paperBackground"
         static let theme = "newSketch.theme"
-        static let useMetalRenderer = "newSketch.useMetalRenderer"
         static let axes = "newSketch.axes"
         static let axesLabels = "newSketch.axesLabels"
         static let axesTicks = "newSketch.axesTicks"
@@ -179,13 +178,10 @@ enum AppPreferences {
         if defaults.data(forKey: Keys.paperBackground) == nil {
             settings.paperBackground = settings.backgroundColor
         }
-        // Read the theme, renderer and axes options.
+        // Read the theme and axes options.
         if let raw = defaults.string(forKey: Keys.theme),
            let theme = CanvasTheme(rawValue: raw) {
             settings.theme = theme
-        }
-        if defaults.object(forKey: Keys.useMetalRenderer) != nil {
-            settings.useMetalRenderer = defaults.bool(forKey: Keys.useMetalRenderer)
         }
         if defaults.object(forKey: Keys.axes) != nil {
             settings.axes = defaults.bool(forKey: Keys.axes)
@@ -263,9 +259,8 @@ enum AppPreferences {
         if let data = try? JSONEncoder().encode(settings.paperBackground) {
             defaults.set(data, forKey: Keys.paperBackground)
         }
-        // Store the theme, renderer, axes and interaction options.
+        // Store the theme and axes options.
         defaults.set(settings.theme.rawValue, forKey: Keys.theme)
-        defaults.set(settings.useMetalRenderer, forKey: Keys.useMetalRenderer)
         defaults.set(settings.axes, forKey: Keys.axes)
         defaults.set(settings.axesLabels, forKey: Keys.axesLabels)
         defaults.set(settings.axesTicks, forKey: Keys.axesTicks)
@@ -284,8 +279,6 @@ enum AppPreferences {
         defaults.set(settings.angleSnap, forKey: Keys.angleSnap)
     }
 
-    /// Reads the stored default colours, returning a fresh palette when nothing has been
-    /// saved yet.
     /// Reads the default object colours. Preferences stored before the family
     /// palette (appearance version 1) held black for every family; their black
     /// families adopt the new defaults while any chosen colour is kept.

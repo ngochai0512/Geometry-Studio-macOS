@@ -5,10 +5,10 @@ import SwiftUI
 extension SketchCanvas {
 
     /// Fills a closed shape with the object's colour: polygons at
-    /// `fillOpacity * alphaScale` and circles at 70% of that, so a disc reads
-    /// lighter than a flat polygon. `alphaScale` quietens the Metal fallback.
-    func drawFill(_ path: EvalPath, style: ObjectStyle, alphaScale: Double = 1,
-                          context: inout GraphicsContext, size: CGSize) {
+    /// `fillOpacity` and circles at 70% of that, so a disc reads lighter than a
+    /// flat polygon.
+    func drawFill(_ path: EvalPath, style: ObjectStyle,
+                  context: inout GraphicsContext, size: CGSize) {
         switch path {
         // A polygon fill follows its outline and closes the loop.
         case .polygon(let points):
@@ -21,7 +21,7 @@ extension SketchCanvas {
                 fill.addLine(to: model.screenPoint(point, size: size))
             }
             fill.closeSubpath()
-            context.fill(fill, with: .color(palette.resolve(style.color).color.opacity(style.fillOpacity * alphaScale)))
+            context.fill(fill, with: .color(palette.resolve(style.color).color.opacity(style.fillOpacity)))
         // A circle fill is a screen-space ellipse at the zoomed radius.
         case .circle(let center, let radius):
             let point = model.screenPoint(center, size: size)
@@ -33,7 +33,7 @@ extension SketchCanvas {
                 height: scaledRadius * 2
             )
             context.fill(Path(ellipseIn: box),
-                         with: .color(palette.resolve(style.color).color.opacity(style.fillOpacity * alphaScale * 0.7)))
+                         with: .color(palette.resolve(style.color).color.opacity(style.fillOpacity * 0.7)))
         default:
             break
         }
@@ -230,7 +230,7 @@ extension SketchCanvas {
         let color = glow ? accent : (selected ? accent : palette.resolve(style.color).color)
         // Stroke the accumulated curve, widened by 4 points for a glow pass.
         // The dash runs through the wire's pattern, so a dashed plot reads the
-        // same here as it does in the Metal layer and on export.
+        // same here as it does on export.
         context.stroke(final, with: .color(color.opacity(glow ? 0.2 : 1)),
                        style: StrokeStyle(lineWidth: glow ? style.lineWidth + 4 : style.lineWidth,
                                           lineCap: .round, lineJoin: .round,

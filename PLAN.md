@@ -79,7 +79,7 @@ Item 12 ships as two fill modes on the arc object: Sector (centre wedge) and Seg
 | 35 | Motion controller: play/pause, speed, direction, animate along a path | `SketchModel_Animation` | S/M |
 | 36 | Locus upgrades: adaptive sampling, gooseneck handling, trace fade and length | `SketchModel_Animation`, `GeometryEval_Loci` | S/M |
 
-Item 29 ships as a sampled table: six rows across the driver's path, with the driver's coordinates and each selected measurement. Item 30 ships as the object action menu on double-click rather than a canvas button object. Item 31 embeds values with `{{name}}`: the name is a measurement, calculation, parameter or angle's label, or its printed card name plus a short id suffix when it has no label, and Insert Value in the Add Text sheet writes the token. Item 36 samples a locus adaptively around curved and gooseneck intervals, and traces fade with a configurable length in both the Core Graphics and Metal renderers.
+Item 29 ships as a sampled table: six rows across the driver's path, with the driver's coordinates and each selected measurement. Item 30 ships as the object action menu on double-click rather than a canvas button object. Item 31 embeds values with `{{name}}`: the name is a measurement, calculation, parameter or angle's label, or its printed card name plus a short id suffix when it has no label, and Insert Value in the Add Text sheet writes the token. Item 36 samples a locus adaptively around curved and gooseneck intervals, and traces fade with a configurable length in the Core Graphics renderer.
 
 ## Tier 4 — Modern macOS (shipped)
 
@@ -364,8 +364,8 @@ foundation they share.
   such as `(x − 0.37)²`) away from a sample point are missed.
 - Function plots have no outline in `EvalPath` (`bounds` is nil, `distance` is
   infinite), so Core Graphics `drawFunction` (2 pt steps over the visible
-  rect), Metal `appendFunction`, `GeometryEval.plotCrossings` and hit-testing
-  in `SketchModel_Geometry` each sample the expression separately.
+  rect), `GeometryEval.plotCrossings` and hit-testing in
+  `SketchModel_Geometry` each sample the expression separately.
 - Parameter objects exist and drive calculations, but plot expressions cannot
   read them. Script View has only `Function("…")` (alias `Plot`), and the script
   writer leaves `.graph` extras out as a comment. Help has no graph pages.
@@ -377,7 +377,7 @@ copied-expression limits.
 
 | # | Feature | Design | Where | Effort |
 | --- | --- | --- | --- | --- |
-| 83 | Shared sampled-curve layer | One sampler returns polyline pieces with break runs at poles and domain gaps and refines where curvature is high, cached per expression, kind, domain, zoom and `objectsRevision`. Core Graphics, Metal, hit-testing, crossings, root finding and export consume the same pieces instead of sampling separately. | new `Model/Geometry/EvalPath_Sampled.swift` or `Model/Evaluation/`; `CanvasDrawing_Objects`, `MetalCanvas`, `SketchModel_Geometry` | M |
+| 83 | Shared sampled-curve layer | One sampler returns polyline pieces with break runs at poles and domain gaps and refines where curvature is high, cached per expression, kind, domain, zoom and `objectsRevision`. Core Graphics, hit-testing, crossings, root finding and export consume the same pieces instead of sampling separately. | new `Model/Geometry/EvalPath_Sampled.swift` or `Model/Evaluation/`; `CanvasDrawing_Objects`, `CanvasDrawing_Paths`, `SketchModel_Geometry` | M |
 | 84 | Graph extras reference their plot | `GraphFeature` carries the source plot `UUID` with the old expression as a decoded fallback; editing the plot updates every extra, and deleting a plot prunes its extras as it does other dependents. The script writer round-trips extras. Wire-tag change: `SketchDocument` revision 2 and a migration decoding the revision-1 string cases. | `GraphFeature.swift`, `Model/Evaluation/Families/GeometryEval_Graphs.swift`, `Model/Sketch/Construction/SketchModel_Construction.swift`, `Model/Sketch/Interaction/SketchModel_Editing.swift`, `Script_Writing.swift`, `Document.swift` migration | S–M |
 | 85 | Editable expressions and validation | A function plot's expression is editable in the inspector (live parse, undoable, shown as `y = …`). `FunctionSheet` reports a parse error inline instead of only disabling Plot; function names complete. | `InspectorSections.swift`, `InspectorBindings_Editors.swift`, `FunctionSheet.swift` | S |
 | 86 | Plot domain and visible-window sampling | An optional `[xMin, xMax]` per plot (default: visible window), editable in the inspector. Derivative, integral, table and root finding use the parent's domain and the visible bounds instead of constants; derivatives break at asymptotes; tables follow from/to/step without the 200-row cap. Additive decode on the plot payload. | `ObjectModel.swift`, `Model/Evaluation/Families/GeometryEval_Graphs.swift`, `Model/Sketch/Interaction/SketchModel_Geometry.swift`, inspector | M |
@@ -641,10 +641,9 @@ canvas:
   cache keyed by `objectsRevision` still works and orbiting the camera never
   re-evaluates geometry.
 - **A separate projection pass** turns world results into the existing
-  `EvalResult` that `CanvasDrawing` and the Metal renderer already draw. It
-  runs per frame from the camera, carries a depth for ordering, and clips
-  behind the camera. This is what keeps export, print, Quick Look and the
-  renderer working without a parallel drawing stack.
+  `EvalResult` that `CanvasDrawing` already draws. It runs per frame from the
+  camera, carries a depth for ordering, and clips behind the camera. This keeps
+  export, print, Quick Look and the canvas working without a parallel drawing stack.
 - **`Camera3D`** holds azimuth, elevation, distance, target, up vector and an
   orthographic/perspective flag. It lives in a `scene3D` block on
   `SketchDocument` and is excluded from undo, like pan and zoom today.

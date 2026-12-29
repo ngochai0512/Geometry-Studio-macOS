@@ -151,8 +151,7 @@ enum DashStyle: String, Codable, CaseIterable, Identifiable {
     }
 
     /// The on/off lengths a stroke walks, in points; empty for a solid line.
-    /// `CanvasDrawing` and the Metal layer share these so a style reads the
-    /// same in both renderers.
+    /// `CanvasDrawing` uses these so a style reads the same on screen and in export.
     var pattern: [CGFloat] {
         switch self {
         case .solid:

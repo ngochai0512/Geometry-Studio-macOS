@@ -1,5 +1,5 @@
 // Adaptive grid spacing and axis-label text shared by the canvas, snapping
-// and the SVG exporter. Pure Foundation: no SwiftUI, AppKit or Metal.
+// and the SVG exporter. Pure Foundation: no SwiftUI or AppKit.
 
 import Foundation
 

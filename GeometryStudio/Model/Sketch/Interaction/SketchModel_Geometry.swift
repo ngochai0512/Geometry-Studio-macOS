@@ -193,7 +193,6 @@ extension SketchModel {
         current.customBackground = new.customBackground
         current.paperBackground = new.paperBackground
         current.theme = new.theme
-        current.useMetalRenderer = new.useMetalRenderer
         current.axes = new.axes
         current.axesLabels = new.axesLabels
         current.axesTicks = new.axesTicks

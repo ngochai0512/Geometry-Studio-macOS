@@ -129,18 +129,6 @@ struct SettingsGeneralTab: View {
             }
 
             Section {
-                Toggle("GPU rendering", isOn: $settings.useMetalRenderer)
-                    .disabled(!MetalCanvas.isSupported)
-                    .help(MetalCanvas.isSupported
-                          ? "Draw sketch geometry with Metal; the grid uses Core Graphics"
-                          : "Metal is not available on this Mac")
-            } header: {
-                Text("Rendering")
-            } footer: {
-                Text("These settings apply to the active sketch and become the defaults for new sketches.")
-            }
-
-            Section {
                 Toggle("Play haptic feedback", isOn: $hapticsEnabled)
             } header: {
                 Text("Feedback")

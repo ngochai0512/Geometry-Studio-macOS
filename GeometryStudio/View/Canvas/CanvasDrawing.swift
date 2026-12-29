@@ -1,4 +1,4 @@
-// Canvas entry points: background, foreground and the Metal fallback.
+// Canvas entry points: the single Core Graphics draw pass.
 
 import SwiftUI
 
@@ -85,78 +85,6 @@ extension SketchCanvas {
         point.x.isFinite && point.y.isFinite
             && point.x >= -margin && point.x <= size.width + margin
             && point.y >= -margin && point.y <= size.height + margin
-    }
-
-    /// Draws the CPU background beneath the Metal geometry: grid, axes, labels
-    /// and the coordinate systems, the same background the plain canvas gets.
-    func drawBackground(context: inout GraphicsContext, size: CGSize) {
-        let rect = model.visibleRect(size: size)
-        drawGrid(context: &context, size: size, rect: rect)
-        drawCoordinateSystems(context: &context, size: size)
-    }
-
-    /// Redraws on the CPU the fills and strokes the Metal layer carries, so a
-    /// sketch stays readable if the GPU layer never presents. Fills blend at half
-    /// alpha until the first Metal frame; strokes are opaque and safe to overdraw.
-    func drawMetalFallback(context: inout GraphicsContext, size: CGSize,
-                           rect: WorldRect, ordered: [SketchObject]) {
-        var evaluator = model.evaluator()
-        // Fills only while the GPU layer has never presented.
-        if !metalReady {
-            drawTraces(context: &context, size: size)
-            for object in ordered where object.visible {
-                let result = evaluator.evaluate(object.id)
-                if let fill = result.fill {
-                    drawFill(fill, style: object.style, alphaScale: 0.5,
-                             context: &context, size: size)
-                    continue
-                }
-                guard let path = result.path else {
-                    continue
-                }
-                drawFill(path, style: object.style, alphaScale: 0.5,
-                         context: &context, size: size)
-            }
-        }
-        // Opaque strokes are safe to overdraw when Metal is working; this
-        // keeps every path visible even if the GPU layer never presents.
-        for object in ordered where object.visible {
-            guard let path = evaluator.evaluate(object.id).path else {
-                continue
-            }
-            stroke(path: path,
-                   style: object.style,
-                   selected: model.isSelected(object.id),
-                   glow: false,
-                   context: &context,
-                   size: size,
-                   rect: rect)
-        }
-    }
-
-    /// Draws the CPU layer above the Metal geometry: draft, guides, vectors,
-    /// angles, points, labels, handles, the scale bar and the marquee, plus any
-    /// fills and strokes the GPU never presented.
-    func drawForeground(context: inout GraphicsContext, size: CGSize) {
-        var e = model.evaluator()
-        let ordered = model.objectsInDrawOrder
-        // Repeated strokes are the safety net for a GPU layer that never draws.
-        if usesMetal {
-            drawMetalFallback(context: &context, size: size,
-                              rect: model.visibleRect(size: size), ordered: ordered)
-        }
-        drawDraft(context: &context, size: size)
-        drawSmartGuides(context: &context, size: size)
-        drawVectors(context: &context, size: size, evaluator: &e)
-        drawAngles(context: &context, size: size, evaluator: &e, ordered: ordered)
-        let labelRects = drawPoints(context: &context, size: size, evaluator: &e,
-                                    ordered: ordered)
-        drawTexts(context: &context, size: size, evaluator: &e, ordered: ordered,
-                  occupied: labelRects)
-        drawParameters(context: &context, size: size, ordered: ordered)
-        drawSelectionHandles(context: &context, size: size)
-        drawScaleBar(context: &context, size: size)
-        drawMarquee(context: &context, size: size)
     }
 }
 

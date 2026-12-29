@@ -109,7 +109,6 @@
 		E21F967E9B518E9DA8814751 /* SketchModel_ToolActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 854D8A97208F6AF3CD7F0F9F /* SketchModel_ToolActions.swift */; };
 		E36B25195ABE98786026B8B8 /* Document.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ECEAB1F8389F0A5F7DD3424 /* Document.swift */; };
 		E43007C69091F3531AA9F774 /* SketchRenderOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7F9A186BC494CF37768AAC5 /* SketchRenderOutput.swift */; };
-		EBFAD27946346412D203388F /* MetalCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F11B1D1827E938E3192ECED /* MetalCanvas.swift */; };
 		ECB2667BCF57D3106AA15C97 /* SketchModel_Editing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11895E246CB2A3385F20C1E3 /* SketchModel_Editing.swift */; };
 		ED95F2B366A8E7DE68AC6FD5 /* RecoveryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019D603743CDDBA9AF1C8864 /* RecoveryStore.swift */; };
 		F02E8936DBFBB0F7D8C08830 /* SketchFileType.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD15BE8221AB221BB0A56276 /* SketchFileType.swift */; };
@@ -149,7 +148,6 @@
 		AB12CD34EF56000000000506 /* SettingsCanvasTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000406 /* SettingsCanvasTab.swift */; };
 		7E635DD5FBCEEEC57168659B /* CanvasDrawing_Paths.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D38A485F3EB9320109E4DD /* CanvasDrawing_Paths.swift */; };
 		3C24CCB1D236323707D449B7 /* CanvasDrawing_ObjectPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ACA6A9FE503106962BB3096 /* CanvasDrawing_ObjectPreviews.swift */; };
-		D41A8E3E97018833571498EF /* MetalSceneBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F6E985C6E947C32DEDD0FCB /* MetalSceneBuilder.swift */; };
 		1EEE935064240A471C688277 /* CanvasDrawing_CoordinateSystems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D99FA53F1F704EA2FC256D /* CanvasDrawing_CoordinateSystems.swift */; };
 		E877D0B2317E0A6F0B21170F /* CanvasDrawing_Overlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E83DC35FD94A32A2EECEB7 /* CanvasDrawing_Overlay.swift */; };
 		929E7FED42EBBA63B87E1717 /* CanvasDrawing_ChromePreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A2AF1732C3A5625D78BC81 /* CanvasDrawing_ChromePreviews.swift */; };
@@ -260,7 +258,6 @@
 		656731B9CD04341F6615582C /* SketchPrinter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchPrinter.swift; sourceTree = "<group>"; };
 		65F6CDCF236FA90F11FC19B9 /* CanvasDrawing_Grid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDrawing_Grid.swift; sourceTree = "<group>"; };
 		68F60E57E35647742250259B /* CanvasDrawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDrawing.swift; sourceTree = "<group>"; };
-		6F11B1D1827E938E3192ECED /* MetalCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalCanvas.swift; sourceTree = "<group>"; };
 		6FF081724356909A027F6C2A /* Screenshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screenshot.swift; sourceTree = "<group>"; };
 		727F065C238FED4F7D4752EF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		760D16CE83D156258FB32949 /* ObjectModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectModel.swift; sourceTree = "<group>"; };
@@ -338,7 +335,6 @@
 		AB12CD34EF56000000000406 /* SettingsCanvasTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCanvasTab.swift; sourceTree = "<group>"; };
 		B1D38A485F3EB9320109E4DD /* CanvasDrawing_Paths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDrawing_Paths.swift; sourceTree = "<group>"; };
 		7ACA6A9FE503106962BB3096 /* CanvasDrawing_ObjectPreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDrawing_ObjectPreviews.swift; sourceTree = "<group>"; };
-		1F6E985C6E947C32DEDD0FCB /* MetalSceneBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalSceneBuilder.swift; sourceTree = "<group>"; };
 		28D99FA53F1F704EA2FC256D /* CanvasDrawing_CoordinateSystems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDrawing_CoordinateSystems.swift; sourceTree = "<group>"; };
 		A7E83DC35FD94A32A2EECEB7 /* CanvasDrawing_Overlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDrawing_Overlay.swift; sourceTree = "<group>"; };
 		81A2AF1732C3A5625D78BC81 /* CanvasDrawing_ChromePreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDrawing_ChromePreviews.swift; sourceTree = "<group>"; };
@@ -375,8 +371,6 @@
 				7ACA6A9FE503106962BB3096 /* CanvasDrawing_ObjectPreviews.swift */,
 				B1D38A485F3EB9320109E4DD /* CanvasDrawing_Paths.swift */,
 				68F60E57E35647742250259B /* CanvasDrawing.swift */,
-				6F11B1D1827E938E3192ECED /* MetalCanvas.swift */,
-				1F6E985C6E947C32DEDD0FCB /* MetalSceneBuilder.swift */,
 				31DFD3DEC19A084CB22B8674 /* SketchCanvas.swift */,
 			);
 			path = Canvas;
@@ -964,7 +958,6 @@
 				06512DC9543749C36A7CAD30 /* InspectorSections.swift in Sources */,
 				9F9088AC9DEAC3CA8CAE029A /* InspectorView.swift in Sources */,
 				FF3F7FE0CB18EF083FA1786B /* MeasureKind.swift in Sources */,
-				EBFAD27946346412D203388F /* MetalCanvas.swift in Sources */,
 				FA3DF62EF19D9A0ACF5375B6 /* Notifications.swift in Sources */,
 				11EA0D8B0872D46700EC1B75 /* ObjectModel.swift in Sources */,
 				ED95F2B366A8E7DE68AC6FD5 /* RecoveryStore.swift in Sources */,
@@ -1018,7 +1011,6 @@
 				BD57E62A90232E51EF78544C /* main.swift in Sources */,
 				7E635DD5FBCEEEC57168659B /* CanvasDrawing_Paths.swift in Sources */,
 				3C24CCB1D236323707D449B7 /* CanvasDrawing_ObjectPreviews.swift in Sources */,
-				D41A8E3E97018833571498EF /* MetalSceneBuilder.swift in Sources */,
 				1EEE935064240A471C688277 /* CanvasDrawing_CoordinateSystems.swift in Sources */,
 				E877D0B2317E0A6F0B21170F /* CanvasDrawing_Overlay.swift in Sources */,
 				929E7FED42EBBA63B87E1717 /* CanvasDrawing_ChromePreviews.swift in Sources */,
