@@ -22,7 +22,7 @@ extension SVGExporter {
 
         // Grid lines: minor plus major for orthogonal, one path for the rest.
         if settings.grid {
-            let gridColor = hex(settings.gridColor)
+            let gridColor = hex(settings.paperPalette.grid)
             let bold = settings.gridBold
             switch settings.gridType {
             case .orthogonal, .orthogonalDense:
@@ -129,7 +129,7 @@ extension SVGExporter {
             return []
         }
         return [element("path", [("d", d),
-                                 ("fill", hex(settings.gridColor)),
+                                 ("fill", hex(settings.paperPalette.grid)),
                                  ("fill-opacity", opacity(GridMetrics.axisGridOpacity))])]
     }
 

@@ -77,6 +77,22 @@ struct SVGExportTests {
         #expect(chosen.contains("fill=\"#6e6d73\""))
     }
 
+    /// Verifies a very light grid colour is darkened on the white export page
+    /// for both the grid strokes and the axis arrowheads.
+    @Test("light grid colour stays readable in SVG export")
+    func lightGridColor() {
+        var light = settings()
+        light.grid = true
+        light.axes = true
+        light.axesArrows = true
+        light.gridColor = RGBA(hex: 0xF3F2F7)
+        let svg = SVGExporter(objects: [], settings: light,
+                              size: CGSize(width: 400, height: 300)).svg()
+        #expect(!svg.contains("#f3f2f7"))
+        #expect(svg.contains("stroke=\"#595c66\""))
+        #expect(svg.contains("fill=\"#595c66\""))
+    }
+
     /// Verifies axis ticks appear in SVG only when enabled, as separate minor
     /// and major paths.
     @Test("axis ticks follow the setting in SVG export")
