@@ -1,4 +1,4 @@
-// General settings pane: language, startup, labels, scripting, shortcuts, rendering, feedback and files.
+// General settings pane: language, startup, labels, scripting, shortcuts, feedback and files.
 
 import SwiftUI
 

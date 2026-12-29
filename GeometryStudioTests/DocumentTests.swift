@@ -506,6 +506,20 @@ struct DocumentTests {
         #expect(decoded.settings.traceFade)
     }
 
+    /// Verifies sketches saved while the GPU renderer existed still open after
+    /// its setting was removed; the unknown key is ignored.
+    @Test("a legacy renderer setting is ignored")
+    func legacyRendererSettingIgnored() throws {
+        let data = try JSONSerialization.data(withJSONObject: [
+            "title": "Legacy Renderer",
+            "objects": [],
+            "settings": ["useMetalRenderer": true]
+        ])
+        let decoded = try JSONDecoder().decode(SketchDocument.self, from: data)
+        #expect(decoded.title == "Legacy Renderer")
+        #expect(decoded.settings.axes)
+    }
+
     /// Verifies the retired directed-degrees angle unit decodes as degrees so
     /// older sketches keep opening, while the picker offers only degrees and
     /// radians.
