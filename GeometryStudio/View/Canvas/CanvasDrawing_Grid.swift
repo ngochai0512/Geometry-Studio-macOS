@@ -24,7 +24,7 @@ extension SketchCanvas {
         if model.settings.axes {
             drawAxesLines(context: &context, size: size)
         }
-        drawGridOverlay(context: &context, size: size, rect: rect, plan: plan)
+        drawGridOverlay(context: &context, size: size, plan: plan)
     }
 
     /// The axis rule is three device pixels on Retina and two on non-Retina,
@@ -74,7 +74,7 @@ extension SketchCanvas {
     /// is the SwiftUI text overlay; it reads the same visible plan as the rules,
     /// so numbers always sit on major lines.
     func drawGridOverlay(context: inout GraphicsContext, size: CGSize,
-                         rect: WorldRect, plan: GridMetrics.Plan) {
+                         plan: GridMetrics.Plan) {
         let settings = model.settings
         // Ticks belong to the axes themselves, so every grid type draws them.
         drawAxisTicks(context: &context, size: size, plan: plan)
