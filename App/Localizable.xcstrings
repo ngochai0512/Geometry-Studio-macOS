@@ -42,6 +42,50 @@
         }
       }
     },
+    "%@ already exists and will be skipped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ đã tồn tại và sẽ bị bỏ qua"
+          }
+        }
+      }
+    },
+    "%@ cannot read %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ không đọc được %@"
+          }
+        }
+      }
+    },
+    "%@ centered at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ có tâm tại %@"
+          }
+        }
+      }
+    },
+    "%@ centered at %@ with radius %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ có tâm tại %@ với bán kính %@"
+          }
+        }
+      }
+    },
     "%@ coordinate system" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -97,6 +141,39 @@
         }
       }
     },
+    "%@ is defined twice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ được định nghĩa hai lần"
+          }
+        }
+      }
+    },
+    "%@ is not a measurement" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ không phải là phép đo"
+          }
+        }
+      }
+    },
+    "%@ is not a number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ không phải là số"
+          }
+        }
+      }
+    },
     "%@ measured" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -130,6 +207,127 @@
         }
       }
     },
+    "%@ must name an object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ phải đặt tên cho một đối tượng"
+          }
+        }
+      }
+    },
+    "%@ needs a point and a circle, or two circles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần một điểm và một đường tròn, hoặc hai đường tròn"
+          }
+        }
+      }
+    },
+    "%@ needs a point and a straight object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần một điểm và một đối tượng thẳng"
+          }
+        }
+      }
+    },
+    "%@ needs a polygon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần một đa giác"
+          }
+        }
+      }
+    },
+    "%@ needs a radius above zero" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần bán kính lớn hơn 0"
+          }
+        }
+      }
+    },
+    "%@ needs a solution number from 1 to 100" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần số nghiệm từ 1 đến 100"
+          }
+        }
+      }
+    },
+    "%@ needs a tangent number from 1 to 100" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần số tiếp tuyến từ 1 đến 100"
+          }
+        }
+      }
+    },
+    "%@ needs at least %lld arguments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần ít nhất %lld đối số"
+          }
+        }
+      }
+    },
+    "%@ needs at least three points" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần ít nhất ba điểm"
+          }
+        }
+      }
+    },
+    "%@ needs more arguments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần thêm đối số"
+          }
+        }
+      }
+    },
+    "%@ needs point inputs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cần các điểm đầu vào"
+          }
+        }
+      }
+    },
     "%@ New sketches and Save As use this format." : {
       "comment" : "A description of the default format for new sketches and Save As. The argument is the name of the format.",
       "isCommentAutoGenerated" : true,
@@ -150,6 +348,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ đối tượng"
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ của %@"
+          }
+        }
+      }
+    },
+    "%@ on %@ from %@ to %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ trên %@ từ %@ đến %@"
           }
         }
       }
@@ -188,6 +408,72 @@
         }
       }
     },
+    "%@ takes %lld argument" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nhận %lld đối số"
+          }
+        }
+      }
+    },
+    "%@ takes %lld arguments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nhận %lld đối số"
+          }
+        }
+      }
+    },
+    "%@ takes %lld to %lld arguments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nhận từ %lld đến %lld đối số"
+          }
+        }
+      }
+    },
+    "%@ takes two objects and an optional solution number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nhận hai đối tượng và tùy chọn số nghiệm"
+          }
+        }
+      }
+    },
+    "%@ takes two objects and an optional tangent number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nhận hai đối tượng và tùy chọn số tiếp tuyến"
+          }
+        }
+      }
+    },
+    "%@ through %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ đi qua %@"
+          }
+        }
+      }
+    },
     "%@ tools" : {
       "comment" : "A pluralization of \"tool\"",
       "isCommentAutoGenerated" : true,
@@ -196,6 +482,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ công cụ"
+          }
+        }
+      }
+    },
+    "%@: %@ is not %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@ không phải là %@"
           }
         }
       }
@@ -224,6 +521,28 @@
         }
       }
     },
+    "%lld common tangent created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo %lld tiếp tuyến chung"
+          }
+        }
+      }
+    },
+    "%lld common tangents created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo %lld tiếp tuyến chung"
+          }
+        }
+      }
+    },
     "%lld duplicate object IDs were replaced" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -235,6 +554,72 @@
         }
       }
     },
+    "%lld input" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld đầu vào"
+          }
+        }
+      }
+    },
+    "%lld inputs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld đầu vào"
+          }
+        }
+      }
+    },
+    "%lld intersection created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo %lld giao điểm"
+          }
+        }
+      }
+    },
+    "%lld intersection found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tìm thấy %lld giao điểm"
+          }
+        }
+      }
+    },
+    "%lld intersections created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo %lld giao điểm"
+          }
+        }
+      }
+    },
+    "%lld intersections found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tìm thấy %lld giao điểm"
+          }
+        }
+      }
+    },
     "%lld invalid values were reset" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -242,6 +627,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã đặt lại %lld giá trị không hợp lệ"
+          }
+        }
+      }
+    },
+    "%lld measurement created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo %lld phép đo"
+          }
+        }
+      }
+    },
+    "%lld measurements created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo %lld phép đo"
           }
         }
       }
@@ -290,6 +697,39 @@
         }
       }
     },
+    "%lld root found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tìm thấy %lld nghiệm"
+          }
+        }
+      }
+    },
+    "%lld roots found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tìm thấy %lld nghiệm"
+          }
+        }
+      }
+    },
+    "%lld selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã chọn %lld"
+          }
+        }
+      }
+    },
     "%lld stale custom-tool outputs were removed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -297,6 +737,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã xóa %lld kết quả công cụ tùy chỉnh cũ"
+          }
+        }
+      }
+    },
+    "%lld statements" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld câu lệnh"
           }
         }
       }
@@ -309,6 +760,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld gợi ý"
+          }
+        }
+      }
+    },
+    "%lld tangent created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo %lld tiếp tuyến"
+          }
+        }
+      }
+    },
+    "%lld tangents created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo %lld tiếp tuyến"
           }
         }
       }
@@ -398,12 +871,45 @@
         }
       }
     },
+    "a circle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một đường tròn"
+          }
+        }
+      }
+    },
+    "a coordinate pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một cặp tọa độ"
+          }
+        }
+      }
+    },
     "A dark background switches ink, labels, cards and halos to their light tokens automatically." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nền tối tự động chuyển nét vẽ, nhãn, thẻ và quầng sáng sang tông sáng."
+          }
+        }
+      }
+    },
+    "a deflated entry did not expand to its stated size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mục nén không giãn nở đúng kích thước đã khai báo"
           }
         }
       }
@@ -441,6 +947,61 @@
         }
       }
     },
+    "a number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một số"
+          }
+        }
+      }
+    },
+    "a path" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một đường"
+          }
+        }
+      }
+    },
+    "a point" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một điểm"
+          }
+        }
+      }
+    },
+    "a point or a number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một điểm hoặc một số"
+          }
+        }
+      }
+    },
+    "a polygon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một đa giác"
+          }
+        }
+      }
+    },
     "A polygon needs at least three points" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -459,6 +1020,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đa giác cần ít nhất ba đỉnh."
+          }
+        }
+      }
+    },
+    "a solution number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một số nghiệm"
+          }
+        }
+      }
+    },
+    "a stored entry has mismatched sizes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mục lưu trữ có kích thước không khớp"
+          }
+        }
+      }
+    },
+    "a straight object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một đối tượng thẳng"
           }
         }
       }
@@ -776,6 +1370,51 @@
         }
       }
     },
+    "an arc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một cung"
+          }
+        }
+      }
+    },
+    "an entry name runs past the file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tên mục vượt quá cuối tệp"
+          }
+        }
+      }
+    },
+    "an object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "một đối tượng"
+          }
+        }
+      }
+    },
+    "angle" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "góc"
+          }
+        }
+      }
+    },
     "Angle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -783,6 +1422,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Góc"
+          }
+        }
+      }
+    },
+    "Angle %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Góc %@"
+          }
+        }
+      }
+    },
+    "Angle bisector" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường phân giác"
           }
         }
       }
@@ -809,6 +1471,17 @@
         }
       }
     },
+    "Angle bisector of ∠%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường phân giác của ∠%@"
+          }
+        }
+      }
+    },
     "Angle marked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -816,6 +1489,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã đánh dấu góc"
+          }
+        }
+      }
+    },
+    "Angle marked: %@ %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đánh dấu góc: %@ %@ %@"
+          }
+        }
+      }
+    },
+    "Angle marker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký hiệu góc"
           }
         }
       }
@@ -875,6 +1570,17 @@
         }
       }
     },
+    "Animating %@ — choose Animate again to pause" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tạo hoạt ảnh cho %@ — chọn Tạo hoạt ảnh lần nữa để tạm dừng"
+          }
+        }
+      }
+    },
     "Animation" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -882,6 +1588,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoạt ảnh"
+          }
+        }
+      }
+    },
+    "Animation forward" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoạt ảnh tiến"
           }
         }
       }
@@ -897,6 +1614,17 @@
         }
       }
     },
+    "Animation reverse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoạt ảnh lùi"
+          }
+        }
+      }
+    },
     "Animation Speed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -904,6 +1632,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tốc độ hoạt ảnh"
+          }
+        }
+      }
+    },
+    "App icon artwork uses SVG resources from SVG Repo (svgrepo.com)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hình biểu tượng ứng dụng sử dụng tài nguyên SVG từ SVG Repo (svgrepo.com)."
           }
         }
       }
@@ -919,6 +1658,17 @@
         }
       }
     },
+    "Applied %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã áp dụng %@"
+          }
+        }
+      }
+    },
     "Applied to graphs in the open sketch and used for newly plotted ones. Each graph's own style can still be changed in the inspector." : {
       "comment" : "A description of the style of the graph.",
       "isCommentAutoGenerated" : true,
@@ -927,6 +1677,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Áp dụng cho đồ thị trong bản vẽ đang mở và cho đồ thị mới. Vẫn có thể đổi kiểu riêng của từng đồ thị trong bảng thuộc tính."
+          }
+        }
+      }
+    },
+    "Applied to the open sketch immediately and used for newly created objects." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Áp dụng ngay cho bản vẽ đang mở và dùng cho các đối tượng mới tạo."
           }
         }
       }
@@ -1054,6 +1815,17 @@
         }
       }
     },
+    "Arc on a circle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cung trên đường tròn"
+          }
+        }
+      }
+    },
     "Arc on Circle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1072,6 +1844,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cung qua 3 điểm"
+          }
+        }
+      }
+    },
+    "Arc through three points" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cung qua ba điểm"
           }
         }
       }
@@ -1346,6 +2129,28 @@
         }
       }
     },
+    "Calculation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phép tính"
+          }
+        }
+      }
+    },
+    "Calculation %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phép tính %@"
+          }
+        }
+      }
+    },
     "Calculation added" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1425,6 +2230,17 @@
         }
       }
     },
+    "Caption \"%@\"" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chú thích \"%@\""
+          }
+        }
+      }
+    },
     "Captions are objects on the canvas. They can be selected, moved and styled just like geometry." : {
       "comment" : "A description of how to use captions.",
       "isCommentAutoGenerated" : true,
@@ -1455,6 +2271,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tâm"
+          }
+        }
+      }
+    },
+    "Center marked: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đánh dấu tâm: %@"
           }
         }
       }
@@ -1491,6 +2318,17 @@
         }
       }
     },
+    "central directory entry is missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "thiếu mục thư mục trung tâm"
+          }
+        }
+      }
+    },
     "Centroid" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1498,6 +2336,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trọng tâm"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thay đổi"
+          }
+        }
+      }
+    },
+    "Change Angle Marker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi ký hiệu góc"
+          }
+        }
+      }
+    },
+    "Change Arc Fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi kiểu tô cung"
+          }
+        }
+      }
+    },
+    "Change Color" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi màu"
           }
         }
       }
@@ -1535,6 +2417,28 @@
         }
       }
     },
+    "Change Dash" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi nét đứt"
+          }
+        }
+      }
+    },
+    "Change Fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi kiểu tô"
+          }
+        }
+      }
+    },
     "Change Graph Style" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1557,6 +2461,17 @@
         }
       }
     },
+    "Change Line Width" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi độ rộng nét"
+          }
+        }
+      }
+    },
     "Change Parameter" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1575,6 +2490,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đổi khoảng tham số"
+          }
+        }
+      }
+    },
+    "Change Point Shape" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi hình dạng điểm"
+          }
+        }
+      }
+    },
+    "Change Point Size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi cỡ điểm"
           }
         }
       }
@@ -1630,6 +2567,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đổi màu, kiểu nét hoặc khả năng hiển thị của chúng cùng lúc, hoặc dùng Dựng hình để dựng từ chúng."
+          }
+        }
+      }
+    },
+    "Change Tick Marks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi vạch đánh dấu"
           }
         }
       }
@@ -1876,6 +2824,18 @@
         }
       }
     },
+    "Circle by radius" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường tròn theo bán kính"
+          }
+        }
+      }
+    },
     "Circle by Radius" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2059,6 +3019,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bấm vào chỗ trống để tạo điểm tự do."
+          }
+        }
+      }
+    },
+    "Click more vertices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấp thêm đỉnh"
           }
         }
       }
@@ -2250,6 +3221,17 @@
         }
       }
     },
+    "Colors updated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã cập nhật màu"
+          }
+        }
+      }
+    },
     "Colour" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2279,6 +3261,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lệnh"
+          }
+        }
+      }
+    },
+    "Common tangent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tuyến chung"
+          }
+        }
+      }
+    },
+    "Common tangent of %@ and %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tuyến chung của %@ và %@"
           }
         }
       }
@@ -2560,6 +3564,61 @@
         }
       }
     },
+    "Construct Vector Difference" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dựng hiệu vectơ"
+          }
+        }
+      }
+    },
+    "Construct Vector Sum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dựng tổng vectơ"
+          }
+        }
+      }
+    },
+    "Constructed intersection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giao điểm dựng hình"
+          }
+        }
+      }
+    },
+    "Constructed midpoint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trung điểm dựng hình"
+          }
+        }
+      }
+    },
+    "construction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dựng hình"
+          }
+        }
+      }
+    },
     "Construction Protocol…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2593,6 +3652,18 @@
         }
       }
     },
+    "coordinate system" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hệ tọa độ"
+          }
+        }
+      }
+    },
     "Coordinate System" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2615,6 +3686,28 @@
         }
       }
     },
+    "Copied %lld object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã sao chép %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Copied %lld objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã sao chép %lld đối tượng"
+          }
+        }
+      }
+    },
     "Copy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2622,6 +3715,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sao chép"
+          }
+        }
+      }
+    },
+    "Copyright © 2026 Ngoc Hari. Developed by a Hanoian student. Released under the GPLv3." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản quyền © 2026 Ngoc Hari. Được phát triển bởi một học sinh Hà Nội. Phát hành theo giấy phép GPLv3."
           }
         }
       }
@@ -2648,6 +3752,17 @@
         }
       }
     },
+    "Could not prepare the %@ export" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể chuẩn bị tệp xuất %@"
+          }
+        }
+      }
+    },
     "Could not prepare the sketch for printing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2670,6 +3785,17 @@
         }
       }
     },
+    "Could not save %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể lưu %@"
+          }
+        }
+      }
+    },
     "Cream" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2688,6 +3814,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tạo công cụ"
+          }
+        }
+      }
+    },
+    "Created tool %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo công cụ %@"
           }
         }
       }
@@ -2881,6 +4018,28 @@
         }
       }
     },
+    "Delete %lld Objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Delete Object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa đối tượng"
+          }
+        }
+      }
+    },
     "Delete this tool" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2899,6 +4058,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Xóa công cụ"
+          }
+        }
+      }
+    },
+    "Deleted %lld object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xóa %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Deleted %lld objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xóa %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Derivative of %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đạo hàm của %@"
+          }
+        }
+      }
+    },
+    "Derivative plot" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồ thị đạo hàm"
+          }
+        }
+      }
+    },
+    "Derivative Plot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồ thị đạo hàm"
           }
         }
       }
@@ -2936,6 +4151,17 @@
         }
       }
     },
+    "Difference of %@ and %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiệu của %@ và %@"
+          }
+        }
+      }
+    },
     "Dilate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2943,6 +4169,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Phóng theo tỉ số"
+          }
+        }
+      }
+    },
+    "Dilation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phép vị tự"
           }
         }
       }
@@ -3099,6 +4336,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kéo điểm tự do để di chuyển; các đối tượng phụ thuộc sẽ cập nhật."
+          }
+        }
+      }
+    },
+    "Drag A, B or C — the midsegment follows." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo A, B hoặc C — đường trung bình sẽ thay đổi theo."
+          }
+        }
+      }
+    },
+    "Drag A, B or C — the whole construction follows." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo A, B hoặc C — toàn bộ hình dựng sẽ thay đổi theo."
           }
         }
       }
@@ -3346,6 +4605,39 @@
         }
       }
     },
+    "Duplicate Objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhân bản đối tượng"
+          }
+        }
+      }
+    },
+    "Duplicated %lld object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã nhân bản %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Duplicated %lld objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã nhân bản %lld đối tượng"
+          }
+        }
+      }
+    },
     "Edit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3443,6 +4735,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vào chế độ trình bày"
+          }
+        }
+      }
+    },
+    "entry %@ failed its checksum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mục %@ không qua được kiểm tra tổng kiểm"
+          }
+        }
+      }
+    },
+    "entry %@ has no local header" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mục %@ không có tiêu đề cục bộ"
+          }
+        }
+      }
+    },
+    "entry %@ runs past the file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mục %@ vượt quá cuối tệp"
           }
         }
       }
@@ -3551,6 +4876,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Xuất GeoGebra…"
+          }
+        }
+      }
+    },
+    "Exported %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xuất %@"
           }
         }
       }
@@ -3757,6 +5093,39 @@
         }
       }
     },
+    "Free point" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điểm tự do"
+          }
+        }
+      }
+    },
+    "Free point%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điểm tự do%@"
+          }
+        }
+      }
+    },
+    "Free point%@ at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điểm tự do%@ tại %@"
+          }
+        }
+      }
+    },
     "From" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3775,6 +5144,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trước"
+          }
+        }
+      }
+    },
+    "Function plot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồ thị hàm số"
+          }
+        }
+      }
+    },
+    "Function Plot" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồ thị hàm số"
+          }
+        }
+      }
+    },
+    "Function plot %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồ thị hàm số %@"
           }
         }
       }
@@ -3909,6 +5312,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trợ giúp Geometry Studio"
+          }
+        }
+      }
+    },
+    "Geometry Studio is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geometry Studio là phần mềm tự do: bạn có thể phân phối lại và/hoặc sửa đổi chương trình theo các điều khoản của Giấy phép Công cộng GNU do Quỹ Phần mềm Tự do phát hành, phiên bản 3 của Giấy phép, hoặc (tùy bạn chọn) bất kỳ phiên bản nào muộn hơn."
           }
         }
       }
@@ -4148,6 +5562,17 @@
         }
       }
     },
+    "Grouped %lld objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã nhóm %lld đối tượng"
+          }
+        }
+      }
+    },
     "Hairline" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4203,6 +5628,17 @@
         }
       }
     },
+    "Hide %lld Objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn %lld đối tượng"
+          }
+        }
+      }
+    },
     "Hide Inspector" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4210,6 +5646,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ẩn bảng thuộc tính"
+          }
+        }
+      }
+    },
+    "Hide Object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn đối tượng"
           }
         }
       }
@@ -4258,6 +5705,17 @@
         }
       }
     },
+    "image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ảnh"
+          }
+        }
+      }
+    },
     "Images & Loci" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4298,6 +5756,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inch"
+          }
+        }
+      }
+    },
+    "Info" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thông tin"
           }
         }
       }
@@ -4360,6 +5829,28 @@
         }
       }
     },
+    "Integral" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tích phân"
+          }
+        }
+      }
+    },
+    "Integral of %@ from %@ to %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tích phân của %@ từ %@ đến %@"
+          }
+        }
+      }
+    },
     "Integral shaded" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4371,6 +5862,17 @@
         }
       }
     },
+    "Integral shading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tô tích phân"
+          }
+        }
+      }
+    },
     "Intersection" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4378,6 +5880,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Giao điểm"
+          }
+        }
+      }
+    },
+    "Intersection%@ of %@ and %@ (solution %lld)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giao điểm%@ của %@ và %@ (nghiệm %lld)"
           }
         }
       }
@@ -4515,6 +6028,17 @@
         }
       }
     },
+    "License" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giấy phép"
+          }
+        }
+      }
+    },
     "Light" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4522,6 +6046,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sáng"
+          }
+        }
+      }
+    },
+    "line" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đường thẳng"
           }
         }
       }
@@ -4537,6 +6073,17 @@
         }
       }
     },
+    "Line %lld: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dòng %lld: %@"
+          }
+        }
+      }
+    },
     "Line numbers, syntax colors and matching brackets guide the editor; parentheses and quotes close automatically." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -4545,6 +6092,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Số dòng, màu cú pháp và cặp ngoặc khớp giúp soạn thảo; dấu ngoặc đơn và dấu ngoặc kép tự động đóng."
+          }
+        }
+      }
+    },
+    "Line through %@ parallel to %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường thẳng qua %@ song song với %@"
+          }
+        }
+      }
+    },
+    "Line through %@ perpendicular to %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường thẳng qua %@ vuông góc với %@"
           }
         }
       }
@@ -4594,6 +6163,17 @@
         }
       }
     },
+    "Lock Objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khóa đối tượng"
+          }
+        }
+      }
+    },
     "Lock or Unlock Selection" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4638,6 +6218,18 @@
         }
       }
     },
+    "locus" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quỹ tích"
+          }
+        }
+      }
+    },
     "Locus" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4656,6 +6248,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã dựng quỹ tích"
+          }
+        }
+      }
+    },
+    "Locus of %@ as %@ moves" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quỹ tích của %@ khi %@ di chuyển"
           }
         }
       }
@@ -4936,6 +6539,18 @@
         }
       }
     },
+    "Measurement table" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảng số đo"
+          }
+        }
+      }
+    },
     "Measurement Table" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5001,6 +6616,17 @@
         }
       }
     },
+    "Midpoint%@ of %@ and %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trung điểm%@ của %@ và %@"
+          }
+        }
+      }
+    },
     "Min" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5012,12 +6638,57 @@
         }
       }
     },
+    "Mirror marked: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đánh dấu gương: %@"
+          }
+        }
+      }
+    },
     "Mirror: %@" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gương: %@"
+          }
+        }
+      }
+    },
+    "Missing “%@”" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiếu “%@”"
+          }
+        }
+      }
+    },
+    "Missing %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiếu %@"
+          }
+        }
+      }
+    },
+    "Missing expression" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiếu biểu thức"
           }
         }
       }
@@ -5045,6 +6716,17 @@
         }
       }
     },
+    "Move %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di chuyển %@"
+          }
+        }
+      }
+    },
     "Move around the drawing without changing the sketch." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5063,6 +6745,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Di chuyển nhãn"
+          }
+        }
+      }
+    },
+    "Move Object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di chuyển đối tượng"
           }
         }
       }
@@ -5331,6 +7024,28 @@
         }
       }
     },
+    "Objects locked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã khóa đối tượng"
+          }
+        }
+      }
+    },
+    "Objects unlocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã mở khóa đối tượng"
+          }
+        }
+      }
+    },
     "Off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5497,6 +7212,17 @@
         }
       }
     },
+    "Parallel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song song"
+          }
+        }
+      }
+    },
     "Parallel created" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5504,6 +7230,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã tạo đường song song"
+          }
+        }
+      }
+    },
+    "Parallel line" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường song song"
           }
         }
       }
@@ -5519,6 +7257,18 @@
         }
       }
     },
+    "parameter" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tham số"
+          }
+        }
+      }
+    },
     "Parameter" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5526,6 +7276,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tham số"
+          }
+        }
+      }
+    },
+    "Parameter %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tham số %@"
+          }
+        }
+      }
+    },
+    "Parameter %@ created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo tham số %@"
           }
         }
       }
@@ -5559,6 +7331,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dán tại chỗ"
+          }
+        }
+      }
+    },
+    "Paste Objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dán đối tượng"
+          }
+        }
+      }
+    },
+    "Pasted %lld object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã dán %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Pasted %lld objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã dán %lld đối tượng"
           }
         }
       }
@@ -5641,6 +7446,29 @@
         }
       }
     },
+    "Perpendicular" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuông góc"
+          }
+        }
+      }
+    },
+    "Perpendicular bisector" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường trung trực"
+          }
+        }
+      }
+    },
     "Perpendicular Bisector" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5663,6 +7491,17 @@
         }
       }
     },
+    "Perpendicular bisector of %@%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường trung trực của %@%@"
+          }
+        }
+      }
+    },
     "Perpendicular created" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5670,6 +7509,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã tạo đường vuông góc"
+          }
+        }
+      }
+    },
+    "Perpendicular line" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường vuông góc"
           }
         }
       }
@@ -5863,6 +7714,17 @@
         }
       }
     },
+    "Point %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điểm %@"
+          }
+        }
+      }
+    },
     "Point attached to the path" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5881,6 +7743,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã tạo điểm"
+          }
+        }
+      }
+    },
+    "Point on an object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điểm trên một đối tượng"
           }
         }
       }
@@ -5919,6 +7792,17 @@
         }
       }
     },
+    "Point shape updated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã cập nhật hình dạng điểm"
+          }
+        }
+      }
+    },
     "Point tool (P): place A, B and C." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5926,6 +7810,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Công cụ Điểm (P): đặt A, B và C."
+          }
+        }
+      }
+    },
+    "Point%@ on %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điểm%@ trên %@"
           }
         }
       }
@@ -5997,6 +7892,17 @@
         }
       }
     },
+    "Polygon %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đa giác %@"
+          }
+        }
+      }
+    },
     "Polygon created" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6004,6 +7910,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã tạo đa giác"
+          }
+        }
+      }
+    },
+    "Polygon interior" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miền trong đa giác"
           }
         }
       }
@@ -6111,6 +8029,17 @@
         }
       }
     },
+    "Press Return to close the polygon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn Return để đóng đa giác"
+          }
+        }
+      }
+    },
     "Press the key combination to assign. Click Add Key again to cancel." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -6158,6 +8087,28 @@
         }
       }
     },
+    "Printed %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã in %@"
+          }
+        }
+      }
+    },
+    "Printing cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hủy in"
+          }
+        }
+      }
+    },
     "Quit and reopen Geometry Studio to apply the new language." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6191,6 +8142,18 @@
         }
       }
     },
+    "Radical axis" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trục đẳng phương"
+          }
+        }
+      }
+    },
     "Radical Axis" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6209,6 +8172,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã tạo trục đẳng phương"
+          }
+        }
+      }
+    },
+    "Radical axis of %@ and %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trục đẳng phương của %@ và %@"
           }
         }
       }
@@ -6246,12 +8220,35 @@
         }
       }
     },
+    "Ratio marked: %@ / %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đánh dấu tỉ số: %@ / %@"
+          }
+        }
+      }
+    },
     "Ratio: %@" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tỉ số: %@"
+          }
+        }
+      }
+    },
+    "ray" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tia"
           }
         }
       }
@@ -6333,6 +8330,17 @@
         }
       }
     },
+    "Redo %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Làm lại %@"
+          }
+        }
+      }
+    },
     "Reflect" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6340,6 +8348,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lấy đối xứng"
+          }
+        }
+      }
+    },
+    "Reflection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phép đối xứng"
           }
         }
       }
@@ -6435,6 +8454,7 @@
     },
     "Rendering" : {
       "comment" : "A heading for the rendering settings in the settings window.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "vi" : {
@@ -6614,6 +8634,28 @@
         }
       }
     },
+    "Rotate Selection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoay vùng chọn"
+          }
+        }
+      }
+    },
+    "Rotation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phép quay"
+          }
+        }
+      }
+    },
     "Run" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6692,6 +8734,17 @@
         }
       }
     },
+    "Scale Selection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co giãn vùng chọn"
+          }
+        }
+      }
+    },
     "Script" : {
       "comment" : "The title of the panel that appears when you type a script.",
       "extractionState" : "manual",
@@ -6705,6 +8758,39 @@
         }
       }
     },
+    "Script added %lld object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Script đã thêm %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Script added %lld objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Script đã thêm %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Script already built" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Script đã được dựng"
+          }
+        }
+      }
+    },
     "Script commands" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6712,6 +8798,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lệnh script"
+          }
+        }
+      }
+    },
+    "Script has no statements" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Script không có câu lệnh nào"
           }
         }
       }
@@ -6817,6 +8914,18 @@
         }
       }
     },
+    "segment" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đoạn thẳng"
+          }
+        }
+      }
+    },
     "Segment" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6857,6 +8966,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chọn"
+          }
+        }
+      }
+    },
+    "Select %lld point for %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn %lld điểm cho %@"
+          }
+        }
+      }
+    },
+    "Select %lld points for %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn %lld điểm cho %@"
           }
         }
       }
@@ -6915,6 +9046,17 @@
         }
       }
     },
+    "Select a circle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một đường tròn"
+          }
+        }
+      }
+    },
     "Select a circle and two points on it" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6948,6 +9090,17 @@
         }
       }
     },
+    "Select a line or circle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một đường thẳng hoặc đường tròn"
+          }
+        }
+      }
+    },
     "Select a path first" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6959,6 +9112,17 @@
         }
       }
     },
+    "Select a path with a finite length" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một đường có độ dài hữu hạn"
+          }
+        }
+      }
+    },
     "Select a path, move the pointer to the place for the point, then choose Construct > Point on Object." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6966,6 +9130,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chọn một đường, di chuyển con trỏ đến vị trí đặt điểm, rồi chọn Dựng hình > Điểm trên đối tượng."
+          }
+        }
+      }
+    },
+    "Select a point" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một điểm"
           }
         }
       }
@@ -7091,6 +9266,39 @@
         }
       }
     },
+    "Select a polygon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một đa giác"
+          }
+        }
+      }
+    },
+    "Select a polygon or circle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một đa giác hoặc đường tròn"
+          }
+        }
+      }
+    },
+    "Select a straight object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một đối tượng thẳng"
+          }
+        }
+      }
+    },
     "Select a straight object to mark as the mirror" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7120,6 +9328,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chọn tất cả"
+          }
+        }
+      }
+    },
+    "Select an arc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một cung"
           }
         }
       }
@@ -7453,6 +9672,17 @@
         }
       }
     },
+    "Select three points" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn ba điểm"
+          }
+        }
+      }
+    },
     "Select three points in order — first side, vertex, second side — then choose Construct > Angle Bisector." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7629,6 +9859,17 @@
         }
       }
     },
+    "Select two segments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn hai đoạn thẳng"
+          }
+        }
+      }
+    },
     "Select two vectors" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7680,6 +9921,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã phóng vùng chọn"
+          }
+        }
+      }
+    },
+    "Selection moved to the back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đưa vùng chọn xuống dưới"
+          }
+        }
+      }
+    },
+    "Selection moved to the front" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đưa vùng chọn lên trên"
           }
         }
       }
@@ -7840,6 +10103,17 @@
         }
       }
     },
+    "Show arrows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện mũi tên"
+          }
+        }
+      }
+    },
     "Show axes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7977,6 +10251,17 @@
         }
       }
     },
+    "Show ticks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện vạch chia"
+          }
+        }
+      }
+    },
     "Silver" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8017,6 +10302,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Script bản vẽ"
+          }
+        }
+      }
+    },
+    "Skipped %@ “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã bỏ qua %@ “%@”."
+          }
+        }
+      }
+    },
+    "Skipped point at infinity “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã bỏ qua điểm ở vô cực “%@”."
           }
         }
       }
@@ -8302,6 +10609,17 @@
         }
       }
     },
+    "Stepped %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã bước %@"
+          }
+        }
+      }
+    },
     "Steps" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8394,6 +10712,17 @@
         }
       }
     },
+    "Sum of %@ and %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tổng của %@ và %@"
+          }
+        }
+      }
+    },
     "System" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8428,6 +10757,40 @@
         }
       }
     },
+    "table" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bảng"
+          }
+        }
+      }
+    },
+    "Table" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảng"
+          }
+        }
+      }
+    },
+    "Table %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảng %@"
+          }
+        }
+      }
+    },
     "Table added" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8439,12 +10802,34 @@
         }
       }
     },
+    "Table of %@ as %@ moves" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảng của %@ khi %@ di chuyển"
+          }
+        }
+      }
+    },
     "Takes effect after relaunch. System follows the Mac's language and falls back to English." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Có hiệu lực sau khi khởi động lại. Hệ thống dùng ngôn ngữ của máy Mac và quay về tiếng Anh nếu không khớp."
+          }
+        }
+      }
+    },
+    "Tangent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tuyến"
           }
         }
       }
@@ -8460,6 +10845,17 @@
         }
       }
     },
+    "Tangent from %@ to %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tuyến từ %@ đến %@"
+          }
+        }
+      }
+    },
     "Tangent from a point" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8467,6 +10863,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tiếp tuyến từ một điểm"
+          }
+        }
+      }
+    },
+    "Tangent line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đường tiếp tuyến"
+          }
+        }
+      }
+    },
+    "Tangent of %@ at x = %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tuyến của %@ tại x = %@"
           }
         }
       }
@@ -8582,6 +11000,17 @@
         }
       }
     },
+    "The archive does not contain a construction file." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kho lưu trữ không chứa tệp dựng hình."
+          }
+        }
+      }
+    },
     "The archive entry %@ is encrypted, which this build cannot read." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8604,6 +11033,17 @@
         }
       }
     },
+    "the archive has no %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kho lưu trữ không có %@"
+          }
+        }
+      }
+    },
     "The archive is damaged: %@." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8611,6 +11051,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kho lưu trữ bị hỏng: %@."
+          }
+        }
+      }
+    },
+    "The archive is larger than this build will read." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kho lưu trữ lớn hơn mức bản dựng này sẽ đọc."
           }
         }
       }
@@ -8626,6 +11077,17 @@
         }
       }
     },
+    "The file does not contain readable XML." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tệp không chứa XML đọc được."
+          }
+        }
+      }
+    },
     "The footer names the active argument slot. Problems are underlined and clicking the footer error jumps to its line; Run warns before skipping existing names." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -8634,6 +11096,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chân cửa sổ hiển thị ô đối số đang điền. Lỗi được gạch chân và nhấn vào lỗi sẽ chuyển đến dòng đó; Chạy sẽ cảnh báo trước khi bỏ qua tên đã có."
+          }
+        }
+      }
+    },
+    "The script could not be read" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể đọc script"
+          }
+        }
+      }
+    },
+    "The statement failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câu lệnh thất bại"
           }
         }
       }
@@ -8761,6 +11245,17 @@
         }
       }
     },
+    "This file is not a GeoGebra construction." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tệp này không phải là bản dựng GeoGebra."
+          }
+        }
+      }
+    },
     "This file is not a Geometry Studio sketch or a GeoGebra construction." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8779,6 +11274,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tệp này không phải kho lưu trữ có thể đọc được."
+          }
+        }
+      }
+    },
+    "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chương trình này được phân phối với hy vọng nó sẽ hữu ích, nhưng KHÔNG CÓ BẢO HÀNH NÀO, kể cả bảo hành ngụ ý về KHẢ NĂNG THƯƠNG MẠI hoặc SỰ PHÙ HỢP CHO MỘT MỤC ĐÍCH CỤ THỂ. Xem Giấy phép Công cộng GNU để biết thêm chi tiết."
           }
         }
       }
@@ -9105,6 +11611,28 @@
         }
       }
     },
+    "Tracing %lld object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang vẽ vết %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Tracing %lld objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang vẽ vết %lld đối tượng"
+          }
+        }
+      }
+    },
     "Tracing off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9138,6 +11666,28 @@
         }
       }
     },
+    "Transformed Image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ảnh biến đổi"
+          }
+        }
+      }
+    },
+    "transformed object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đối tượng biến đổi"
+          }
+        }
+      }
+    },
     "Translate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9145,6 +11695,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tịnh tiến"
+          }
+        }
+      }
+    },
+    "Translation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phép tịnh tiến"
           }
         }
       }
@@ -9309,6 +11870,17 @@
         }
       }
     },
+    "Undo %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tác %@"
+          }
+        }
+      }
+    },
     "Undo and history" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9343,6 +11915,28 @@
         }
       }
     },
+    "Unexpected %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gặp %@ không mong đợi"
+          }
+        }
+      }
+    },
+    "Unexpected character “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký tự không mong đợi “%@”"
+          }
+        }
+      }
+    },
     "Ungroup" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9361,6 +11955,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tách nhóm vùng chọn"
+          }
+        }
+      }
+    },
+    "Ungrouped %lld object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tách nhóm %lld đối tượng"
+          }
+        }
+      }
+    },
+    "Ungrouped %lld objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tách nhóm %lld đối tượng"
           }
         }
       }
@@ -9399,6 +12015,17 @@
         }
       }
     },
+    "Unknown command %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lệnh không xác định %@"
+          }
+        }
+      }
+    },
     "Unknown object" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9410,6 +12037,17 @@
         }
       }
     },
+    "Unknown object %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đối tượng không xác định %@"
+          }
+        }
+      }
+    },
     "Unlock" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9417,6 +12055,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mở khóa"
+          }
+        }
+      }
+    },
+    "Unlock Objects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở khóa đối tượng"
           }
         }
       }
@@ -9439,6 +12088,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mở khóa điểm trước khi tua"
+          }
+        }
+      }
+    },
+    "Unsupported %@ for “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ không được hỗ trợ cho “%@”."
+          }
+        }
+      }
+    },
+    "Unsupported angle definition for “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Định nghĩa góc không được hỗ trợ cho “%@”."
+          }
+        }
+      }
+    },
+    "Unsupported command %@ for “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lệnh %@ không được hỗ trợ cho “%@”."
+          }
+        }
+      }
+    },
+    "Unsupported distance for “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoảng cách không được hỗ trợ cho “%@”."
+          }
+        }
+      }
+    },
+    "Unsupported function for “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hàm không được hỗ trợ cho “%@”."
+          }
+        }
+      }
+    },
+    "Unterminated text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuỗi văn bản chưa kết thúc"
           }
         }
       }
@@ -9497,6 +12212,29 @@
         }
       }
     },
+    "Value %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giá trị %@"
+          }
+        }
+      }
+    },
+    "Value table" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảng giá trị"
+          }
+        }
+      }
+    },
     "Value Table" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9519,6 +12257,29 @@
         }
       }
     },
+    "Value table for %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảng giá trị cho %@"
+          }
+        }
+      }
+    },
+    "vector" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vectơ"
+          }
+        }
+      }
+    },
     "Vector" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9526,6 +12287,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vectơ"
+          }
+        }
+      }
+    },
+    "Vector %@→%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vectơ %@→%@"
           }
         }
       }
@@ -9541,6 +12313,18 @@
         }
       }
     },
+    "Vector difference" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiệu vectơ"
+          }
+        }
+      }
+    },
     "Vector Difference" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9552,6 +12336,40 @@
         }
       }
     },
+    "Vector difference created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo hiệu vectơ"
+          }
+        }
+      }
+    },
+    "Vector marked: %@ → %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đánh dấu vectơ: %@ → %@"
+          }
+        }
+      }
+    },
+    "Vector sum" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tổng vectơ"
+          }
+        }
+      }
+    },
     "Vector Sum" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9559,6 +12377,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tổng vectơ"
+          }
+        }
+      }
+    },
+    "Vector sum created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạo tổng vectơ"
           }
         }
       }
@@ -9674,6 +12503,17 @@
         }
       }
     },
+    "x coordinate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tọa độ x"
+          }
+        }
+      }
+    },
     "y" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9681,6 +12521,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "y"
+          }
+        }
+      }
+    },
+    "y coordinate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tọa độ y"
+          }
+        }
+      }
+    },
+    "You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn nên đã nhận được một bản sao của Giấy phép Công cộng GNU cùng với chương trình này. Nếu chưa, hãy xem <https://www.gnu.org/licenses/>."
           }
         }
       }
@@ -9727,2867 +12589,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thu phóng vùng chọn"
-          }
-        }
-      }
-    },
-    "License" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Giấy phép"
-          }
-        }
-      }
-    },
-    "Copyright © 2026 Ngoc Hari. Developed by a Hanoian student. Released under the GPLv3." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bản quyền © 2026 Ngoc Hari. Được phát triển bởi một học sinh Hà Nội. Phát hành theo giấy phép GPLv3."
-          }
-        }
-      }
-    },
-    "App icon artwork uses SVG resources from SVG Repo (svgrepo.com)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hình biểu tượng ứng dụng sử dụng tài nguyên SVG từ SVG Repo (svgrepo.com)."
-          }
-        }
-      }
-    },
-    "Geometry Studio is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geometry Studio là phần mềm tự do: bạn có thể phân phối lại và/hoặc sửa đổi chương trình theo các điều khoản của Giấy phép Công cộng GNU do Quỹ Phần mềm Tự do phát hành, phiên bản 3 của Giấy phép, hoặc (tùy bạn chọn) bất kỳ phiên bản nào muộn hơn."
-          }
-        }
-      }
-    },
-    "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chương trình này được phân phối với hy vọng nó sẽ hữu ích, nhưng KHÔNG CÓ BẢO HÀNH NÀO, kể cả bảo hành ngụ ý về KHẢ NĂNG THƯƠNG MẠI hoặc SỰ PHÙ HỢP CHO MỘT MỤC ĐÍCH CỤ THỂ. Xem Giấy phép Công cộng GNU để biết thêm chi tiết."
-          }
-        }
-      }
-    },
-    "You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bạn nên đã nhận được một bản sao của Giấy phép Công cộng GNU cùng với chương trình này. Nếu chưa, hãy xem <https://www.gnu.org/licenses/>."
-          }
-        }
-      }
-    },
-    "Info" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thông tin"
-          }
-        }
-      }
-    },
-    "%@ already exists and will be skipped" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ đã tồn tại và sẽ bị bỏ qua"
-          }
-        }
-      }
-    },
-    "%@ cannot read %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ không đọc được %@"
-          }
-        }
-      }
-    },
-    "%@ is defined twice" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ được định nghĩa hai lần"
-          }
-        }
-      }
-    },
-    "%@ is not a measurement" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ không phải là phép đo"
-          }
-        }
-      }
-    },
-    "%@ is not a number" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ không phải là số"
-          }
-        }
-      }
-    },
-    "%@ must name an object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ phải đặt tên cho một đối tượng"
-          }
-        }
-      }
-    },
-    "%@ needs a point and a circle, or two circles" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần một điểm và một đường tròn, hoặc hai đường tròn"
-          }
-        }
-      }
-    },
-    "%@ needs a point and a straight object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần một điểm và một đối tượng thẳng"
-          }
-        }
-      }
-    },
-    "%@ needs a polygon" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần một đa giác"
-          }
-        }
-      }
-    },
-    "%@ needs a radius above zero" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần bán kính lớn hơn 0"
-          }
-        }
-      }
-    },
-    "%@ needs a solution number from 1 to 100" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần số nghiệm từ 1 đến 100"
-          }
-        }
-      }
-    },
-    "%@ needs a tangent number from 1 to 100" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần số tiếp tuyến từ 1 đến 100"
-          }
-        }
-      }
-    },
-    "%@ needs at least %lld arguments" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần ít nhất %lld đối số"
-          }
-        }
-      }
-    },
-    "%@ needs at least three points" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần ít nhất ba điểm"
-          }
-        }
-      }
-    },
-    "%@ needs more arguments" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần thêm đối số"
-          }
-        }
-      }
-    },
-    "%@ needs point inputs" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cần các điểm đầu vào"
-          }
-        }
-      }
-    },
-    "%@ takes %lld argument" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nhận %lld đối số"
-          }
-        }
-      }
-    },
-    "%@ takes %lld arguments" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nhận %lld đối số"
-          }
-        }
-      }
-    },
-    "%@ takes %lld to %lld arguments" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nhận từ %lld đến %lld đối số"
-          }
-        }
-      }
-    },
-    "%@ takes two objects and an optional solution number" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nhận hai đối tượng và tùy chọn số nghiệm"
-          }
-        }
-      }
-    },
-    "%@ takes two objects and an optional tangent number" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nhận hai đối tượng và tùy chọn số tiếp tuyến"
-          }
-        }
-      }
-    },
-    "%@: %@ is not %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: %@ không phải là %@"
-          }
-        }
-      }
-    },
-    "%lld common tangents created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo %lld tiếp tuyến chung"
-          }
-        }
-      }
-    },
-    "%lld intersections created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo %lld giao điểm"
-          }
-        }
-      }
-    },
-    "%lld intersections found" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tìm thấy %lld giao điểm"
-          }
-        }
-      }
-    },
-    "%lld measurements created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo %lld phép đo"
-          }
-        }
-      }
-    },
-    "%lld roots found" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tìm thấy %lld nghiệm"
-          }
-        }
-      }
-    },
-    "%lld selected" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã chọn %lld"
-          }
-        }
-      }
-    },
-    "%lld statements" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld câu lệnh"
-          }
-        }
-      }
-    },
-    "%lld tangents created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo %lld tiếp tuyến"
-          }
-        }
-      }
-    },
-    "Angle marked: %@ %@ %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã đánh dấu góc: %@ %@ %@"
-          }
-        }
-      }
-    },
-    "Animating %@ — choose Animate again to pause" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang tạo hoạt ảnh cho %@ — chọn Tạo hoạt ảnh lần nữa để tạm dừng"
-          }
-        }
-      }
-    },
-    "Animation forward" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoạt ảnh tiến"
-          }
-        }
-      }
-    },
-    "Animation reverse" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoạt ảnh lùi"
-          }
-        }
-      }
-    },
-    "Applied %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã áp dụng %@"
-          }
-        }
-      }
-    },
-    "Center marked: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã đánh dấu tâm: %@"
-          }
-        }
-      }
-    },
-    "Change" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thay đổi"
-          }
-        }
-      }
-    },
-    "Change Angle Marker" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi ký hiệu góc"
-          }
-        }
-      }
-    },
-    "Change Arc Fill" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi kiểu tô cung"
-          }
-        }
-      }
-    },
-    "Change Color" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi màu"
-          }
-        }
-      }
-    },
-    "Change Dash" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi nét đứt"
-          }
-        }
-      }
-    },
-    "Change Fill" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi kiểu tô"
-          }
-        }
-      }
-    },
-    "Change Line Width" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi độ rộng nét"
-          }
-        }
-      }
-    },
-    "Change Point Shape" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi hình dạng điểm"
-          }
-        }
-      }
-    },
-    "Change Point Size" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi cỡ điểm"
-          }
-        }
-      }
-    },
-    "Change Tick Marks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi vạch đánh dấu"
-          }
-        }
-      }
-    },
-    "Click more vertices" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhấp thêm đỉnh"
-          }
-        }
-      }
-    },
-    "Construct Vector Difference" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dựng hiệu vectơ"
-          }
-        }
-      }
-    },
-    "Construct Vector Sum" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dựng tổng vectơ"
-          }
-        }
-      }
-    },
-    "Copied %lld objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã sao chép %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Could not prepare the %@ export" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể chuẩn bị tệp xuất %@"
-          }
-        }
-      }
-    },
-    "Could not save %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể lưu %@"
-          }
-        }
-      }
-    },
-    "Created tool %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo công cụ %@"
-          }
-        }
-      }
-    },
-    "Delete %lld Objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xóa %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Delete Object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xóa đối tượng"
-          }
-        }
-      }
-    },
-    "Deleted %lld objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã xóa %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Duplicate Objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhân bản đối tượng"
-          }
-        }
-      }
-    },
-    "Duplicated %lld objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã nhân bản %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Exported %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã xuất %@"
-          }
-        }
-      }
-    },
-    "Grouped %lld objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã nhóm %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Hide %lld Objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ẩn %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Hide Object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ẩn đối tượng"
-          }
-        }
-      }
-    },
-    "Line %lld: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dòng %lld: %@"
-          }
-        }
-      }
-    },
-    "Lock Objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Khóa đối tượng"
-          }
-        }
-      }
-    },
-    "Mirror marked: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã đánh dấu gương: %@"
-          }
-        }
-      }
-    },
-    "Missing %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thiếu %@"
-          }
-        }
-      }
-    },
-    "Missing expression" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thiếu biểu thức"
-          }
-        }
-      }
-    },
-    "Missing “%@”" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thiếu “%@”"
-          }
-        }
-      }
-    },
-    "Move %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di chuyển %@"
-          }
-        }
-      }
-    },
-    "Move Object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di chuyển đối tượng"
-          }
-        }
-      }
-    },
-    "Objects locked" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã khóa đối tượng"
-          }
-        }
-      }
-    },
-    "Objects unlocked" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã mở khóa đối tượng"
-          }
-        }
-      }
-    },
-    "Parameter %@ created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo tham số %@"
-          }
-        }
-      }
-    },
-    "Paste Objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dán đối tượng"
-          }
-        }
-      }
-    },
-    "Pasted %lld objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã dán %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Press Return to close the polygon" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhấn Return để đóng đa giác"
-          }
-        }
-      }
-    },
-    "Printed %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã in %@"
-          }
-        }
-      }
-    },
-    "Printing cancelled" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã hủy in"
-          }
-        }
-      }
-    },
-    "Ratio marked: %@ / %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã đánh dấu tỉ số: %@ / %@"
-          }
-        }
-      }
-    },
-    "Redo %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Làm lại %@"
-          }
-        }
-      }
-    },
-    "Rotate Selection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xoay vùng chọn"
-          }
-        }
-      }
-    },
-    "Scale Selection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Co giãn vùng chọn"
-          }
-        }
-      }
-    },
-    "Script added %lld objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Script đã thêm %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Script already built" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Script đã được dựng"
-          }
-        }
-      }
-    },
-    "Script has no statements" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Script không có câu lệnh nào"
-          }
-        }
-      }
-    },
-    "Select %lld points for %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn %lld điểm cho %@"
-          }
-        }
-      }
-    },
-    "Selection moved to the back" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã đưa vùng chọn xuống dưới"
-          }
-        }
-      }
-    },
-    "Selection moved to the front" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã đưa vùng chọn lên trên"
-          }
-        }
-      }
-    },
-    "Stepped %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã bước %@"
-          }
-        }
-      }
-    },
-    "The script could not be read" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể đọc script"
-          }
-        }
-      }
-    },
-    "The statement failed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Câu lệnh thất bại"
-          }
-        }
-      }
-    },
-    "Tracing %lld objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang vẽ vết %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Undo %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoàn tác %@"
-          }
-        }
-      }
-    },
-    "Unexpected %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gặp %@ không mong đợi"
-          }
-        }
-      }
-    },
-    "Unexpected character “%@”" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ký tự không mong đợi “%@”"
-          }
-        }
-      }
-    },
-    "Ungrouped %lld objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tách nhóm %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Unknown command %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lệnh không xác định %@"
-          }
-        }
-      }
-    },
-    "Unknown object %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đối tượng không xác định %@"
-          }
-        }
-      }
-    },
-    "Unlock Objects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mở khóa đối tượng"
-          }
-        }
-      }
-    },
-    "Unterminated text" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chuỗi văn bản chưa kết thúc"
-          }
-        }
-      }
-    },
-    "Vector difference created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo hiệu vectơ"
-          }
-        }
-      }
-    },
-    "Vector marked: %@ → %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã đánh dấu vectơ: %@ → %@"
-          }
-        }
-      }
-    },
-    "Vector sum created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo tổng vectơ"
-          }
-        }
-      }
-    },
-    "a circle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một đường tròn"
-          }
-        }
-      }
-    },
-    "a coordinate pair" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một cặp tọa độ"
-          }
-        }
-      }
-    },
-    "a number" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một số"
-          }
-        }
-      }
-    },
-    "a path" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một đường"
-          }
-        }
-      }
-    },
-    "a point" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một điểm"
-          }
-        }
-      }
-    },
-    "a point or a number" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một điểm hoặc một số"
-          }
-        }
-      }
-    },
-    "a polygon" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một đa giác"
-          }
-        }
-      }
-    },
-    "a solution number" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một số nghiệm"
-          }
-        }
-      }
-    },
-    "a straight object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một đối tượng thẳng"
-          }
-        }
-      }
-    },
-    "an arc" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một cung"
-          }
-        }
-      }
-    },
-    "an object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "một đối tượng"
-          }
-        }
-      }
-    },
-    "x coordinate" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tọa độ x"
-          }
-        }
-      }
-    },
-    "y coordinate" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tọa độ y"
-          }
-        }
-      }
-    },
-    "%@ centered at %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ có tâm tại %@"
-          }
-        }
-      }
-    },
-    "%@ centered at %@ with radius %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ có tâm tại %@ với bán kính %@"
-          }
-        }
-      }
-    },
-    "%@ of %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ của %@"
-          }
-        }
-      }
-    },
-    "%@ on %@ from %@ to %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ trên %@ từ %@ đến %@"
-          }
-        }
-      }
-    },
-    "%@ through %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ đi qua %@"
-          }
-        }
-      }
-    },
-    "Angle %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Góc %@"
-          }
-        }
-      }
-    },
-    "Angle bisector of ∠%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường phân giác của ∠%@"
-          }
-        }
-      }
-    },
-    "Calculation" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phép tính"
-          }
-        }
-      }
-    },
-    "Calculation %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phép tính %@"
-          }
-        }
-      }
-    },
-    "Caption \"%@\"" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chú thích \"%@\""
-          }
-        }
-      }
-    },
-    "Common tangent of %@ and %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiếp tuyến chung của %@ và %@"
-          }
-        }
-      }
-    },
-    "Derivative Plot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đồ thị đạo hàm"
-          }
-        }
-      }
-    },
-    "Derivative of %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đạo hàm của %@"
-          }
-        }
-      }
-    },
-    "Difference of %@ and %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiệu của %@ và %@"
-          }
-        }
-      }
-    },
-    "Dilation" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phép vị tự"
-          }
-        }
-      }
-    },
-    "Free point" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Điểm tự do"
-          }
-        }
-      }
-    },
-    "Free point%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Điểm tự do%@"
-          }
-        }
-      }
-    },
-    "Free point%@ at %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Điểm tự do%@ tại %@"
-          }
-        }
-      }
-    },
-    "Function plot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đồ thị hàm số"
-          }
-        }
-      }
-    },
-    "Function plot %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đồ thị hàm số %@"
-          }
-        }
-      }
-    },
-    "Integral" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tích phân"
-          }
-        }
-      }
-    },
-    "Integral of %@ from %@ to %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tích phân của %@ từ %@ đến %@"
-          }
-        }
-      }
-    },
-    "Intersection%@ of %@ and %@ (solution %lld)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Giao điểm%@ của %@ và %@ (nghiệm %lld)"
-          }
-        }
-      }
-    },
-    "Line through %@ parallel to %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường thẳng qua %@ song song với %@"
-          }
-        }
-      }
-    },
-    "Line through %@ perpendicular to %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường thẳng qua %@ vuông góc với %@"
-          }
-        }
-      }
-    },
-    "Locus of %@ as %@ moves" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quỹ tích của %@ khi %@ di chuyển"
-          }
-        }
-      }
-    },
-    "Midpoint%@ of %@ and %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trung điểm%@ của %@ và %@"
-          }
-        }
-      }
-    },
-    "Parallel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Song song"
-          }
-        }
-      }
-    },
-    "Parameter %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tham số %@"
-          }
-        }
-      }
-    },
-    "Perpendicular" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vuông góc"
-          }
-        }
-      }
-    },
-    "Perpendicular bisector of %@%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường trung trực của %@%@"
-          }
-        }
-      }
-    },
-    "Point %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Điểm %@"
-          }
-        }
-      }
-    },
-    "Point%@ on %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Điểm%@ trên %@"
-          }
-        }
-      }
-    },
-    "Polygon %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đa giác %@"
-          }
-        }
-      }
-    },
-    "Radical axis of %@ and %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trục đẳng phương của %@ và %@"
-          }
-        }
-      }
-    },
-    "Reflection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phép đối xứng"
-          }
-        }
-      }
-    },
-    "Rotation" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phép quay"
-          }
-        }
-      }
-    },
-    "Select a circle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn một đường tròn"
-          }
-        }
-      }
-    },
-    "Select a line or circle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn một đường thẳng hoặc đường tròn"
-          }
-        }
-      }
-    },
-    "Select a path with a finite length" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn một đường có độ dài hữu hạn"
-          }
-        }
-      }
-    },
-    "Select a point" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn một điểm"
-          }
-        }
-      }
-    },
-    "Select a polygon" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn một đa giác"
-          }
-        }
-      }
-    },
-    "Select a polygon or circle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn một đa giác hoặc đường tròn"
-          }
-        }
-      }
-    },
-    "Select a straight object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn một đối tượng thẳng"
-          }
-        }
-      }
-    },
-    "Select an arc" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn một cung"
-          }
-        }
-      }
-    },
-    "Select three points" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn ba điểm"
-          }
-        }
-      }
-    },
-    "Select two segments" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn hai đoạn thẳng"
-          }
-        }
-      }
-    },
-    "Sum of %@ and %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tổng của %@ và %@"
-          }
-        }
-      }
-    },
-    "Table" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bảng"
-          }
-        }
-      }
-    },
-    "Table %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bảng %@"
-          }
-        }
-      }
-    },
-    "Table of %@ as %@ moves" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bảng của %@ khi %@ di chuyển"
-          }
-        }
-      }
-    },
-    "Tangent" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiếp tuyến"
-          }
-        }
-      }
-    },
-    "Tangent from %@ to %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiếp tuyến từ %@ đến %@"
-          }
-        }
-      }
-    },
-    "Tangent of %@ at x = %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiếp tuyến của %@ tại x = %@"
-          }
-        }
-      }
-    },
-    "The archive does not contain a construction file." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kho lưu trữ không chứa tệp dựng hình."
-          }
-        }
-      }
-    },
-    "The file does not contain readable XML." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tệp không chứa XML đọc được."
-          }
-        }
-      }
-    },
-    "This file is not a GeoGebra construction." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tệp này không phải là bản dựng GeoGebra."
-          }
-        }
-      }
-    },
-    "Transformed Image" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ảnh biến đổi"
-          }
-        }
-      }
-    },
-    "Translation" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phép tịnh tiến"
-          }
-        }
-      }
-    },
-    "Value %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Giá trị %@"
-          }
-        }
-      }
-    },
-    "Value table for %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bảng giá trị cho %@"
-          }
-        }
-      }
-    },
-    "Vector %@→%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vectơ %@→%@"
-          }
-        }
-      }
-    },
-    "angle" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "góc"
-          }
-        }
-      }
-    },
-    "construction" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dựng hình"
-          }
-        }
-      }
-    },
-    "coordinate system" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "hệ tọa độ"
-          }
-        }
-      }
-    },
-    "image" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ảnh"
-          }
-        }
-      }
-    },
-    "line" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "đường thẳng"
-          }
-        }
-      }
-    },
-    "locus" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "quỹ tích"
-          }
-        }
-      }
-    },
-    "parameter" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tham số"
-          }
-        }
-      }
-    },
-    "ray" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tia"
-          }
-        }
-      }
-    },
-    "segment" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "đoạn thẳng"
-          }
-        }
-      }
-    },
-    "table" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bảng"
-          }
-        }
-      }
-    },
-    "vector" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "vectơ"
-          }
-        }
-      }
-    },
-    "Skipped %@ “%@”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã bỏ qua %@ “%@”."
-          }
-        }
-      }
-    },
-    "Skipped point at infinity “%@”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã bỏ qua điểm ở vô cực “%@”."
-          }
-        }
-      }
-    },
-    "Unsupported %@ for “%@”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ không được hỗ trợ cho “%@”."
-          }
-        }
-      }
-    },
-    "Unsupported angle definition for “%@”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Định nghĩa góc không được hỗ trợ cho “%@”."
-          }
-        }
-      }
-    },
-    "Unsupported command %@ for “%@”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lệnh %@ không được hỗ trợ cho “%@”."
-          }
-        }
-      }
-    },
-    "Unsupported distance for “%@”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Khoảng cách không được hỗ trợ cho “%@”."
-          }
-        }
-      }
-    },
-    "Unsupported function for “%@”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hàm không được hỗ trợ cho “%@”."
-          }
-        }
-      }
-    },
-    "a deflated entry did not expand to its stated size" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mục nén không giãn nở đúng kích thước đã khai báo"
-          }
-        }
-      }
-    },
-    "a stored entry has mismatched sizes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mục lưu trữ có kích thước không khớp"
-          }
-        }
-      }
-    },
-    "an entry name runs past the file" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tên mục vượt quá cuối tệp"
-          }
-        }
-      }
-    },
-    "central directory entry is missing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "thiếu mục thư mục trung tâm"
-          }
-        }
-      }
-    },
-    "entry %@ failed its checksum" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mục %@ không qua được kiểm tra tổng kiểm"
-          }
-        }
-      }
-    },
-    "entry %@ has no local header" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mục %@ không có tiêu đề cục bộ"
-          }
-        }
-      }
-    },
-    "entry %@ runs past the file" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mục %@ vượt quá cuối tệp"
-          }
-        }
-      }
-    },
-    "the archive has no %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kho lưu trữ không có %@"
-          }
-        }
-      }
-    },
-    "transformed object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "đối tượng biến đổi"
-          }
-        }
-      }
-    },
-    "%lld common tangent created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo %lld tiếp tuyến chung"
-          }
-        }
-      }
-    },
-    "%lld intersection created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo %lld giao điểm"
-          }
-        }
-      }
-    },
-    "%lld intersection found" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tìm thấy %lld giao điểm"
-          }
-        }
-      }
-    },
-    "%lld measurement created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo %lld phép đo"
-          }
-        }
-      }
-    },
-    "%lld root found" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tìm thấy %lld nghiệm"
-          }
-        }
-      }
-    },
-    "%lld tangent created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tạo %lld tiếp tuyến"
-          }
-        }
-      }
-    },
-    "Copied %lld object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã sao chép %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Deleted %lld object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã xóa %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Duplicated %lld object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã nhân bản %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Pasted %lld object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã dán %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Script added %lld object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Script đã thêm %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Select %lld point for %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn %lld điểm cho %@"
-          }
-        }
-      }
-    },
-    "Tracing %lld object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang vẽ vết %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Ungrouped %lld object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã tách nhóm %lld đối tượng"
-          }
-        }
-      }
-    },
-    "Point shape updated" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã cập nhật hình dạng điểm"
-          }
-        }
-      }
-    },
-    "Colors updated" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã cập nhật màu"
-          }
-        }
-      }
-    },
-    "Applied to the open sketch immediately and used for newly created objects." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Áp dụng ngay cho bản vẽ đang mở và dùng cho các đối tượng mới tạo."
-          }
-        }
-      }
-    },
-    "%lld input" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld đầu vào"
-          }
-        }
-      }
-    },
-    "%lld inputs" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld đầu vào"
-          }
-        }
-      }
-    },
-    "Angle bisector" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường phân giác"
-          }
-        }
-      }
-    },
-    "Angle marker" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ký hiệu góc"
-          }
-        }
-      }
-    },
-    "Arc on a circle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cung trên đường tròn"
-          }
-        }
-      }
-    },
-    "Arc through three points" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cung qua ba điểm"
-          }
-        }
-      }
-    },
-    "Circle by radius" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường tròn theo bán kính"
-          }
-        }
-      }
-    },
-    "Common tangent" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiếp tuyến chung"
-          }
-        }
-      }
-    },
-    "Constructed intersection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Giao điểm dựng hình"
-          }
-        }
-      }
-    },
-    "Constructed midpoint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trung điểm dựng hình"
-          }
-        }
-      }
-    },
-    "Derivative plot" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đồ thị đạo hàm"
-          }
-        }
-      }
-    },
-    "Drag A, B or C — the midsegment follows." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kéo A, B hoặc C — đường trung bình sẽ thay đổi theo."
-          }
-        }
-      }
-    },
-    "Drag A, B or C — the whole construction follows." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kéo A, B hoặc C — toàn bộ hình dựng sẽ thay đổi theo."
-          }
-        }
-      }
-    },
-    "Integral shading" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tô tích phân"
-          }
-        }
-      }
-    },
-    "Measurement table" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bảng số đo"
-          }
-        }
-      }
-    },
-    "Parallel line" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường song song"
-          }
-        }
-      }
-    },
-    "Perpendicular bisector" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường trung trực"
-          }
-        }
-      }
-    },
-    "Perpendicular line" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường vuông góc"
-          }
-        }
-      }
-    },
-    "Point on an object" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Điểm trên một đối tượng"
-          }
-        }
-      }
-    },
-    "Polygon interior" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Miền trong đa giác"
-          }
-        }
-      }
-    },
-    "Radical axis" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trục đẳng phương"
-          }
-        }
-      }
-    },
-    "Tangent line" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đường tiếp tuyến"
-          }
-        }
-      }
-    },
-    "Value table" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bảng giá trị"
-          }
-        }
-      }
-    },
-    "Vector difference" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiệu vectơ"
-          }
-        }
-      }
-    },
-    "Vector sum" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tổng vectơ"
-          }
-        }
-      }
-    },
-    "The archive is larger than this build will read." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kho lưu trữ lớn hơn mức bản dựng này sẽ đọc."
-          }
-        }
-      }
-    },
-    "Function Plot" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đồ thị hàm số"
-          }
-        }
-      }
-    },
-    "Show arrows" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiện mũi tên"
-          }
-        }
-      }
-    },
-    "Show ticks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiện vạch chia"
           }
         }
       }
