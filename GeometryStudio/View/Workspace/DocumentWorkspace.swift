@@ -151,6 +151,7 @@ struct DocumentWorkspace: View {
                 RecoveryStore.discard(for: identity)
             } else if response == .alertFirstButtonReturn {
                 RecoveryStore.discard(for: identity)
+                discardRestoredDocument()
             }
             pendingRecovery = nil
             return
@@ -188,6 +189,28 @@ struct DocumentWorkspace: View {
             alert.beginSheetModal(for: window) { response in
                 continuation.resume(returning: response)
             }
+        }
+    }
+
+    /// Throws away any unsaved content the system restored for this window after
+    /// a crash or force quit. A file-backed sketch returns to its saved file; an
+    /// untitled sketch returns to a fresh blank document.
+    @MainActor
+    private func discardRestoredDocument() {
+        if let url = configuration?.fileURL {
+            // Reloading is best-effort: leave the window alone if the file cannot be read.
+            guard let data = try? Data(contentsOf: url),
+                  let snapshot = try? SketchSnapshot.decode(from: data) else {
+                return
+            }
+            model.adopt(snapshot.sketch)
+            if document.sketch != snapshot.sketch {
+                document.sketch = snapshot.sketch
+            }
+        } else {
+            let blank = SketchModel.blankDocument(settings: AppPreferences.canvasSettings())
+            model.adopt(blank)
+            document.sketch = blank
         }
     }
 
