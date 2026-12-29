@@ -309,7 +309,8 @@ extension ScriptCompletion {
     /// `name:(x, y)`) and infers what the expression builds from its first
     /// token.
     private static func binding(in line: String) -> ScriptObjectSummary? {
-        let content = lineWithoutComment(line).trimmingCharacters(in: .whitespaces)
+        let content = lineWithoutComment(line)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         guard let first = content.first, isIdentifierStart(first) else {
             return nil
         }
