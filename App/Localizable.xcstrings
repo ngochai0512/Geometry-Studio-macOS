@@ -6693,18 +6693,6 @@
         }
       }
     },
-    "More Tools" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thêm công cụ"
-          }
-        }
-      }
-    },
     "Move %@" : {
       "extractionState" : "manual",
       "localizations" : {
