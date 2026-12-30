@@ -33,7 +33,7 @@ struct DocumentWorkspace: View {
 
     var body: some View {
         ContentView(model: model, scriptDraftKey: identity.key)
-            .frame(minWidth: 900, minHeight: 620)
+            .frame(minWidth: 1080, minHeight: 620)
             .focusedSceneValue(\.sketchModel, model)
             .background {
                 HostingWindowReader { window in

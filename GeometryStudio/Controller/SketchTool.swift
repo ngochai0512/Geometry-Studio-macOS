@@ -40,6 +40,19 @@ enum SketchTool: String, CaseIterable, Identifiable {
             return String(localized: "Text")
         }
     }
+    /// Asset-catalog image name for tools with custom artwork; nil uses `symbol`.
+    var assetName: String? {
+        switch self {
+        case .point:
+            return "ToolPoint"
+        case .segment:
+            return "ToolSegment"
+        case .ray:
+            return "ToolRay"
+        default:
+            return nil
+        }
+    }
     var symbol: String {
         switch self {
         case .select:
@@ -53,7 +66,7 @@ enum SketchTool: String, CaseIterable, Identifiable {
         case .ray:
             return "arrow.up.right"
         case .line:
-            return "arrow.down.left.and.arrow.up.right"
+            return "line.diagonal"
         case .circle:
             return "circle"
         case .polygon:

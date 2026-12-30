@@ -4,11 +4,20 @@ import SwiftUI
 import AppKit
 import Combine
 
-/// The six high-frequency tools shown in the centered default strip.
-private let primaryTools: [SketchTool] = [.select, .pan, .point, .segment, .line, .circle]
-/// Secondary tools in the More Tools menu, and hidden individually
-/// customizable items so Customize Toolbar can add them back.
-private let overflowTools: [SketchTool] = [.ray, .polygon, .angle, .text]
+/// Every drawing tool shown directly in the centered strip, in display order:
+/// the six primary tools first, then the four that used to sit in More Tools.
+private let stripTools: [SketchTool] = [
+    .select,
+    .pan,
+    .point,
+    .segment,
+    .line,
+    .circle,
+    .ray,
+    .polygon,
+    .angle,
+    .text
+]
 
 extension ContentView {
 
@@ -71,58 +80,30 @@ extension ContentView {
         }
     }
 
-    /// The centered tool strip: six primary toggles, the More Tools menu and
-    /// hidden individual items for the secondary tools so Customize Toolbar can
-    /// restore any of them.
+    /// The centered tool strip: one toggle per drawing tool, all inline so
+    /// there is no More Tools (three-dot) menu.
     @ToolbarContentBuilder
     private var toolsToolbarContent: some CustomizableToolbarContent {
-        ForEach(primaryTools) { tool in
+        ForEach(stripTools) { tool in
             ToolbarItem(id: "tool.\(tool.rawValue)", placement: .principal, showsByDefault: true) {
                 toolToggle(tool)
             }
-        }
-
-        ToolbarItem(id: "moreTools", placement: .principal, showsByDefault: true) {
-            moreToolsMenu
         }
     }
 
     /// Builds one tool toggle whose highlight follows the active tool.
     private func toolToggle(_ tool: SketchTool) -> some View {
         Toggle(isOn: toolBinding(tool)) {
-            Label(tool.title, systemImage: tool.symbol)
+            Label {
+                Text(tool.title)
+            } icon: {
+                ToolIcon(tool: tool)
+            }
         }
         .toggleStyle(.button)
         .help("\(tool.title) (\(String(tool.shortcut.character)))")
         // Toolbar content caches its selected look; rebuild it when the
         // active tool changes so the highlight follows the model.
-        .id(model.tool)
-    }
-
-    /// Lists the secondary drawing tools; the label shows the active secondary
-    /// tool's symbol when one is selected.
-    private var moreToolsMenu: some View {
-        let active = overflowTools.contains(model.tool) ? model.tool : nil
-        return Menu {
-            ForEach(overflowTools) { tool in
-                Button {
-                    model.tool = tool
-                } label: {
-                    Label {
-                        Text(verbatim: tool.title)
-                    } icon: {
-                        Image(systemName: tool.symbol)
-                    }
-                }
-            }
-        } label: {
-            Label {
-                Text(verbatim: active?.title ?? String(localized: "More Tools"))
-            } icon: {
-                Image(systemName: active?.symbol ?? "ellipsis.circle")
-            }
-        }
-        .help(Text(verbatim: String(localized: "More Tools")))
         .id(model.tool)
     }
 
@@ -389,6 +370,36 @@ struct ZoomMenuButton: View {
     /// space before the percent sign still read correctly.
     private func zoomPercent(_ percent: Double) -> String {
         (percent / 100).formatted(.percent.precision(.fractionLength(0)))
+    }
+}
+
+/// Draws a tool's custom artwork when it has an asset, otherwise its SF Symbol.
+struct ToolIcon: View {
+    let tool: SketchTool
+    /// An optional square box, in points, to fit the custom artwork into. A nil
+    /// size keeps the artwork's drawn size, which is how the tool strip shows
+    /// it: the point ring is drawn at 8 pt and the diagonal segment and ray at
+    /// 19 pt, so scaling them all to one box would thicken the ring's stroke.
+    var size: CGFloat? = nil
+
+    var body: some View {
+        if let assetName = tool.assetName {
+            if let size {
+                Image(assetName)
+                    .renderingMode(.template)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: size, height: size)
+                    .accessibilityHidden(true)
+            } else {
+                Image(assetName)
+                    .renderingMode(.template)
+                    .accessibilityHidden(true)
+            }
+        } else {
+            Image(systemName: tool.symbol)
+        }
     }
 }
 

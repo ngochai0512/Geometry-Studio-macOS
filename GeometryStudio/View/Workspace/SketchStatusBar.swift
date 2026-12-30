@@ -16,10 +16,14 @@ struct SketchStatusBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Label(model.tool.title, systemImage: model.tool.symbol)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            Label {
+                Text(model.tool.title)
+            } icon: {
+                ToolIcon(tool: model.tool, size: 13)
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
             Text(verbatim: model.tool.hint)
                 .font(.caption)
                 .foregroundStyle(.secondary)
