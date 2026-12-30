@@ -1,4 +1,4 @@
-// Inspector actions: visibility, ordering, animation, tracing and delete.
+// Inspector actions: visibility, ordering, animation and tracing.
 
 import SwiftUI
 
@@ -19,9 +19,6 @@ extension InspectorView {
                     actionButton("Labels", "textformat.abc") {
                         model.toggleLabels(for: model.selection)
                     }
-                    actionButton("Duplicate", "plus.square.on.square") {
-                        model.duplicateSelection()
-                    }
                     actionButton(lockLabel, selectionIsLocked ? "lock.open" : "lock") {
                         model.toggleLockSelection()
                     }
@@ -41,9 +38,6 @@ extension InspectorView {
                     }
                     .disabled(!model.canGroupSelection && !model.canUngroupSelection)
                     .help("Group the selection as one, or ungroup it")
-                    actionButton("Delete", "trash", role: .destructive) {
-                        model.deleteSelection()
-                    }
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
