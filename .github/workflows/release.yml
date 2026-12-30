@@ -224,10 +224,11 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             TAGS+=(--prerelease)
           fi
+          # Bash 3.2 treats an empty array expansion as unbound under set -u.
           gh release create "$GITHUB_REF_NAME" \
             build/GeometryStudio-*.zip \
             build/GeometryStudio-*.dmg \
             build/checksums.txt \
             --title "Geometry Studio ${GITHUB_REF_NAME#v}" \
             "${NOTES[@]}" \
-            "${TAGS[@]}"
+            ${TAGS[@]+"${TAGS[@]}"}
