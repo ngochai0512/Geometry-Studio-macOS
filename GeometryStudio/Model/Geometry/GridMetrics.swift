@@ -47,6 +47,8 @@ enum GridMetrics {
     static let boldMinorGridOpacity: Double = 0.34
     static let boldMajorGridOpacity: Double = 0.60
     static let axisGridOpacity: Double = 0.82
+    /// Axis ticks use full-strength ink so they read clearly against the grid.
+    static let axisTickOpacity: Double = 0.95
     static let coordinateGridOpacity: Double = 0.16
     static let coordinateAxisOpacity: Double = 0.55
 
@@ -59,9 +61,14 @@ enum GridMetrics {
     static let axisArrowTickClearance: Double = 2
 
     /// Half-lengths of the ticks across the axes, in points: minor ticks are
-    /// shorter, major ticks longer and slightly thicker.
-    static let minorTickHalfLength: Double = 3
-    static let majorTickHalfLength: Double = 5
+    /// shorter, major ticks longer. Both are generous enough to stand out from
+    /// the grid at normal zoom.
+    static let minorTickHalfLength: Double = 5
+    static let majorTickHalfLength: Double = 8
+    /// Device-pixel widths of the axis ticks, so both tiers stay clearly heavier
+    /// than a one-pixel minor grid line.
+    static let minorTickWidthPixels: Double = 2
+    static let majorTickWidthPixels: Double = 3
 
     // MARK: - device pixels
 

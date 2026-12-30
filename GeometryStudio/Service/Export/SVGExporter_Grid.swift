@@ -203,14 +203,14 @@ extension SVGExporter {
         let attributes: [(String, String)] = [
             ("fill", "none"),
             ("stroke", hex(RGBA.ink)),
-            ("stroke-opacity", opacity(GridMetrics.axisGridOpacity))
+            ("stroke-opacity", opacity(GridMetrics.axisTickOpacity))
         ]
         var parts: [String] = []
         if !minor.isEmpty {
-            parts.append(element("path", [("d", minor)] + attributes + [("stroke-width", "0.7")]))
+            parts.append(element("path", [("d", minor)] + attributes + [("stroke-width", "1.1")]))
         }
         if !major.isEmpty {
-            parts.append(element("path", [("d", major)] + attributes + [("stroke-width", "1.2")]))
+            parts.append(element("path", [("d", major)] + attributes + [("stroke-width", "1.6")]))
         }
         return parts
     }

@@ -81,7 +81,9 @@ extension SketchCanvas {
                 top = size.height - half * 2
             }
             let rect = verticalRuleRect(x: sx,
-                                        widthPixels: tick.major ? axisWidthPixels : 1,
+                                        widthPixels: tick.major
+                                            ? GridMetrics.majorTickWidthPixels
+                                            : GridMetrics.minorTickWidthPixels,
                                         y: top, height: half * 2)
             if tick.major {
                 major.addRect(rect)
@@ -112,7 +114,9 @@ extension SketchCanvas {
                 left = size.width - half * 2
             }
             let rect = horizontalRuleRect(y: sy,
-                                          widthPixels: tick.major ? axisWidthPixels : 1,
+                                          widthPixels: tick.major
+                                              ? GridMetrics.majorTickWidthPixels
+                                              : GridMetrics.minorTickWidthPixels,
                                           x: left, width: half * 2)
             if tick.major {
                 major.addRect(rect)
@@ -120,7 +124,7 @@ extension SketchCanvas {
                 minor.addRect(rect)
             }
         }
-        let color = opaqueGridColor(palette.ink, alpha: GridMetrics.axisGridOpacity)
+        let color = opaqueGridColor(palette.ink, alpha: GridMetrics.axisTickOpacity)
         context.fill(minor, with: .color(color))
         context.fill(major, with: .color(color))
     }

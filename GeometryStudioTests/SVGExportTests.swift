@@ -103,13 +103,13 @@ struct SVGExportTests {
         withTicks.axesTicks = true
         let shown = SVGExporter(objects: [], settings: withTicks,
                                 size: CGSize(width: 400, height: 300)).svg()
-        #expect(shown.contains("stroke-width=\"0.7\""))
-        #expect(shown.contains("stroke-width=\"1.2\""))
+        #expect(shown.contains("stroke-width=\"1.1\""))
+        #expect(shown.contains("stroke-width=\"1.6\""))
         withTicks.axesTicks = false
         let hidden = SVGExporter(objects: [], settings: withTicks,
                                  size: CGSize(width: 400, height: 300)).svg()
-        #expect(!hidden.contains("stroke-width=\"0.7\""))
-        #expect(!hidden.contains("stroke-width=\"1.2\""))
+        #expect(!hidden.contains("stroke-width=\"1.1\""))
+        #expect(!hidden.contains("stroke-width=\"1.6\""))
     }
 
     /// Verifies that every point shape has a distinct, well-formed export and
