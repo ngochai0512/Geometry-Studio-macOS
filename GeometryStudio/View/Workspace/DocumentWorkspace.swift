@@ -21,6 +21,8 @@ struct DocumentWorkspace: View {
     /// Identifies this workspace in `OpenWorkspaces` for as long as its window
     /// or tab is open.
     @State private var workspaceToken = UUID()
+    /// The window hosting this workspace, so Discard can clear its edited state.
+    @State private var hostWindow: NSWindow?
 
     /// Creates the workspace for one document, building the model once from
     /// `document.sketch` and keeping it in `@State` for the window's lifetime.
@@ -33,6 +35,14 @@ struct DocumentWorkspace: View {
         ContentView(model: model, scriptDraftKey: identity.key)
             .frame(minWidth: 900, minHeight: 620)
             .focusedSceneValue(\.sketchModel, model)
+            .background {
+                HostingWindowReader { window in
+                    hostWindow = window
+                }
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
             .onAppear {
                 // The window's undo manager is the only undo stack; Edit > Undo
                 // and the document's edited state both read it.
@@ -151,7 +161,18 @@ struct DocumentWorkspace: View {
                 RecoveryStore.discard(for: identity)
             } else if response == .alertFirstButtonReturn {
                 RecoveryStore.discard(for: identity)
-                discardRestoredDocument()
+                if configuration?.fileURL != nil {
+                    discardRestoredFile()
+                } else {
+                    // Keep the recovered window but replace its contents with a
+                    // clean blank sketch.
+                    let blank = SketchModel.blankDocument(settings: AppPreferences.canvasSettings())
+                    model.adopt(blank)
+                    if document.sketch != blank {
+                        document.sketch = blank
+                    }
+                }
+                clearEditedStateAfterDiscard()
             }
             pendingRecovery = nil
             return
@@ -192,25 +213,45 @@ struct DocumentWorkspace: View {
         }
     }
 
-    /// Throws away any unsaved content the system restored for this window after
-    /// a crash or force quit. A file-backed sketch returns to its saved file; an
-    /// untitled sketch returns to a fresh blank document.
+    /// Reloads a saved sketch from disk when Discard is chosen, throwing away any
+    /// unsaved content the system restored for its window. Reloading is
+    /// best-effort: an unreadable file leaves the window alone.
     @MainActor
-    private func discardRestoredDocument() {
-        if let url = configuration?.fileURL {
-            // Reloading is best-effort: leave the window alone if the file cannot be read.
-            guard let data = try? Data(contentsOf: url),
-                  let snapshot = try? SketchSnapshot.decode(from: data) else {
-                return
+    private func discardRestoredFile() {
+        guard let url = configuration?.fileURL,
+              let data = try? Data(contentsOf: url),
+              let snapshot = try? SketchSnapshot.decode(from: data) else {
+            return
+        }
+        model.adopt(snapshot.sketch)
+        if document.sketch != snapshot.sketch {
+            document.sketch = snapshot.sketch
+        }
+    }
+
+    /// Clears the window's edited state after a discarded recovery. Writing the
+    /// replacement document marks it edited, and removing the undo actions does
+    /// not update SwiftUI's edited flag by itself, so clear it once the change
+    /// has settled too.
+    @MainActor
+    private func clearEditedStateAfterDiscard() {
+        if let windowUndoManager {
+            MainActor.assumeIsolated {
+                windowUndoManager.removeAllActions()
             }
-            model.adopt(snapshot.sketch)
-            if document.sketch != snapshot.sketch {
-                document.sketch = snapshot.sketch
+        }
+        let window = hostWindow
+            ?? NSApp.keyWindow
+            ?? NSApp.windows.first(where: { $0.isVisible && $0.styleMask.contains(.titled) })
+        window?.isDocumentEdited = false
+        Task { @MainActor [weak window] in
+            // Let SwiftUI finish observing the replacement, then keep the
+            // edited flag off as its own updates settle.
+            for delay in [50, 200, 500] {
+                // Cancellation simply stops the remaining clears.
+                try? await Task.sleep(for: .milliseconds(delay))
+                window?.isDocumentEdited = false
             }
-        } else {
-            let blank = SketchModel.blankDocument(settings: AppPreferences.canvasSettings())
-            model.adopt(blank)
-            document.sketch = blank
         }
     }
 
