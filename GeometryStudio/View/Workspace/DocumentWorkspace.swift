@@ -226,6 +226,9 @@ struct DocumentWorkspace: View {
         guard !model.document.objects.isEmpty || configuration?.fileURL != nil else {
             return
         }
+        // Remember when this edit's quiet period began so a later file save can
+        // suppress the duplicate checkpoint.
+        let editStartedAt = Date()
         do {
             try await Task.sleep(for: .seconds(5))
         } catch {
@@ -233,6 +236,11 @@ struct DocumentWorkspace: View {
             return
         }
         guard !Task.isCancelled else {
+            return
+        }
+        // Drop a checkpoint when the file already changed after the last edit,
+        // because the system saved those edits to disk.
+        if let modified = fileModifiedDate(), modified >= editStartedAt {
             return
         }
         let checkpoint = RecoveryCheckpoint(savedAt: Date(),

@@ -12,7 +12,13 @@ final class ScriptWindowController: NSObject, NSWindowDelegate {
     private let draftKey: String?
     private var window: NSWindow?
     private var draft: String?
+    /// The draft last written to UserDefaults, so closing an unchanged editor
+    /// does not write the same text again.
+    private var savedDraft: String?
     private var hasContent = false
+    /// Debounces draft persistence while the user types instead of writing to
+    /// UserDefaults on every keystroke.
+    private var draftSaveTask: Task<Void, Never>?
 
     /// Creates a controller for one sketch model and optional document
     /// identity used to restore the saved draft across launches.
@@ -21,6 +27,7 @@ final class ScriptWindowController: NSObject, NSWindowDelegate {
         self.draftKey = draftKey
         if let draftKey {
             draft = AppPreferences.scriptDraft(for: draftKey)
+            savedDraft = draft
         }
         super.init()
     }
@@ -38,9 +45,7 @@ final class ScriptWindowController: NSObject, NSWindowDelegate {
                 get: { [weak self] in self?.draft ?? "" },
                 set: { [weak self] in
                     self?.draft = $0
-                    if let key = self?.draftKey {
-                        AppPreferences.saveScriptDraft($0, for: key)
-                    }
+                    self?.scheduleDraftSave()
                 }
             )
             let content = ScriptSheet(
@@ -61,10 +66,42 @@ final class ScriptWindowController: NSObject, NSWindowDelegate {
         window?.close()
     }
 
-    /// Releases the hosting view and editor resources when the window closes.
+    /// Releases the hosting view and editor resources when the window closes,
+    /// flushing any debounced draft first so reopening restores the latest text.
     func windowWillClose(_ notification: Notification) {
+        flushDraft()
         window?.contentView = nil
         hasContent = false
+    }
+
+    /// Schedules a draft write after a short pause so keystrokes coalesce into
+    /// one UserDefaults write; a newer edit cancels the previous wait.
+    private func scheduleDraftSave() {
+        draftSaveTask?.cancel()
+        draftSaveTask = Task { @MainActor [weak self] in
+            // A cancelled wait means a newer edit owns the next save.
+            try? await Task.sleep(for: .milliseconds(400))
+            guard let self, !Task.isCancelled else {
+                return
+            }
+            self.saveDraftNow()
+        }
+    }
+
+    /// Writes the current draft immediately and clears any pending debounce.
+    private func flushDraft() {
+        draftSaveTask?.cancel()
+        draftSaveTask = nil
+        saveDraftNow()
+    }
+
+    /// Writes the draft when it differs from the last saved text.
+    private func saveDraftNow() {
+        guard let draftKey, let draft, draft != savedDraft else {
+            return
+        }
+        AppPreferences.saveScriptDraft(draft, for: draftKey)
+        savedDraft = draft
     }
 
     /// Builds the standard titled window the first time it is needed.

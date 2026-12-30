@@ -410,12 +410,17 @@ enum AppPreferences {
 
     /// Records the file-backed sketch that is open. Passing nil, or a path
     /// inside the Trash, clears the record instead, so a deleted file is not
-    /// reopened on the next launch.
+    /// reopened on the next launch. Writing the same path again is skipped so a
+    /// launch with a restored window does not rewrite the preference needlessly.
     static func recordLastDocument(path: String?, in defaults: UserDefaults = .standard) {
         guard let path, !isInTrash(path) else {
-            defaults.removeObject(forKey: Keys.lastDocumentPath)
+            if defaults.object(forKey: Keys.lastDocumentPath) != nil {
+                defaults.removeObject(forKey: Keys.lastDocumentPath)
+            }
             return
         }
-        defaults.set(path, forKey: Keys.lastDocumentPath)
+        if defaults.string(forKey: Keys.lastDocumentPath) != path {
+            defaults.set(path, forKey: Keys.lastDocumentPath)
+        }
     }
 }
