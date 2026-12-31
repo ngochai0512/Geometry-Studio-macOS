@@ -3,10 +3,11 @@
 import AppKit
 import SwiftUI
 
-/// Restores document windows and tab groups across launches.
+/// Configures app-wide window and document launch behavior.
 private final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Enables native window tabs before the first document window exists and
-    /// stamps the launch time for the one-time reopen of the last sketch.
+    /// stamps the launch time for the one-time file-picker prompt. Window
+    /// restoration was already cleared in `main.swift` before scenes start.
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = true
         MainActor.assumeIsolated {
@@ -14,10 +15,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Opts into secure state restoration, which macOS needs to save windows
-    /// and their tab groups.
+    /// Keeps macOS from restoring the previous file window at launch, so the
+    /// app starts with the Open picker instead of reopening an old sketch.
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
-        true
+        false
     }
 
     /// Clears recovery checkpoints on a normal exit. A checkpoint that survives
@@ -48,7 +49,7 @@ struct GeometryStudioApp: App {
         .defaultSize(width: 1320, height: 860)
         .windowToolbarStyle(.unified)
         .windowResizability(.contentMinSize)
-        .restorationBehavior(.automatic)
+        .restorationBehavior(.disabled)
         .commands {
             SketchCommands()
         }

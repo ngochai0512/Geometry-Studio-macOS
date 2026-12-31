@@ -3,6 +3,28 @@
 import AppKit
 import Foundation
 
+/// Removes saved window state and disables window restoration before SwiftUI
+/// starts its scenes, so launch always begins with a fresh document placeholder
+/// and the file picker instead of restoring the previous sketch.
+private func resetDocumentLaunchState() {
+    UserDefaults.standard.set(false, forKey: "NSQuitAlwaysKeepsWindows")
+    guard let bundleID = Bundle.main.bundleIdentifier else {
+        return
+    }
+    let library = FileManager.default.urls(for: .libraryDirectory,
+                                           in: .userDomainMask).first
+    let state = library?.appending(path: "Saved Application State",
+                                   directoryHint: .isDirectory)
+        .appending(path: "\(bundleID).savedState", directoryHint: .isDirectory)
+    // Best-effort: nothing to clear or a locked folder simply skips this launch.
+    guard let state else {
+        return
+    }
+    try? FileManager.default.removeItem(at: state)
+}
+
+resetDocumentLaunchState()
+
 // A normal launch opens the sketch window. In a debug build only, two headless
 // flags exist: --screenshot draws one or more scenes without taking focus,
 // saves PNGs and exits; --stress times evaluation of a synthetic sketch and

@@ -113,7 +113,6 @@ enum AppPreferences {
         static let onboardingCompleted = "onboarding.completed"
         static let haptics = "interaction.haptics"
         static let defaultDocumentFormat = "documents.defaultFormat"
-        static let lastDocumentPath = "documents.lastPath"
         static let language = "app.language"
         static let scriptingEnabled = "script.enabled"
         static let scriptSuggestionsEnabled = "script.suggestionsEnabled"
@@ -390,37 +389,5 @@ enum AppPreferences {
     static func saveDefaultDocumentFormat(_ format: DefaultDocumentFormat,
                                           to defaults: UserDefaults = .standard) {
         defaults.set(format.rawValue, forKey: Keys.defaultDocumentFormat)
-    }
-
-    /// The path of the file-backed sketch that was last open, so a launch with
-    /// no restored window can reopen it. Untitled sketches are not recorded,
-    /// because reopening them would lose the distinction from a new sketch.
-    static func lastDocumentPath(from defaults: UserDefaults = .standard) -> String? {
-        defaults.string(forKey: Keys.lastDocumentPath)
-    }
-
-    /// Reports whether `path` lies inside a Trash folder (`~/.Trash` or a
-    /// volume's `.Trashes`). A deleted sketch waits there until the Trash is
-    /// emptied, so it still exists on disk but must never be reopened as the
-    /// last document.
-    static func isInTrash(_ path: String) -> Bool {
-        let components = (path as NSString).pathComponents
-        return components.contains(".Trash") || components.contains(".Trashes")
-    }
-
-    /// Records the file-backed sketch that is open. Passing nil, or a path
-    /// inside the Trash, clears the record instead, so a deleted file is not
-    /// reopened on the next launch. Writing the same path again is skipped so a
-    /// launch with a restored window does not rewrite the preference needlessly.
-    static func recordLastDocument(path: String?, in defaults: UserDefaults = .standard) {
-        guard let path, !isInTrash(path) else {
-            if defaults.object(forKey: Keys.lastDocumentPath) != nil {
-                defaults.removeObject(forKey: Keys.lastDocumentPath)
-            }
-            return
-        }
-        if defaults.string(forKey: Keys.lastDocumentPath) != path {
-            defaults.set(path, forKey: Keys.lastDocumentPath)
-        }
     }
 }

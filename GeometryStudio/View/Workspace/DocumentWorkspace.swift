@@ -2,6 +2,7 @@
 
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct DocumentWorkspace: View {
     var document: SketchFileDocument
@@ -40,6 +41,9 @@ struct DocumentWorkspace: View {
             .background {
                 HostingWindowReader { window in
                     hostWindow = window
+                    // Never let this document window be restored on a later
+                    // launch; launch always starts from a fresh placeholder.
+                    window?.isRestorable = false
                 }
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)
@@ -72,13 +76,6 @@ struct DocumentWorkspace: View {
             .task {
                 restoreUntitledIdentityIfNeeded()
                 await prepareWorkspace()
-            }
-            .onChange(of: configuration?.fileURL) { _, url in
-                // A Save As gives the window a new path; remember it so the next
-                // launch reopens the file the sketch now lives in.
-                if let url {
-                    AppPreferences.recordLastDocument(path: url.path)
-                }
             }
             .task(id: model.document) {
                 await checkpointAfterEdits()
@@ -146,11 +143,6 @@ struct DocumentWorkspace: View {
         // the user creates later with ⌘N can never reopen the old file or be
         // closed as if it were the placeholder.
         let isLaunchWindow = LaunchReopen.claimForLaunch()
-        // Remember the file so the next launch can reopen it; an untitled
-        // window keeps the previous record rather than clearing it.
-        if let url = configuration?.fileURL {
-            AppPreferences.recordLastDocument(path: url.path)
-        }
         let checkpoint = RecoveryStore.load(for: identity)
         if let checkpoint,
            RecoveryStore.shouldOffer(checkpoint,
@@ -180,7 +172,7 @@ struct DocumentWorkspace: View {
             return
         }
         if isLaunchWindow {
-            await reopenLastDocumentIfAppropriate()
+            await promptForDocumentIfAppropriate()
         }
     }
 
@@ -296,45 +288,57 @@ struct DocumentWorkspace: View {
         }
     }
 
-    /// Reopens the last file-backed sketch for the window that appeared at app
-    /// launch (`prepareWorkspace` already claimed the launch reopen for it).
-    /// The reopen is skipped when the placeholder is no longer the only open
-    /// workspace, so a document the user created in the meantime — a new window
-    /// or a new tab of the same window — is never replaced. The placeholder
-    /// window closes only after the reopened document exists.
+    /// Offers the file picker for the blank launch window so the user chooses a
+    /// sketch instead of the app reopening the last document automatically.
+    /// Cancelling leaves the blank sketch open; a picked file opens in its own
+    /// window and this placeholder closes.
     @MainActor
-    private func reopenLastDocumentIfAppropriate() async {
+    private func promptForDocumentIfAppropriate() async {
         guard configuration?.fileURL == nil,
               model.document.objects.isEmpty,
               model.document.customTools.isEmpty else {
             return
         }
-        guard let path = AppPreferences.lastDocumentPath(),
-              !AppPreferences.isInTrash(path),
-              FileManager.default.fileExists(atPath: path) else {
-            // A record for a deleted or trashed sketch must not be retried on
-            // every launch: a file in the Trash still exists at its old path.
-            AppPreferences.recordLastDocument(path: nil)
-            return
-        }
-        // Let window restoration finish before checking for other documents.
-        try? await Task.sleep(for: .seconds(1))  // A cancelled wait just skips the reopen.
-        guard !Task.isCancelled else {
-            return
-        }
         guard OpenWorkspaces.count <= 1 else {
             return
         }
-        do {
-            try await openDocument(at: URL(filePath: path))
-        } catch {
-            // Leave the blank sketch open; the file may have moved or the system
-            // may have refused it, and File > Open still works.
+        guard let url = await presentOpenPanel() else {
             return
         }
-        // The reopened document has its own window or tab, so this placeholder
-        // goes; it is still the only workspace that existed at launch.
+        do {
+            try await openDocument(at: url)
+        } catch {
+            // Leave the blank sketch open; File > Open still works.
+            return
+        }
+        // The opened document has its own window or tab, so this placeholder goes.
         dismiss()
+    }
+
+    /// Presents the native Open panel for `.gso` and `.ggb` files, returning the
+    /// chosen URL or nil when cancelled.
+    @MainActor
+    private func presentOpenPanel() async -> URL? {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.geometryStudioArchive, .geoGebraArchive]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        let window = hostWindow
+            ?? NSApp.keyWindow
+            ?? NSApp.windows.first(where: { $0.isVisible && $0.styleMask.contains(.titled) })
+        guard let window else {
+            return panel.runModal() == .OK ? panel.url : nil
+        }
+        // A sheet is already asking for the window's attention; skip this launch.
+        guard window.attachedSheet == nil else {
+            return nil
+        }
+        return await withCheckedContinuation { continuation in
+            panel.beginSheetModal(for: window) { response in
+                continuation.resume(returning: response == .OK ? panel.url : nil)
+            }
+        }
     }
 
     /// The file's modification date, or nil for an untitled window.
