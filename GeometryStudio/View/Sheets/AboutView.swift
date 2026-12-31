@@ -32,7 +32,7 @@ struct AboutView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 20)
-                Text("Copyright © 2026 Ngoc Hari. Developed by a Hanoian student. Released under the GPLv3.")
+                Text(verbatim: Copyright.notice(year: Copyright.year()))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

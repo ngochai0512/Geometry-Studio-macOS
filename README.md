@@ -74,6 +74,6 @@ Core sketching, constructions, measurements, transforms, graphing, animation, pr
 
 ## Credits
 
-© 2026 Ngoc Hari. Developed by a Hanoian student. Released under the [GPLv3](LICENSE).
+© Ngoc Hari. Developed by a Hanoian student. Released under the [GPLv3](LICENSE).
 
 App icon artwork uses SVG resources from [SVG Repo](https://www.svgrepo.com).

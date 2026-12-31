@@ -3707,17 +3707,6 @@
         }
       }
     },
-    "Copyright © 2026 Ngoc Hari. Developed by a Hanoian student. Released under the GPLv3." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bản quyền © 2026 Ngoc Hari. Được phát triển bởi một học sinh Hà Nội. Phát hành theo giấy phép GPLv3."
-          }
-        }
-      }
-    },
     "Could not add Geometry Studio to your login items. Move the app to Applications and try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12459,6 +12448,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mỗi thao tác script dùng một phím mặc định. Thay đổi áp dụng ngay cho Script View."
+          }
+        }
+      }
+    },
+    "Copyright © %lld Ngoc Hari. Developed by a Hanoian student. Released under the GPLv3." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản quyền © %lld Ngoc Hari. Được phát triển bởi một học sinh Hà Nội. Phát hành theo giấy phép GPLv3."
           }
         }
       }

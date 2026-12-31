@@ -77,6 +77,7 @@
 		97187B7181DAA305D2B558ED /* Script.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18143FEAC520A2424C7F500C /* Script.swift */; };
 		978939C66420579087FED7BC /* GeometryEval_Measurements.swift in Sources */ = {isa = PBXBuildFile; fileRef = A568BF13A37FFFC5B995D640 /* GeometryEval_Measurements.swift */; };
 		9C745A89309EA3C1772A8E6D /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88DA5C17130A38A7305EE99A /* Strings.swift */; };
+		AB12CD34EF5600000000070E /* Copyright.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000060E /* Copyright.swift */; };
 		AB12CD34EF56000000000704 /* Strings_Help.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000604 /* Strings_Help.swift */; };
 		AB12CD34EF56000000000703 /* Strings_Script.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000603 /* Strings_Script.swift */; };
 		AB12CD34EF56000000000702 /* Strings_Undo.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000602 /* Strings_Undo.swift */; };
@@ -283,6 +284,7 @@
 		78D19522C4B0303D4FFE592F /* GeometryEval_Constructions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryEval_Constructions.swift; sourceTree = "<group>"; };
 		854D8A97208F6AF3CD7F0F9F /* SketchModel_ToolActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_ToolActions.swift; sourceTree = "<group>"; };
 		88DA5C17130A38A7305EE99A /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
+		AB12CD34EF5600000000060E /* Copyright.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Copyright.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000604 /* Strings_Help.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings_Help.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000603 /* Strings_Script.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings_Script.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000602 /* Strings_Undo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings_Undo.swift; sourceTree = "<group>"; };
@@ -529,6 +531,7 @@
 			isa = PBXGroup;
 			children = (
 				88DA5C17130A38A7305EE99A /* Strings.swift */,
+				AB12CD34EF5600000000060E /* Copyright.swift */,
 				AB12CD34EF56000000000604 /* Strings_Help.swift */,
 				AB12CD34EF56000000000603 /* Strings_Script.swift */,
 				AB12CD34EF56000000000602 /* Strings_Undo.swift */,
@@ -1097,6 +1100,7 @@
 				AE06DF9EC9DFF11E39E69E3F /* SketchTool.swift in Sources */,
 				F9555411C5DAC348B8963C59 /* StressRunner.swift in Sources */,
 				9C745A89309EA3C1772A8E6D /* Strings.swift in Sources */,
+				AB12CD34EF5600000000070E /* Copyright.swift in Sources */,
 				AB12CD34EF56000000000704 /* Strings_Help.swift in Sources */,
 				AB12CD34EF56000000000703 /* Strings_Script.swift in Sources */,
 				AB12CD34EF56000000000702 /* Strings_Undo.swift in Sources */,
