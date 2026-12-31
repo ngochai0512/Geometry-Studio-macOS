@@ -118,6 +118,7 @@ enum AppPreferences {
         static let scriptSuggestionsEnabled = "script.suggestionsEnabled"
         static let scriptSuggestionStyle = "script.suggestionStyle"
         static let scriptKeyBindings = "script.keyBindings"
+        static let toolKeyBindings = "shortcuts.toolKeyBindings"
         static let scriptRecentCommands = "script.recentCommands"
         static let scriptDraftPrefix = "script.draft."
         static let scriptHintSeen = "script.hintSeen"

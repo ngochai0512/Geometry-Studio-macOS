@@ -24,7 +24,7 @@ struct ScriptSheet: View {
     @State private var caretLine = 1
     @State private var caretColumn = 1
     @State private var recentCommands: [ScriptCommandID] = AppPreferences.recentScriptCommands()
-    @State private var keyBindings: [ScriptKeyAction: [ScriptKeyChord]] = AppPreferences.scriptKeyBindings()
+    @State private var keyBindings: [ScriptKeyAction: [KeyChord]] = AppPreferences.scriptKeyBindings()
     @State private var jumpRequest: ScriptJumpRequest?
     @State private var showsGenerateConfirm = false
     @State private var pendingGenerateText = ""

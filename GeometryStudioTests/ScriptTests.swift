@@ -267,13 +267,13 @@ struct ScriptTests {
     @Test("script shortcut defaults cover every action")
     func shortcutDefaults() {
         for action in ScriptKeyAction.allCases {
-            #expect(!(ScriptKeyAction.defaultBindings[action] ?? []).isEmpty)
+            #expect(ScriptKeyAction.defaultBindings[action]?.count == 1)
+            #expect(ScriptKeyAction.defaultChoices.contains(action.defaultChoice))
         }
-        let tab = ScriptKeyChord(keyCode: 48, modifiers: 0, label: "⇥")
-        #expect(ScriptKeyAction.defaultBindings[.acceptGhost]?.contains(tab) == true)
-        #expect(ScriptKeyAction.defaultBindings[.acceptList]?.contains(tab) == true)
-        #expect(ScriptKeyAction.defaultBindings[.dismiss]?.contains(
-            ScriptKeyChord(keyCode: 53, modifiers: 0, label: "⎋")) == true)
+        let tab = KeyChord(keyCode: 48, modifiers: 0, label: "⇥")
+        #expect(ScriptKeyAction.defaultChoices.contains(tab))
+        #expect(ScriptKeyAction.defaultBindings[.dismiss]?.first ==
+                KeyChord(keyCode: 53, modifiers: 0, label: "⎋"))
     }
 
     /// Verifies that a radius circle and a distance measurement read the

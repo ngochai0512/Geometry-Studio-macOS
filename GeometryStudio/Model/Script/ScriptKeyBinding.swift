@@ -4,7 +4,7 @@ import AppKit
 import Foundation
 
 /// One key combination in a user-customizable script shortcut.
-struct ScriptKeyChord: Codable, Equatable, Hashable, Sendable {
+struct KeyChord: Codable, Equatable, Hashable, Sendable {
     let keyCode: UInt16
     /// Raw value of the command, option, control and shift flags only.
     let modifiers: UInt
@@ -16,6 +16,16 @@ struct ScriptKeyChord: Codable, Equatable, Hashable, Sendable {
         self.keyCode = keyCode
         self.modifiers = modifiers
         self.label = label
+    }
+
+    /// Captures a single key event with no modifiers, for tool shortcuts.
+    init?(singleKey event: NSEvent) {
+        guard event.type == .keyDown else {
+            return nil
+        }
+        keyCode = event.keyCode
+        modifiers = 0
+        label = Self.label(for: event)
     }
 
     /// Captures the key and modifiers of an AppKit key event.
@@ -152,58 +162,67 @@ enum ScriptKeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    /// The built-in keys for each action before the user customizes them.
-    static let defaultBindings: [ScriptKeyAction: [ScriptKeyChord]] = {
-        let noModifiers: UInt = 0
+    /// The built-in key for each action. One key is assigned per action.
+    static let defaultBindings: [ScriptKeyAction: [KeyChord]] = {
+        Dictionary(uniqueKeysWithValues: allCases.map { action in
+            (action, [action.defaultChoice])
+        })
+    }()
+
+    /// Every built-in key offered as a choice in the Script shortcut pickers.
+    static let defaultChoices: [KeyChord] = {
         let control = NSEvent.ModifierFlags.control.rawValue
         let shift = NSEvent.ModifierFlags.shift.rawValue
-        let tab = ScriptKeyChord(keyCode: 48, modifiers: noModifiers, label: "⇥")
         return [
-            .triggerSuggestions: [
-                ScriptKeyChord(keyCode: 49, modifiers: control, label: "Space"),
-                ScriptKeyChord(keyCode: 96, modifiers: noModifiers, label: "F5")
-            ],
-            .acceptList: [
-                ScriptKeyChord(keyCode: 36, modifiers: noModifiers, label: "↩"),
-                tab
-            ],
-            .acceptGhost: [
-                tab,
-                ScriptKeyChord(keyCode: 124, modifiers: noModifiers, label: "→")
-            ],
-            .nextPlaceholder: [tab],
-            .previousPlaceholder: [
-                ScriptKeyChord(keyCode: 48, modifiers: shift, label: "⇥")
-            ],
-            .dismiss: [
-                ScriptKeyChord(keyCode: 53, modifiers: noModifiers, label: "⎋")
-            ]
+            KeyChord(keyCode: 49, modifiers: control, label: "Space"),
+            KeyChord(keyCode: 96, modifiers: 0, label: "F5"),
+            KeyChord(keyCode: 36, modifiers: 0, label: "↩"),
+            KeyChord(keyCode: 48, modifiers: 0, label: "⇥"),
+            KeyChord(keyCode: 124, modifiers: 0, label: "→"),
+            KeyChord(keyCode: 48, modifiers: shift, label: "⇥"),
+            KeyChord(keyCode: 53, modifiers: 0, label: "⎋")
         ]
     }()
+
+    /// The default key shown first for this action.
+    var defaultChoice: KeyChord {
+        switch self {
+        case .triggerSuggestions:
+            return Self.defaultChoices[0]
+        case .acceptList:
+            return Self.defaultChoices[2]
+        case .acceptGhost, .nextPlaceholder:
+            return Self.defaultChoices[3]
+        case .previousPlaceholder:
+            return Self.defaultChoices[5]
+        case .dismiss:
+            return Self.defaultChoices[6]
+        }
+    }
 }
 
 extension AppPreferences {
 
     /// Reads the custom script shortcut table, merging stored actions over the
     /// built-in defaults so a missing or damaged blob keeps working keys.
-    static func scriptKeyBindings(from defaults: UserDefaults = .standard) -> [ScriptKeyAction: [ScriptKeyChord]] {
+    static func scriptKeyBindings(from defaults: UserDefaults = .standard) -> [ScriptKeyAction: [KeyChord]] {
         var result = ScriptKeyAction.defaultBindings
         guard let data = defaults.data(forKey: Keys.scriptKeyBindings),
-              let stored = try? JSONDecoder().decode([String: [ScriptKeyChord]].self, from: data) else {
+              let stored = try? JSONDecoder().decode([String: [KeyChord]].self, from: data) else {
             return result
         }
         for (rawAction, chords) in stored {
-            if let action = ScriptKeyAction(rawValue: rawAction) {
-                result[action] = chords
+            if let action = ScriptKeyAction(rawValue: rawAction), let first = chords.first {
+                result[action] = [first]
             }
         }
         return result
     }
 
     /// Stores the custom script shortcut table.
-    static func saveScriptKeyBindings(_ bindings: [ScriptKeyAction: [ScriptKeyChord]],
+    static func saveScriptKeyBindings(_ bindings: [ScriptKeyAction: [KeyChord]],
                                       to defaults: UserDefaults = .standard) {
-        var raw: [String: [ScriptKeyChord]] = [:]
+        var raw: [String: [KeyChord]] = [:]
         for (action, chords) in bindings {
             raw[action.rawValue] = chords
         }

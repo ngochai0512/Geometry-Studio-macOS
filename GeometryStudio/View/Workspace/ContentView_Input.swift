@@ -62,9 +62,6 @@ extension ContentView {
             if window.sheetParent != nil {
                 return event
             }
-            if !event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
-                return event
-            }
             // In presentation, Escape exits and the arrows page between sketches.
             if model.presentationMode {
                 switch event.keyCode {
@@ -78,6 +75,18 @@ extension ContentView {
                     return event
                 }
                 return nil
+            }
+            // A configured tool shortcut switches tools; exact modifiers must
+            // match so ordinary typing and command shortcuts stay untouched.
+            let toolBindings = AppPreferences.toolKeyBindings()
+            if let tool = SketchTool.allCases.first(where: { tool in
+                toolBindings[tool]?.matches(event) == true
+            }) {
+                model.tool = tool
+                return nil
+            }
+            if !event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
+                return event
             }
             // Hold Space to pan.
             if event.keyCode == 49 {
@@ -133,15 +142,7 @@ extension ContentView {
                 model.finishPolygon()
                 return nil
             }
-            // A tool letter switches to that tool.
-            guard let characters = event.charactersIgnoringModifiers?.lowercased(),
-                  let tool = SketchTool.allCases.first(where: {
-                      String($0.shortcut.character).lowercased() == characters
-                  }) else {
-                return event
-            }
-            model.tool = tool
-            return nil
+            return event
         }
     }
 

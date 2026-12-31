@@ -112,6 +112,7 @@
 		AB12CD34EF56000000000707 /* GeoGebraExporter_XML.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000607 /* GeoGebraExporter_XML.swift */; };
 		CF1F1706357A26A35A21A785 /* TransformSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = A143D9269D8CFF44C65ADF7D /* TransformSpec.swift */; };
 		D0433D248E0B2B5BB51DD3DB /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43771EAEE010C7084DD5A871 /* AppPreferences.swift */; };
+		AB12CD34EF5600000000070B /* ToolKeyBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000060B /* ToolKeyBinding.swift */; };
 		D0C4D35614EE605D62DEBA01 /* ConstructionKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 317C33BE9B40A44E75CEAF77 /* ConstructionKind.swift */; };
 		D5D293FD367D5B4FC4843BE2 /* SketchExportFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4240AA8588850192FB281C /* SketchExportFormat.swift */; };
 		E05B6870084FBB0D66228836 /* GeometryEval_Constructions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78D19522C4B0303D4FFE592F /* GeometryEval_Constructions.swift */; };
@@ -143,6 +144,7 @@
 		AB12CD34EF56000000000202 /* MathLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000102 /* MathLabel.swift */; };
 		AB12CD34EF56000000000203 /* LaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000103 /* LaunchAtLogin.swift */; };
 		AB12CD34EF56000000000204 /* ScriptKeyRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000104 /* ScriptKeyRecorder.swift */; };
+		AB12CD34EF5600000000070C /* ToolKeyRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000060C /* ToolKeyRecorder.swift */; };
 		AB12CD34EF56000000000205 /* SketchModel_ConstructionExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000105 /* SketchModel_ConstructionExtras.swift */; };
 		AB12CD34EF56000000000206 /* SketchModel_Graph.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000106 /* SketchModel_Graph.swift */; };
 		AB12CD34EF56000000000207 /* SketchModel_CustomTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000107 /* SketchModel_CustomTools.swift */; };
@@ -155,6 +157,7 @@
 		AB12CD34EF5600000000050A /* SketchClipboardCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000040A /* SketchClipboardCodec.swift */; };
 		AB12CD34EF56000000000502 /* SketchModel_Dragging.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000402 /* SketchModel_Dragging.swift */; };
 		AB12CD34EF56000000000503 /* SettingsGeneralTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000403 /* SettingsGeneralTab.swift */; };
+		AB12CD34EF5600000000070D /* SettingsShortcutsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000060D /* SettingsShortcutsTab.swift */; };
 		AB12CD34EF56000000000504 /* SettingsAppearanceTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000404 /* SettingsAppearanceTab.swift */; };
 		AB12CD34EF56000000000505 /* SettingsUnitsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000405 /* SettingsUnitsTab.swift */; };
 		AB12CD34EF56000000000506 /* SettingsCanvasTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000406 /* SettingsCanvasTab.swift */; };
@@ -259,6 +262,7 @@
 		351FBEF1D414BA5044D76F8B /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		3B54DA8FC27A0A4CF4B424DC /* GeometryEval_Shapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryEval_Shapes.swift; sourceTree = "<group>"; };
 		43771EAEE010C7084DD5A871 /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferences.swift; sourceTree = "<group>"; };
+		AB12CD34EF5600000000060B /* ToolKeyBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolKeyBinding.swift; sourceTree = "<group>"; };
 		4594827027731B183A45097B /* Notifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifications.swift; sourceTree = "<group>"; };
 		47E266A069F27308EBF6602A /* FlowChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowChips.swift; sourceTree = "<group>"; };
 		4C8D3EF6AE4E48D7A6E0D7A1 /* SketchStatusBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchStatusBar.swift; sourceTree = "<group>"; };
@@ -342,6 +346,7 @@
 		AB12CD34EF56000000000102 /* MathLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathLabel.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000103 /* LaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLogin.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000104 /* ScriptKeyRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptKeyRecorder.swift; sourceTree = "<group>"; };
+		AB12CD34EF5600000000060C /* ToolKeyRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolKeyRecorder.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000105 /* SketchModel_ConstructionExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_ConstructionExtras.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000106 /* SketchModel_Graph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Graph.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000107 /* SketchModel_CustomTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_CustomTools.swift; sourceTree = "<group>"; };
@@ -354,6 +359,7 @@
 		AB12CD34EF5600000000040A /* SketchClipboardCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchClipboardCodec.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000402 /* SketchModel_Dragging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Dragging.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000403 /* SettingsGeneralTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsGeneralTab.swift; sourceTree = "<group>"; };
+		AB12CD34EF5600000000060D /* SettingsShortcutsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsShortcutsTab.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000404 /* SettingsAppearanceTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAppearanceTab.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000405 /* SettingsUnitsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsUnitsTab.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000406 /* SettingsCanvasTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCanvasTab.swift; sourceTree = "<group>"; };
@@ -623,6 +629,7 @@
 			isa = PBXGroup;
 			children = (
 				43771EAEE010C7084DD5A871 /* AppPreferences.swift */,
+				AB12CD34EF5600000000060B /* ToolKeyBinding.swift */,
 				E842167B5B1CB2A4DC413646 /* AppearancePreferences.swift */,
 			);
 			path = Preferences;
@@ -838,8 +845,10 @@
 			children = (
 				AB12CD34EF56000000000103 /* LaunchAtLogin.swift */,
 				AB12CD34EF56000000000104 /* ScriptKeyRecorder.swift */,
+				AB12CD34EF5600000000060C /* ToolKeyRecorder.swift */,
 				576C3FFF64C9988A56597844 /* SettingsView.swift */,
 				AB12CD34EF56000000000403 /* SettingsGeneralTab.swift */,
+				AB12CD34EF5600000000060D /* SettingsShortcutsTab.swift */,
 				AB12CD34EF56000000000404 /* SettingsAppearanceTab.swift */,
 				AB12CD34EF56000000000405 /* SettingsUnitsTab.swift */,
 				AB12CD34EF56000000000406 /* SettingsCanvasTab.swift */,
@@ -956,6 +965,7 @@
 				AB12CD34EF56000000000505 /* SettingsUnitsTab.swift in Sources */,
 				AB12CD34EF56000000000504 /* SettingsAppearanceTab.swift in Sources */,
 				AB12CD34EF56000000000503 /* SettingsGeneralTab.swift in Sources */,
+				AB12CD34EF5600000000070D /* SettingsShortcutsTab.swift in Sources */,
 				AB12CD34EF56000000000502 /* SketchModel_Dragging.swift in Sources */,
 				AB12CD34EF5600000000050A /* SketchClipboardCodec.swift in Sources */,
 				AB12CD34EF56000000000501 /* SketchModel_Clipboard.swift in Sources */,
@@ -968,6 +978,7 @@
 				AB12CD34EF56000000000206 /* SketchModel_Graph.swift in Sources */,
 				AB12CD34EF56000000000205 /* SketchModel_ConstructionExtras.swift in Sources */,
 				AB12CD34EF56000000000204 /* ScriptKeyRecorder.swift in Sources */,
+				AB12CD34EF5600000000070C /* ToolKeyRecorder.swift in Sources */,
 				AB12CD34EF56000000000203 /* LaunchAtLogin.swift in Sources */,
 				AB12CD34EF56000000000202 /* MathLabel.swift in Sources */,
 				AB12CD34EF56000000000201 /* ScriptKeyBinding.swift in Sources */,
@@ -994,6 +1005,7 @@
 				C0FFEE00112233445566AABE /* HelpTopic.swift in Sources */,
 				C0FFEE00112233445566AABF /* HelpView.swift in Sources */,
 				D0433D248E0B2B5BB51DD3DB /* AppPreferences.swift in Sources */,
+				AB12CD34EF5600000000070B /* ToolKeyBinding.swift in Sources */,
 				80EB49AE566C1BB316B33C09 /* ArcFill.swift in Sources */,
 				8E034744830E3246CE6F291F /* CanvasDrawing.swift in Sources */,
 				072C2E5D510D4A8043A5E0EA /* CanvasDrawing_Chrome.swift in Sources */,

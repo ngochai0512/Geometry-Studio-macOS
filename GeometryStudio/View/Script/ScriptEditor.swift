@@ -32,7 +32,7 @@ struct ScriptEditor: NSViewRepresentable {
     /// How completion suggestions are presented: popup list or inline ghost.
     let suggestionStyle: ScriptSuggestionStyle
     /// User-remappable completion and snippet keys.
-    let keyBindings: [ScriptKeyAction: [ScriptKeyChord]]
+    let keyBindings: [ScriptKeyAction: [KeyChord]]
     /// Live diagnostics underlined in the editor.
     let diagnostics: [SketchScript.Diagnostic]
     /// A request to jump to a diagnostic line.
@@ -54,7 +54,7 @@ struct ScriptEditor: NSViewRepresentable {
     init(text: Binding<String>,
          suggestionsEnabled: Bool = true,
          suggestionStyle: ScriptSuggestionStyle = .popup,
-         keyBindings: [ScriptKeyAction: [ScriptKeyChord]] = ScriptKeyAction.defaultBindings,
+         keyBindings: [ScriptKeyAction: [KeyChord]] = ScriptKeyAction.defaultBindings,
          diagnostics: [SketchScript.Diagnostic] = [],
          jumpRequest: ScriptJumpRequest? = nil,
          onSnippetActivityChange: (@MainActor (Bool) -> Void)? = nil,

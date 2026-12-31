@@ -1225,18 +1225,6 @@
         }
       }
     },
-    "Add Key" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thêm phím"
-          }
-        }
-      }
-    },
     "Add Object" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6861,18 +6849,6 @@
         }
       }
     },
-    "No keys assigned" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa gán phím"
-          }
-        }
-      }
-    },
     "No marks to clear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7994,18 +7970,6 @@
         }
       }
     },
-    "Press a key…" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhấn một phím…"
-          }
-        }
-      }
-    },
     "Press Return to close the polygon" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8013,18 +7977,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nhấn Return để đóng đa giác"
-          }
-        }
-      }
-    },
-    "Press the key combination to assign. Click Add Key again to cancel." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhấn tổ hợp phím để gán. Nhấn Thêm phím lần nữa để hủy."
           }
         }
       }
@@ -8402,18 +8354,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Khởi động lại để đổi ngôn ngữ"
-          }
-        }
-      }
-    },
-    "Remove Key" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xóa phím"
           }
         }
       }
@@ -10029,18 +9969,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Phím tắt"
-          }
-        }
-      }
-    },
-    "Shortcuts apply to Script View immediately. Click a key chip to remove it." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phím tắt áp dụng ngay cho Xem Script. Nhấn vào phím để xóa."
           }
         }
       }
@@ -12498,6 +12426,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thu phóng vùng chọn"
+          }
+        }
+      }
+    },
+    "Shortcuts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phím tắt"
+          }
+        }
+      }
+    },
+    "Tool Shortcuts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phím tắt công cụ"
+          }
+        }
+      }
+    },
+    "One default key per script action. Changes apply to Script View immediately." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỗi thao tác script dùng một phím mặc định. Thay đổi áp dụng ngay cho Script View."
           }
         }
       }

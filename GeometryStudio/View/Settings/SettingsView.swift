@@ -1,4 +1,4 @@
-// Settings window: General, Appearance, Units and Canvas panes.
+// Settings window: General, Appearance, Units, Canvas and Shortcuts panes.
 
 import AppKit
 import Combine
@@ -10,6 +10,7 @@ struct SettingsView: View {
         case appearance
         case units
         case canvas
+        case shortcuts
     }
 
     /// Size of the Settings window, identical on every tab: the width fits the
@@ -38,6 +39,7 @@ struct SettingsView: View {
     @AppStorage(AppPreferences.Keys.scriptSuggestionsEnabled) private var suggestionsEnabled = true
     @AppStorage(AppPreferences.Keys.scriptSuggestionStyle) private var suggestionStyle: ScriptSuggestionStyle = .popup
     @StateObject private var keyRecorder = ScriptKeyRecorder()
+    @StateObject private var toolKeyRecorder = ToolKeyRecorder()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,7 +51,6 @@ struct SettingsView: View {
                                        scriptingEnabled: $scriptingEnabled,
                                        suggestionsEnabled: $suggestionsEnabled,
                                        suggestionStyle: $suggestionStyle,
-                                       keyRecorder: keyRecorder,
                                        hapticsEnabled: $hapticsEnabled,
                                        defaultFormat: $defaultFormat)
                 }
@@ -61,6 +62,11 @@ struct SettingsView: View {
                 }
                 Tab("Canvas", systemImage: "squareshape.split.2x2", value: SettingsTab.canvas) {
                     SettingsCanvasTab(settings: $settings)
+                }
+                Tab("Shortcuts", systemImage: "keyboard", value: SettingsTab.shortcuts) {
+                    SettingsShortcutsTab(scriptingEnabled: $scriptingEnabled,
+                                         scriptRecorder: keyRecorder,
+                                         toolRecorder: toolKeyRecorder)
                 }
             }
             // One height for every tab, so the window keeps the same size when
@@ -133,7 +139,7 @@ struct SettingsView: View {
         }
         .onDisappear {
             AppPreferences.saveAppearance(appearance)
-            keyRecorder.stop()
+            toolKeyRecorder.stop()
         }
         .alert("Relaunch to Change Language", isPresented: $showsLanguageRestart) {
             Button("Relaunch") {
@@ -183,7 +189,7 @@ struct SettingsView: View {
     /// Puts every setting this window controls back to its original value: the
     /// canvas and unit defaults (also applied to the open sketch), appearance
     /// defaults and graph style, the default file format, feedback, scripting
-    /// options and script shortcuts, and the system language. The login item is
+    /// options, script and tool shortcuts, and the system language. The login item is
     /// owned by the system and is left as it is.
     private func restoreOriginalSettings() {
         // Canvas, units, canvas and tracing return to the original defaults.
@@ -204,6 +210,7 @@ struct SettingsView: View {
         suggestionsEnabled = true
         suggestionStyle = .popup
         keyRecorder.reset()
+        toolKeyRecorder.reset()
         // The language follows the system again; `onChange` saves it and asks
         // for the relaunch when it actually changed.
         language = .system

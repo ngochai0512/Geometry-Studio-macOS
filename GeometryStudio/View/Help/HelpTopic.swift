@@ -134,7 +134,7 @@ enum HelpLibrary {
                       title: tool.title,
                       summary: Strings.Help.toolSummary(tool),
                       steps: Strings.Help.toolSteps(tool),
-                      shortcut: String(tool.shortcut.character).uppercased(),
+                      shortcut: AppPreferences.toolShortcutLabel(for: tool),
                       keywords: [tool.rawValue, tool.title])
         }
     }

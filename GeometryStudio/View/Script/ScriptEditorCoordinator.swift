@@ -14,7 +14,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
     var completionCaretOffset = -1
     var suggestionsEnabled: Bool
     var suggestionStyle: ScriptSuggestionStyle
-    var keyBindings: [ScriptKeyAction: [ScriptKeyChord]]
+    var keyBindings: [ScriptKeyAction: [KeyChord]]
     var diagnostics: [SketchScript.Diagnostic] = []
     var ghostSuggestion: ScriptCompletionSuggestion?
     var lastAnnouncedGhostTitle = ""
@@ -69,7 +69,7 @@ final class ScriptEditorCoordinator: NSObject, NSTextViewDelegate {
     }
 
     /// Replaces the user's key bindings for completion and snippet actions.
-    func applyKeyBindings(_ bindings: [ScriptKeyAction: [ScriptKeyChord]]) {
+    func applyKeyBindings(_ bindings: [ScriptKeyAction: [KeyChord]]) {
         keyBindings = bindings
     }
 

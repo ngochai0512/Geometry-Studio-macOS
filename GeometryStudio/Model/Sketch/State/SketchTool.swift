@@ -1,6 +1,6 @@
 // The drawing tools and their titles, symbols and shortcuts.
 
-import SwiftUI
+import Foundation
 
 enum SketchTool: String, CaseIterable, Identifiable {
     case select
@@ -75,30 +75,6 @@ enum SketchTool: String, CaseIterable, Identifiable {
             return "angle"
         case .text:
             return "textformat"
-        }
-    }
-    var shortcut: KeyEquivalent {
-        switch self {
-        case .select:
-            return "v"
-        case .pan:
-            return "h"
-        case .point:
-            return "p"
-        case .segment:
-            return "s"
-        case .ray:
-            return "r"
-        case .line:
-            return "l"
-        case .circle:
-            return "c"
-        case .polygon:
-            return "g"
-        case .angle:
-            return "a"
-        case .text:
-            return "t"
         }
     }
     var hint: String {

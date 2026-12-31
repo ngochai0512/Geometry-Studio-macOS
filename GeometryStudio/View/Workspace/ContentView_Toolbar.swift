@@ -101,10 +101,16 @@ extension ContentView {
             }
         }
         .toggleStyle(.button)
-        .help("\(tool.title) (\(String(tool.shortcut.character)))")
+        .help(toolHelp(tool))
         // Toolbar content caches its selected look; rebuild it when the
         // active tool changes so the highlight follows the model.
         .id(model.tool)
+    }
+
+    /// Help text naming a tool's current shortcut when it has one.
+    private func toolHelp(_ tool: SketchTool) -> String {
+        let shortcut = AppPreferences.toolShortcutLabel(for: tool)
+        return shortcut.isEmpty ? tool.title : "\(tool.title) (\(shortcut))"
     }
 
     /// The Script View button inside the grouped action cluster.
