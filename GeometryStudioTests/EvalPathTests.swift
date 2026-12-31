@@ -126,7 +126,7 @@ struct EvalPathGeometryTests {
     /// Verifies a unit circle's length is its circumference of 2π.
     @Test("circle length is the circumference")
     func circleLength() {
-        let value = EvalPath.circle(Vec2(0, 0), 1).length(settings: CanvasSettings())
+        let value = EvalPath.circle(Vec2(0, 0), 1).length()
         #expect(abs((value ?? 0) - 2 * .pi) < 1e-12)
     }
 
@@ -137,7 +137,7 @@ struct EvalPathGeometryTests {
         let arc = EvalPath.arc(center: Vec2(0, 0), radius: 1, start: 0, sweep: .pi / 2)
         let root = 2.0.squareRoot() / 2
         #expect(near(arc.point(at: 0.5), Vec2(root, root)))
-        let length = arc.length(settings: CanvasSettings())
+        let length = arc.length()
         #expect(abs((length ?? 0) - .pi / 2) < 1e-12)
         #expect(abs(arc.nearestParam(to: Vec2(1, 1)) - 0.5) < 1e-12)
         #expect(abs(arc.distance(to: Vec2(1, 0))) < 1e-12)

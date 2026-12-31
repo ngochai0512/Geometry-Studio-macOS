@@ -43,7 +43,7 @@ extension SketchModel {
 
 /// Applies parsed statements to one sketch, resolving names as it goes.
 @MainActor
-private struct ScriptRunner {
+struct ScriptRunner {
     let model: SketchModel
     /// Names bound by this run, keyed exactly as the script wrote them.
     var bindings: [String: UUID] = [:]
@@ -79,7 +79,7 @@ private struct ScriptRunner {
 
     /// Applies one statement: a name already in the sketch is skipped, a new
     /// name is bound to what the line creates.
-    private mutating func apply(_ statement: SketchScript.Statement) throws {
+    mutating func apply(_ statement: SketchScript.Statement) throws {
         if let name = statement.name {
             if bindings[name] != nil {
                 throw SketchScript.ScriptError(line: statement.line,
@@ -106,7 +106,7 @@ private struct ScriptRunner {
     /// Evaluates one expression, creating objects for coordinates and commands.
     /// Only a statement's own `label` reaches a created object; nested arguments
     /// stay unnamed.
-    private mutating func evaluate(_ expression: SketchScript.Expression, line: Int,
+    mutating func evaluate(_ expression: SketchScript.Expression, line: Int,
                                    label: String? = nil) throws -> SketchScript.Value {
         switch expression {
         case .number(let value):
@@ -128,7 +128,7 @@ private struct ScriptRunner {
     }
 
     /// Creates a free point from display-unit coordinates.
-    private mutating func newPoint(x: Double, y: Double, label: String?) throws -> UUID {
+    mutating func newPoint(x: Double, y: Double, label: String?) throws -> UUID {
         let unit = max(model.settings.lengthUnit.perUnit, 1e-6)
         return append(kind: .freePoint,
                       label: label ?? model.labelForNewPoint(),
@@ -137,7 +137,7 @@ private struct ScriptRunner {
     }
 
     /// Dispatches one command to the object kind it builds.
-    private mutating func newObject(command name: String,
+    mutating func newObject(command name: String,
                                     arguments list: [SketchScript.Expression],
                                     line: Int,
                                     label: String?) throws -> UUID {
@@ -387,7 +387,7 @@ private struct ScriptRunner {
     }
 
     /// Builds one measurement from its kind and the objects it refers to.
-    private mutating func newMeasurement(kind: MeasureKind, signature: String,
+    mutating func newMeasurement(kind: MeasureKind, signature: String,
                                          arguments list: [SketchScript.Expression],
                                          line: Int, label: String?) throws -> UUID {
         var refs: [UUID] = []
@@ -458,227 +458,5 @@ private struct ScriptRunner {
             refs = [try straightArgument(single, 0, signature, line: line)]
         }
         return append(kind: .measurement(kind, refs: refs), label: label ?? "")
-    }
-
-    // MARK: arguments
-
-    /// Checks an argument count and returns the list unchanged.
-    private func argumentCount(_ list: [SketchScript.Expression], _ count: Int,
-                               _ signature: String, _ line: Int) throws
-        -> [SketchScript.Expression] {
-        guard list.count == count else {
-            throw SketchScript.ScriptError(
-                line: line,
-                message: Strings.Script.takesArguments(signature, count)
-            )
-        }
-        return list
-    }
-
-    /// Evaluates one argument and requires it to resolve to an object.
-    private mutating func objectArgument(_ list: [SketchScript.Expression], _ index: Int,
-                                         _ signature: String, line: Int) throws -> UUID {
-        guard index < list.count else {
-            throw SketchScript.ScriptError(line: line,
-                                           message: Strings.Script.needsMoreArguments(signature))
-        }
-        let value = try evaluate(list[index], line: line)
-        guard case .object(let id) = value else {
-            throw SketchScript.ScriptError(
-                line: line,
-                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
-                                                 Strings.Script.anObject)
-            )
-        }
-        return id
-    }
-
-    /// Evaluates one argument and requires a point.
-    private mutating func pointArgument(_ list: [SketchScript.Expression], _ index: Int,
-                                        _ signature: String, line: Int) throws -> UUID {
-        let id = try objectArgument(list, index, signature, line: line)
-        guard isPoint(id) else {
-            throw SketchScript.ScriptError(
-                line: line,
-                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
-                                                 Strings.Script.aPoint)
-            )
-        }
-        return id
-    }
-
-    /// Evaluates one argument and requires any object that draws a path.
-    private mutating func pathArgument(_ list: [SketchScript.Expression], _ index: Int,
-                                       _ signature: String, line: Int) throws -> UUID {
-        let id = try objectArgument(list, index, signature, line: line)
-        guard model.evaluated(id).path != nil else {
-            throw SketchScript.ScriptError(
-                line: line,
-                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
-                                                 Strings.Script.aPath)
-            )
-        }
-        return id
-    }
-
-    /// Evaluates one argument and requires a straight path.
-    private mutating func straightArgument(_ list: [SketchScript.Expression], _ index: Int,
-                                           _ signature: String, line: Int) throws -> UUID {
-        let id = try objectArgument(list, index, signature, line: line)
-        guard straightObject(id) != nil else {
-            throw SketchScript.ScriptError(
-                line: line,
-                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
-                                                 Strings.Script.aStraightObject)
-            )
-        }
-        return id
-    }
-
-    /// Evaluates one argument and requires a circle.
-    private mutating func circleArgument(_ list: [SketchScript.Expression], _ index: Int,
-                                         _ signature: String, line: Int) throws -> UUID {
-        let id = try objectArgument(list, index, signature, line: line)
-        guard isCircle(id) else {
-            throw SketchScript.ScriptError(
-                line: line,
-                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
-                                                 Strings.Script.aCircle)
-            )
-        }
-        return id
-    }
-
-    /// Evaluates one argument and requires an arc.
-    private mutating func arcArgument(_ list: [SketchScript.Expression], _ index: Int,
-                                      _ signature: String, line: Int) throws -> UUID {
-        let id = try objectArgument(list, index, signature, line: line)
-        guard let path = model.evaluated(id).path, case .arc = path else {
-            throw SketchScript.ScriptError(
-                line: line,
-                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
-                                                 Strings.Script.anArc)
-            )
-        }
-        return id
-    }
-
-    /// Evaluates one argument and requires a number.
-    private mutating func numberArgument(_ list: [SketchScript.Expression], _ index: Int,
-                                         _ signature: String, line: Int) throws -> Double {
-        guard index < list.count else {
-            throw SketchScript.ScriptError(line: line,
-                                           message: Strings.Script.needsMoreArguments(signature))
-        }
-        let value = try evaluate(list[index], line: line)
-        guard case .number(let number) = value else {
-            throw SketchScript.ScriptError(
-                line: line,
-                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
-                                                 Strings.Script.aNumber)
-            )
-        }
-        return number
-    }
-
-    /// Evaluates one argument and requires quoted text.
-    private mutating func textArgument(_ list: [SketchScript.Expression], _ index: Int,
-                                       _ signature: String, line: Int) throws -> String {
-        guard index < list.count else {
-            throw SketchScript.ScriptError(line: line,
-                                           message: Strings.Script.needsMoreArguments(signature))
-        }
-        let value = try evaluate(list[index], line: line)
-        guard case .text(let text) = value else {
-            throw SketchScript.ScriptError(
-                line: line,
-                message: Strings.Script.notAKind(signature, SketchScript.describe(list[index]),
-                                                 Strings.Script.text)
-            )
-        }
-        return text
-    }
-
-    // MARK: resolution and checks
-
-    /// Resolves a name through this run's bindings, then exact labels, then
-    /// case-insensitive labels.
-    private func resolve(_ name: String) -> UUID? {
-        if let id = bindings[name] {
-            return id
-        }
-        if let object = model.objects.first(where: { $0.label == name }) {
-            return object.id
-        }
-        return model.objects.first {
-            $0.label.caseInsensitiveCompare(name) == .orderedSame
-        }?.id
-    }
-
-    /// Finds an object the name already refers to in the sketch, so a repeated
-    /// run can skip it.
-    private func objectMatching(label: String) -> UUID? {
-        if let object = model.objects.first(where: { $0.label == label }) {
-            return object.id
-        }
-        return model.objects.first {
-            $0.label.caseInsensitiveCompare(label) == .orderedSame
-        }?.id
-    }
-
-    /// Returns whether an object resolves to a point.
-    private func isPoint(_ id: UUID) -> Bool {
-        model.evaluated(id).point != nil
-    }
-
-    /// Returns whether an object resolves to a circle.
-    private func isCircle(_ id: UUID) -> Bool {
-        guard let path = model.evaluated(id).path, case .circle = path else {
-            return false
-        }
-        return true
-    }
-
-    /// Returns whether an object resolves to a polygon.
-    private func isPolygon(_ id: UUID) -> Bool {
-        guard let path = model.evaluated(id).path, case .polygon = path else {
-            return false
-        }
-        return true
-    }
-
-    /// Returns the object when it draws a straight path, so a perpendicular or
-    /// parallel command can name its direction.
-    private func straightObject(_ id: UUID) -> UUID? {
-        model.evaluated(id).path?.straight == nil ? nil : id
-    }
-
-    /// Appends a new object to the sketch, opening the run's single undo step
-    /// before the first one lands. An unnamed line reuses an identical object
-    /// instead of adding a copy, so pressing Run twice cannot pile up
-    /// duplicates; a named line always creates, because the name is the reason
-    /// it exists.
-    private mutating func append(kind: ObjectKind, label: String,
-                                 position: Vec2? = nil,
-                                 dedupe: Bool? = nil) -> UUID {
-        let shouldDedupe = dedupe ?? label.isEmpty
-        if shouldDedupe, let existing = model.objects.first(where: {
-            $0.kind == kind && $0.position == position
-        }) {
-            skipped += 1
-            return existing.id
-        }
-        if !checkpointed {
-            checkpointed = true
-            model.checkpoint(String(localized: "Run Script"))
-        }
-        var object = model.makeObject(kind: kind)
-        object.label = label
-        object.position = position
-        object.order = (model.objects.map(\.order).max() ?? 0) + 1
-        object.showLabel = model.isLabelWorthy(kind)
-        model.objects.append(object)
-        created.append(object.id)
-        return object.id
     }
 }

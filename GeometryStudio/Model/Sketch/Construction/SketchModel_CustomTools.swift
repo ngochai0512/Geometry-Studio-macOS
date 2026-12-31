@@ -1,6 +1,7 @@
 // Construction protocol and reusable custom tools built from selections.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 
@@ -72,7 +73,7 @@ extension SketchModel {
         }
         let template = steps.map { object -> SketchObject in
             var copy = object
-            copy.kind = remappedKind(object.kind, using: placeholders)
+            copy.kind = SketchClipboardCodec.remappedKind(object.kind, using: placeholders)
             return copy
         }
         // The outputs are what the user selected; otherwise the construction's
@@ -147,8 +148,10 @@ extension SketchModel {
         for (index, original) in tool.template.enumerated() {
             var object = original
             object.id = mapping[original.id] ?? UUID()
-            object.kind = remappedKind(original.kind, using: mapping)
-            object.label = uniqueCopiedLabel(original)
+            object.kind = SketchClipboardCodec.remappedKind(original.kind, using: mapping)
+            object.label = SketchClipboardCodec.uniqueLabel(for: original,
+                                                                  usedLabels: Set(objects.map(\.label)),
+                                                                  nextPointLabel: nextPointLabel)
             object.order = baseOrder + index
             object.isLocked = false
             objects.append(object)

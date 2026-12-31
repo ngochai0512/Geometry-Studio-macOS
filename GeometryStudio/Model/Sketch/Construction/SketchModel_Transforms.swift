@@ -1,6 +1,7 @@
 // Transform commands and the marks they read.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 
@@ -57,8 +58,8 @@ extension SketchModel {
         var e = evaluator()
         guard let firstPath = e.path(paths[0]),
               let secondPath = e.path(paths[1]),
-              firstPath.length(settings: settings) != nil,
-              secondPath.length(settings: settings) != nil else {
+              firstPath.length() != nil,
+              secondPath.length() != nil else {
             statusMessage = Strings.Status.markedObjectsNeedLength
             return
         }
@@ -154,8 +155,8 @@ extension SketchModel {
         var e = evaluator()
         guard let firstPath = e.path(mark.first),
               let secondPath = e.path(mark.second),
-              let first = firstPath.length(settings: settings),
-              let second = secondPath.length(settings: settings),
+              let first = firstPath.length(),
+              let second = secondPath.length(),
               second > 1e-9 else {
             return nil
         }

@@ -36,7 +36,7 @@ preview image, an evaluation cache and hit-test grid, seeded fuzz tests, canvas 
 | 5 | Printing: `NSPrintOperation`, page setup, print preview | Printing was not implemented at all | `Service/Printing/` | M |
 | 6 | Export: PDF (vector), SVG, PNG @2x | A geometry tool's output goes into papers and slides; there was no way to get a picture out | new `Service/Export/` | M |
 | 7 | Undo polish: coalesce drags into one step, name actions, history menu | Every `checkpoint()` was one opaque step, and a click without movement pushed a no-op | `Model/Sketch/State/SketchModel.swift` | S |
-| 8 | Error handling: alerts for failed open/save, corrupt-file recovery | Errors only reached `statusMessage` and were easy to miss | `Model/SketchFileDocument.swift` | S |
+| 8 | Error handling: alerts for failed open/save, corrupt-file recovery | Errors only reached `statusMessage` and were easy to miss | `Service/Document/SketchFileDocument.swift` | S |
 | 9 | CI and release: build/test on push, signed and notarized `arm64` `.app` to GitHub Releases | Nothing existed; blocks distributing at all | `.github/workflows/` | M |
 | 10 | Docs truth pass: README/MECHANICS claimed animation, tracing and loci were absent — they had shipped | Misleading for users and for future agents | `README.md`, `MECHANICS.md` | S |
 

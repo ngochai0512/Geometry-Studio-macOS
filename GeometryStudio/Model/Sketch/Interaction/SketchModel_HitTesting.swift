@@ -1,6 +1,8 @@
 // Hit testing and label bounds for pointer selection.
 
-import SwiftUI
+
+import AppKit
+import Foundation
 
 extension SketchModel {
 

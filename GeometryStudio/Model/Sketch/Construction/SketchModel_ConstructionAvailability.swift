@@ -1,6 +1,7 @@
 // Construction availability: the selection predicates the Construct menu reads.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 

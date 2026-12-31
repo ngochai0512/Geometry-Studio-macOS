@@ -28,7 +28,9 @@ struct DocumentWorkspace: View {
     /// `document.sketch` and keeping it in `@State` for the window's lifetime.
     init(document: SketchFileDocument) {
         self.document = document
-        _model = State(initialValue: SketchModel(document: document.sketch))
+        let model = SketchModel(document: document.sketch)
+        model.appearanceProvider = { AppPreferences.appearance() }
+        _model = State(initialValue: model)
     }
 
     var body: some View {

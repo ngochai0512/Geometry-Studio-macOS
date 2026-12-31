@@ -67,3 +67,29 @@ struct PaletteCommand: Identifiable {
     var shortcut: String = ""
     var action: () -> Void
 }
+
+/// The SF Symbol shown beside one measurement kind in the command palette.
+extension MeasureKind {
+    var symbol: String {
+        switch self {
+        case .distance, .length, .perimeter, .circumference:
+            return "ruler"
+        case .angle, .arcAngle, .polarDirection:
+            return "angle"
+        case .arcLength:
+            return "circle.dotted"
+        case .area:
+            return "square.dashed"
+        case .radius:
+            return "circle"
+        case .ratio:
+            return "divide"
+        case .coordinates, .abscissa, .ordinate, .polarDistance, .coordinateDistance:
+            return "location"
+        case .equation:
+            return "function"
+        case .slope:
+            return "line.diagonal"
+        }
+    }
+}

@@ -1,6 +1,7 @@
 // Parameters, tangents, vectors and coordinate systems for the construction tools.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 

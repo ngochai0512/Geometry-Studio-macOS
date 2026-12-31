@@ -1,8 +1,8 @@
 // The observable sketch model: stored state, lifecycle and document accessors.
 
 import Foundation
+import CoreGraphics
 import Observation
-import SwiftUI
 
 /// The sketch in the key document window. Settings is a separate scene, so it
 /// uses this weak reference to read and apply changes to the active document.
@@ -116,6 +116,11 @@ final class SketchModel {
     var animationDirection: Double = 1
     /// Playback multiplier for the clock and the Step button. Clamped at use.
     var animationSpeed: Double = 1
+
+    /// Supplies the appearance defaults for new objects. The document workspace
+    /// installs the stored preferences here; previews and tests use the defaults.
+    @ObservationIgnored
+    var appearanceProvider: () -> AppearancePreferences = { AppearancePreferences() }
 
     /// Bumped when the object array changes, so geometry-derived caches can be
     /// reused between pointer events.

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		E3B06492333005D944E40033 /* Script_Parsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A16BB450284D8087B05B00 /* Script_Parsing.swift */; };
 		F30E5B5134D986FAD2EB09F6 /* Script_Running.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49C2049D964534D39B6831C4 /* Script_Running.swift */; };
+		AB12CD34EF56000000000706 /* Script_Running_Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000606 /* Script_Running_Helpers.swift */; };
 		6B50FFEBE85ABD6F96E3B5CB /* Script_Syntax.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58EACFD7307A732F7C82323D /* Script_Syntax.swift */; };
 		F107E78B9831A9D9EB5B0740 /* Script_Writing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 279A1AC5C846A67DE68EA4E6 /* Script_Writing.swift */; };
 		729DAEB412A7AD514A287483 /* AddTextSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC005A5BBF23219A67411833 /* AddTextSheet.swift */; };
@@ -53,8 +54,11 @@
 		526DF22DDEA38EFCDEC6C96A /* SketchModel_Measurement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B1BC14491C6FE99759EC98 /* SketchModel_Measurement.swift */; };
 		635FB9F6143BB22D25EBCF5E /* SVGExporter_Grid.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00974386D797ABA5495CACB /* SVGExporter_Grid.swift */; };
 		670BF5CD60F4DB6B6781AE3D /* GeoGebraImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3CFD1150FF74507753092EC /* GeoGebraImporter.swift */; };
+		AB12CD34EF56000000000708 /* GeoGebraImporter_Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000608 /* GeoGebraImporter_Commands.swift */; };
 		67D19938E4DAE806E7FB5863 /* SketchCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA0B98068B8910DB665EC1A /* SketchCommands.swift */; };
+		AB12CD34EF5600000000050B /* CanvasInteractionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000040B /* CanvasInteractionState.swift */; };
 		704D88C013224274F3EF8270 /* CanvasGestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = F58069C723292381962CA144 /* CanvasGestures.swift */; };
+		AB12CD34EF56000000000709 /* CanvasGestures_Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000609 /* CanvasGestures_Support.swift */; };
 		75B75A8130B4153F599F95C4 /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD9150F75636DDAC3D3A447C /* ZipArchive.swift */; };
 		79A6D6E3137CD296970F842D /* ContentView_Toolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12C86C77E0A0F16A83C89C2F /* ContentView_Toolbar.swift */; };
 		7B8DBF47D0F989C3C84328C5 /* GraphFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAEA65A1DA1365B44ACBF4AE /* GraphFeature.swift */; };
@@ -73,9 +77,14 @@
 		97187B7181DAA305D2B558ED /* Script.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18143FEAC520A2424C7F500C /* Script.swift */; };
 		978939C66420579087FED7BC /* GeometryEval_Measurements.swift in Sources */ = {isa = PBXBuildFile; fileRef = A568BF13A37FFFC5B995D640 /* GeometryEval_Measurements.swift */; };
 		9C745A89309EA3C1772A8E6D /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88DA5C17130A38A7305EE99A /* Strings.swift */; };
+		AB12CD34EF56000000000704 /* Strings_Help.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000604 /* Strings_Help.swift */; };
+		AB12CD34EF56000000000703 /* Strings_Script.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000603 /* Strings_Script.swift */; };
+		AB12CD34EF56000000000702 /* Strings_Undo.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000602 /* Strings_Undo.swift */; };
+		AB12CD34EF56000000000701 /* Strings_Status.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000601 /* Strings_Status.swift */; };
 		9EE8CEE82FC0465DA11AD86A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 727F065C238FED4F7D4752EF /* Assets.xcassets */; };
 		9F9088AC9DEAC3CA8CAE029A /* InspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2FA708864EBDD501EDA454 /* InspectorView.swift */; };
 		A019F6D531FDC87164869059 /* SketchCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31DFD3DEC19A084CB22B8674 /* SketchCanvas.swift */; };
+		AB12CD34EF56000000000705 /* SketchCanvas_Interaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000605 /* SketchCanvas_Interaction.swift */; };
 		A57FEA66FDFCFF3BFF8CE00D /* SketchPreviewProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0952B9449CB887E68405CBE0 /* SketchPreviewProvider.swift */; };
 		A5E0F4E81BFD667FD92FB4CC /* EvalPath_Intersections.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7FDC64F19077D154A90EF9C /* EvalPath_Intersections.swift */; };
 		A998176E2B1678BF3DDAC20D /* Expression.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D1BF52894470C69B60D369C /* Expression.swift */; };
@@ -100,6 +109,7 @@
 		C848BD569FFA6C7F1C93DF5C /* GeometryEval_Loci.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8ED717F32D9CB86FC83096 /* GeometryEval_Loci.swift */; };
 		C8A9C6524EFE5E88CFCB9FEF /* SketchPrintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37FC3048BFB460765FC2FDC /* SketchPrintView.swift */; };
 		CECB82CFB022F787388F9884 /* GeoGebraExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2D57CAC0830BCAD4E80DDE5 /* GeoGebraExporter.swift */; };
+		AB12CD34EF56000000000707 /* GeoGebraExporter_XML.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000607 /* GeoGebraExporter_XML.swift */; };
 		CF1F1706357A26A35A21A785 /* TransformSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = A143D9269D8CFF44C65ADF7D /* TransformSpec.swift */; };
 		D0433D248E0B2B5BB51DD3DB /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43771EAEE010C7084DD5A871 /* AppPreferences.swift */; };
 		D0C4D35614EE605D62DEBA01 /* ConstructionKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 317C33BE9B40A44E75CEAF77 /* ConstructionKind.swift */; };
@@ -117,6 +127,7 @@
 		F9555411C5DAC348B8963C59 /* StressRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC39964B7B23B21FA6C8B1BD /* StressRunner.swift */; };
 		FA3DF62EF19D9A0ACF5375B6 /* Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4594827027731B183A45097B /* Notifications.swift */; };
 		FAF258BDB2FF006E9A7E1799 /* GridMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06685C59CE2EF9F42EC56997 /* GridMetrics.swift */; };
+		AB12CD34EF5600000000070A /* GridMetrics_Labels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000060A /* GridMetrics_Labels.swift */; };
 		FAFD7ABD2BF5CBFCC7534C60 /* SVGExporter_Objects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D307D1E26765F804EA96E33 /* SVGExporter_Objects.swift */; };
 		FEB5DA28CC31665DF8C7B843 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 087511CF3A007C803CBFC5DC /* AboutView.swift */; };
 		FF3F7FE0CB18EF083FA1786B /* MeasureKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 968A99A688205178658FDCD1 /* MeasureKind.swift */; };
@@ -141,6 +152,7 @@
 		AB12CD34EF5600000000020B /* GeometryEval_Cache.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000010B /* GeometryEval_Cache.swift */; };
 		AB12CD34EF5600000000020C /* GeometryEval_PlotIntersections.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000010C /* GeometryEval_PlotIntersections.swift */; };
 		AB12CD34EF56000000000501 /* SketchModel_Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000401 /* SketchModel_Clipboard.swift */; };
+		AB12CD34EF5600000000050A /* SketchClipboardCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5600000000040A /* SketchClipboardCodec.swift */; };
 		AB12CD34EF56000000000502 /* SketchModel_Dragging.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000402 /* SketchModel_Dragging.swift */; };
 		AB12CD34EF56000000000503 /* SettingsGeneralTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000403 /* SettingsGeneralTab.swift */; };
 		AB12CD34EF56000000000504 /* SettingsAppearanceTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56000000000404 /* SettingsAppearanceTab.swift */; };
@@ -196,6 +208,7 @@
 /* Begin PBXFileReference section */
 		71A16BB450284D8087B05B00 /* Script_Parsing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Script_Parsing.swift; sourceTree = "<group>"; };
 		49C2049D964534D39B6831C4 /* Script_Running.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Script_Running.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000606 /* Script_Running_Helpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Script_Running_Helpers.swift; sourceTree = "<group>"; };
 		58EACFD7307A732F7C82323D /* Script_Syntax.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Script_Syntax.swift; sourceTree = "<group>"; };
 		279A1AC5C846A67DE68EA4E6 /* Script_Writing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Script_Writing.swift; sourceTree = "<group>"; };
 		BC005A5BBF23219A67411833 /* AddTextSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTextSheet.swift; sourceTree = "<group>"; };
@@ -216,6 +229,7 @@
 		040A63FD3EF53859A81934E1 /* SketchModel_Objects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Objects.swift; sourceTree = "<group>"; };
 		041426E028D3C6270EBC3595 /* Vec2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vec2.swift; sourceTree = "<group>"; };
 		06685C59CE2EF9F42EC56997 /* GridMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridMetrics.swift; sourceTree = "<group>"; };
+		AB12CD34EF5600000000060A /* GridMetrics_Labels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridMetrics_Labels.swift; sourceTree = "<group>"; };
 		06B1BC14491C6FE99759EC98 /* SketchModel_Measurement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Measurement.swift; sourceTree = "<group>"; };
 		07A9B014A8086F4250A78466 /* FocusedSketchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusedSketchModel.swift; sourceTree = "<group>"; };
 		087511CF3A007C803CBFC5DC /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
@@ -241,6 +255,7 @@
 		31444C7CDAEFD6403A09E49D /* SketchModel_Undo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Undo.swift; sourceTree = "<group>"; };
 		317C33BE9B40A44E75CEAF77 /* ConstructionKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConstructionKind.swift; sourceTree = "<group>"; };
 		31DFD3DEC19A084CB22B8674 /* SketchCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchCanvas.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000605 /* SketchCanvas_Interaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchCanvas_Interaction.swift; sourceTree = "<group>"; };
 		351FBEF1D414BA5044D76F8B /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		3B54DA8FC27A0A4CF4B424DC /* GeometryEval_Shapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryEval_Shapes.swift; sourceTree = "<group>"; };
 		43771EAEE010C7084DD5A871 /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferences.swift; sourceTree = "<group>"; };
@@ -264,6 +279,10 @@
 		78D19522C4B0303D4FFE592F /* GeometryEval_Constructions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryEval_Constructions.swift; sourceTree = "<group>"; };
 		854D8A97208F6AF3CD7F0F9F /* SketchModel_ToolActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_ToolActions.swift; sourceTree = "<group>"; };
 		88DA5C17130A38A7305EE99A /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000604 /* Strings_Help.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings_Help.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000603 /* Strings_Script.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings_Script.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000602 /* Strings_Undo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings_Undo.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000601 /* Strings_Status.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings_Status.swift; sourceTree = "<group>"; };
 		968A99A688205178658FDCD1 /* MeasureKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasureKind.swift; sourceTree = "<group>"; };
 		A143D9269D8CFF44C65ADF7D /* TransformSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransformSpec.swift; sourceTree = "<group>"; };
 		A29C01EB83DD5CF3DA0207CA /* DocumentWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentWorkspace.swift; sourceTree = "<group>"; };
@@ -284,7 +303,9 @@
 		C0FFEE00112233445566AAD1 /* ScriptEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptEditor.swift; sourceTree = "<group>"; };
 		C0FFEE00112233445566AAD3 /* ScriptCompletionPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptCompletionPanel.swift; sourceTree = "<group>"; };
 		C2D57CAC0830BCAD4E80DDE5 /* GeoGebraExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraExporter.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000607 /* GeoGebraExporter_XML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraExporter_XML.swift; sourceTree = "<group>"; };
 		C3CFD1150FF74507753092EC /* GeoGebraImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraImporter.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000608 /* GeoGebraImporter_Commands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeoGebraImporter_Commands.swift; sourceTree = "<group>"; };
 		C504DC3BD0627A7B2832842D /* SketchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel.swift; sourceTree = "<group>"; };
 		C7F9A186BC494CF37768AAC5 /* SketchRenderOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchRenderOutput.swift; sourceTree = "<group>"; };
 		CB5ED7B40C60E9E50525CFF8 /* Units.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Units.swift; sourceTree = "<group>"; };
@@ -306,7 +327,9 @@
 		F277F7748DA8181B2D28F356 /* InspectorBindings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorBindings.swift; sourceTree = "<group>"; };
 		F3112BFF4DFBB892DD01955B /* EvalPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvalPath.swift; sourceTree = "<group>"; };
 		F37FC3048BFB460765FC2FDC /* SketchPrintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchPrintView.swift; sourceTree = "<group>"; };
+		AB12CD34EF5600000000040B /* CanvasInteractionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasInteractionState.swift; sourceTree = "<group>"; };
 		F58069C723292381962CA144 /* CanvasGestures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasGestures.swift; sourceTree = "<group>"; };
+		AB12CD34EF56000000000609 /* CanvasGestures_Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasGestures_Support.swift; sourceTree = "<group>"; };
 		FE5E5207E0C018D472C8A21E /* CoordinateKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateKind.swift; sourceTree = "<group>"; };
 		C0FFEE00112233445566AAE1 /* ScriptCompletion_Scanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptCompletion_Scanner.swift; sourceTree = "<group>"; };
 		C0FFEE00112233445566AAE3 /* ScriptCompletion_Ranking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptCompletion_Ranking.swift; sourceTree = "<group>"; };
@@ -328,6 +351,7 @@
 		AB12CD34EF5600000000010B /* GeometryEval_Cache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryEval_Cache.swift; sourceTree = "<group>"; };
 		AB12CD34EF5600000000010C /* GeometryEval_PlotIntersections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryEval_PlotIntersections.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000401 /* SketchModel_Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Clipboard.swift; sourceTree = "<group>"; };
+		AB12CD34EF5600000000040A /* SketchClipboardCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchClipboardCodec.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000402 /* SketchModel_Dragging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchModel_Dragging.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000403 /* SettingsGeneralTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsGeneralTab.swift; sourceTree = "<group>"; };
 		AB12CD34EF56000000000404 /* SettingsAppearanceTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAppearanceTab.swift; sourceTree = "<group>"; };
@@ -372,6 +396,7 @@
 				B1D38A485F3EB9320109E4DD /* CanvasDrawing_Paths.swift */,
 				68F60E57E35647742250259B /* CanvasDrawing.swift */,
 				31DFD3DEC19A084CB22B8674 /* SketchCanvas.swift */,
+				AB12CD34EF56000000000605 /* SketchCanvas_Interaction.swift */,
 			);
 			path = Canvas;
 			sourceTree = "<group>";
@@ -383,7 +408,6 @@
 				BBAA105E6D63BA07B7E61AAB /* GeometryStudioApp.swift */,
 				4594827027731B183A45097B /* Notifications.swift */,
 				DAA0B98068B8910DB665EC1A /* SketchCommands.swift */,
-				88DA5C17130A38A7305EE99A /* Strings.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -408,6 +432,7 @@
 			isa = PBXGroup;
 			children = (
 				09DEBDA19E0B23F293A8C9FA /* Canvas */,
+				AB12CD34EF56000000000240 /* Commands */,
 				C0FFEE00112233445566AABB /* Help */,
 				A0E86EAB027DB044EBA2F0C4 /* Inspector */,
 				C0FFEE00112233445566AAD0 /* Script */,
@@ -427,18 +452,26 @@
 				A29C01EB83DD5CF3DA0207CA /* DocumentWorkspace.swift */,
 				47E266A069F27308EBF6602A /* FlowChips.swift */,
 				4C8D3EF6AE4E48D7A6E0D7A1 /* SketchStatusBar.swift */,
-				CFFDB3E9D05BD1CB47BF03E6 /* CommandCatalog.swift */,
-				9243EBCB8AEAF4F270A0A1AE /* ConstructCommand.swift */,
-				EF2C3363D9177E01FE99F7F9 /* CommandPaletteTypes.swift */,
 				DAB05D9114D6BCD6DAFA76B1 /* HostingWindowReader.swift */,
 			);
 			path = Workspace;
+			sourceTree = "<group>";
+		};
+		AB12CD34EF56000000000200 /* Document */ = {
+			isa = PBXGroup;
+			children = (
+				2BD9E53B43AB5CDC20C3B0A6 /* SketchFileDocument.swift */,
+				CD15BE8221AB221BB0A56276 /* SketchFileType.swift */,
+				019D603743CDDBA9AF1C8864 /* RecoveryStore.swift */,
+			);
+			path = Document;
 			sourceTree = "<group>";
 		};
 		46845A065C8FBBFB4DB59466 /* Service */ = {
 			isa = PBXGroup;
 			children = (
 				C8A259D1EA947AD85AD718EB /* Debug */,
+				AB12CD34EF56000000000200 /* Document */,
 				AC8A6E0F38C4EB6A585779F7 /* Export */,
 				BD4A4895545470BB390971AA /* Interchange */,
 				B929DE9AAF6C9C344609F246 /* Printing */,
@@ -480,14 +513,28 @@
 				BA13B2C26979179B84D9A468 /* Controller */,
 				BBBC9468D48FBBBFEF38A4B7 /* Model */,
 				46845A065C8FBBFB4DB59466 /* Service */,
+				AB12CD34EF56000000000210 /* Localization */,
 				2181C3A283C8B487C6B6C0E7 /* View */,
 			);
 			path = GeometryStudio;
 			sourceTree = "<group>";
 		};
+		AB12CD34EF56000000000210 /* Localization */ = {
+			isa = PBXGroup;
+			children = (
+				88DA5C17130A38A7305EE99A /* Strings.swift */,
+				AB12CD34EF56000000000604 /* Strings_Help.swift */,
+				AB12CD34EF56000000000603 /* Strings_Script.swift */,
+				AB12CD34EF56000000000602 /* Strings_Undo.swift */,
+				AB12CD34EF56000000000601 /* Strings_Status.swift */,
+			);
+			path = Localization;
+			sourceTree = "<group>";
+		};
 		85068FBAE32B4739E2B69291 /* Sketch */ = {
 			isa = PBXGroup;
 			children = (
+				AB12CD34EF56000000000230 /* Animation */,
 				AB12CD34EF56000000000305 /* Construction */,
 				AB12CD34EF56000000000303 /* State */,
 				AB12CD34EF56000000000304 /* Interaction */,
@@ -566,9 +613,37 @@
 			isa = PBXGroup;
 			children = (
 				F58069C723292381962CA144 /* CanvasGestures.swift */,
-				11BAF614D7FED2170452AD07 /* SketchTool.swift */,
+				AB12CD34EF56000000000609 /* CanvasGestures_Support.swift */,
+				AB12CD34EF5600000000040B /* CanvasInteractionState.swift */,
 			);
 			path = Controller;
+			sourceTree = "<group>";
+		};
+		AB12CD34EF56000000000220 /* Preferences */ = {
+			isa = PBXGroup;
+			children = (
+				43771EAEE010C7084DD5A871 /* AppPreferences.swift */,
+				E842167B5B1CB2A4DC413646 /* AppearancePreferences.swift */,
+			);
+			path = Preferences;
+			sourceTree = "<group>";
+		};
+		AB12CD34EF56000000000230 /* Animation */ = {
+			isa = PBXGroup;
+			children = (
+				5C6A430C6078E6D20C16A32E /* SketchModel_Animation.swift */,
+			);
+			path = Animation;
+			sourceTree = "<group>";
+		};
+		AB12CD34EF56000000000240 /* Commands */ = {
+			isa = PBXGroup;
+			children = (
+				CFFDB3E9D05BD1CB47BF03E6 /* CommandCatalog.swift */,
+				9243EBCB8AEAF4F270A0A1AE /* ConstructCommand.swift */,
+				EF2C3363D9177E01FE99F7F9 /* CommandPaletteTypes.swift */,
+			);
+			path = Commands;
 			sourceTree = "<group>";
 		};
 		BBBC9468D48FBBBFEF38A4B7 /* Model */ = {
@@ -578,6 +653,7 @@
 				A2A23813A5D87F2AC59113DE /* Evaluation */,
 				CFBCCE4B2F51D7DAFABE92B1 /* Geometry */,
 				0FB19BAAB879719D3A7821E7 /* Objects */,
+				AB12CD34EF56000000000220 /* Preferences */,
 				AB12CD34EF56000000000001 /* Script */,
 				85068FBAE32B4739E2B69291 /* Sketch */,
 			);
@@ -593,6 +669,7 @@
 				71A16BB450284D8087B05B00 /* Script_Parsing.swift */,
 				1358FF9272DFDB25DE55D7D7 /* Script_Diagnostics.swift */,
 				49C2049D964534D39B6831C4 /* Script_Running.swift */,
+				AB12CD34EF56000000000606 /* Script_Running_Helpers.swift */,
 				58EACFD7307A732F7C82323D /* Script_Syntax.swift */,
 				279A1AC5C846A67DE68EA4E6 /* Script_Writing.swift */,
 				AB12CD34EF56000000000301 /* Completion */,
@@ -605,8 +682,10 @@
 			children = (
 				61DF172377F565CA43752CD9 /* GeoGebraElement.swift */,
 				C2D57CAC0830BCAD4E80DDE5 /* GeoGebraExporter.swift */,
+				AB12CD34EF56000000000607 /* GeoGebraExporter_XML.swift */,
 				089420BEC1945A6A55FDA036 /* GeoGebraFile.swift */,
 				C3CFD1150FF74507753092EC /* GeoGebraImporter.swift */,
+				AB12CD34EF56000000000608 /* GeoGebraImporter_Commands.swift */,
 				DB07F0774955D544CEC4E989 /* GeoGebraXML.swift */,
 				BD9150F75636DDAC3D3A447C /* ZipArchive.swift */,
 			);
@@ -665,6 +744,7 @@
 				F3112BFF4DFBB892DD01955B /* EvalPath.swift */,
 				0D1BF52894470C69B60D369C /* Expression.swift */,
 				06685C59CE2EF9F42EC56997 /* GridMetrics.swift */,
+				AB12CD34EF5600000000060A /* GridMetrics_Labels.swift */,
 				581341F8011D8052EB961209 /* Style.swift */,
 				CB5ED7B40C60E9E50525CFF8 /* Units.swift */,
 				041426E028D3C6270EBC3595 /* Vec2.swift */,
@@ -676,14 +756,9 @@
 		EF9991E50FE95A76B4AECB6A /* Document */ = {
 			isa = PBXGroup;
 			children = (
-				43771EAEE010C7084DD5A871 /* AppPreferences.swift */,
-				E842167B5B1CB2A4DC413646 /* AppearancePreferences.swift */,
 				1ECEAB1F8389F0A5F7DD3424 /* Document.swift */,
 				6387E77BFD07C8C408A014D2 /* SketchTemplate.swift */,
 				A82EF247E2917F56253506BA /* DocumentRepair.swift */,
-				019D603743CDDBA9AF1C8864 /* RecoveryStore.swift */,
-				2BD9E53B43AB5CDC20C3B0A6 /* SketchFileDocument.swift */,
-				CD15BE8221AB221BB0A56276 /* SketchFileType.swift */,
 			);
 			path = Document;
 			sourceTree = "<group>";
@@ -719,7 +794,6 @@
 		AB12CD34EF56000000000305 /* Construction */ = {
 			isa = PBXGroup;
 			children = (
-				5C6A430C6078E6D20C16A32E /* SketchModel_Animation.swift */,
 				254FC95D88B42AC36C9AA763 /* SketchModel_Construction.swift */,
 				3A490DE426BD32B9EA96DFCB /* SketchModel_ConstructionAvailability.swift */,
 				AB12CD34EF56000000000105 /* SketchModel_ConstructionExtras.swift */,
@@ -738,6 +812,7 @@
 				C504DC3BD0627A7B2832842D /* SketchModel.swift */,
 				040A63FD3EF53859A81934E1 /* SketchModel_Objects.swift */,
 				31444C7CDAEFD6403A09E49D /* SketchModel_Undo.swift */,
+				11BAF614D7FED2170452AD07 /* SketchTool.swift */,
 			);
 			path = State;
 			sourceTree = "<group>";
@@ -753,6 +828,7 @@
 				854D8A97208F6AF3CD7F0F9F /* SketchModel_ToolActions.swift */,
 				AB12CD34EF56000000000401 /* SketchModel_Clipboard.swift */,
 				AB12CD34EF56000000000402 /* SketchModel_Dragging.swift */,
+				AB12CD34EF5600000000040A /* SketchClipboardCodec.swift */,
 			);
 			path = Interaction;
 			sourceTree = "<group>";
@@ -881,6 +957,7 @@
 				AB12CD34EF56000000000504 /* SettingsAppearanceTab.swift in Sources */,
 				AB12CD34EF56000000000503 /* SettingsGeneralTab.swift in Sources */,
 				AB12CD34EF56000000000502 /* SketchModel_Dragging.swift in Sources */,
+				AB12CD34EF5600000000050A /* SketchClipboardCodec.swift in Sources */,
 				AB12CD34EF56000000000501 /* SketchModel_Clipboard.swift in Sources */,
 				AB12CD34EF5600000000020C /* GeometryEval_PlotIntersections.swift in Sources */,
 				AB12CD34EF5600000000020B /* GeometryEval_Cache.swift in Sources */,
@@ -896,6 +973,7 @@
 				AB12CD34EF56000000000201 /* ScriptKeyBinding.swift in Sources */,
 				E3B06492333005D944E40033 /* Script_Parsing.swift in Sources */,
 				F30E5B5134D986FAD2EB09F6 /* Script_Running.swift in Sources */,
+				AB12CD34EF56000000000706 /* Script_Running_Helpers.swift in Sources */,
 				6B50FFEBE85ABD6F96E3B5CB /* Script_Syntax.swift in Sources */,
 				F107E78B9831A9D9EB5B0740 /* Script_Writing.swift in Sources */,
 				729DAEB412A7AD514A287483 /* AddTextSheet.swift in Sources */,
@@ -922,6 +1000,8 @@
 				C7E7E4FEC71F63983FC974D5 /* CanvasDrawing_Grid.swift in Sources */,
 				019301CB8C33F543F784AA7D /* CanvasDrawing_Objects.swift in Sources */,
 				704D88C013224274F3EF8270 /* CanvasGestures.swift in Sources */,
+				AB12CD34EF56000000000709 /* CanvasGestures_Support.swift in Sources */,
+				AB12CD34EF5600000000050B /* CanvasInteractionState.swift in Sources */,
 				D0C4D35614EE605D62DEBA01 /* ConstructionKind.swift in Sources */,
 				10EBD057E58C0C8C7DE0723F /* ContentView.swift in Sources */,
 				9011AB36381DCE37D3C0522B /* ContentView_Input.swift in Sources */,
@@ -937,8 +1017,10 @@
 				2A8FB524EAD85239CDEEE860 /* FocusedSketchModel.swift in Sources */,
 				B911E4F1814415CD23CB2925 /* GeoGebraElement.swift in Sources */,
 				CECB82CFB022F787388F9884 /* GeoGebraExporter.swift in Sources */,
+				AB12CD34EF56000000000707 /* GeoGebraExporter_XML.swift in Sources */,
 				954F6F6FD18B944840D1A57D /* GeoGebraFile.swift in Sources */,
 				670BF5CD60F4DB6B6781AE3D /* GeoGebraImporter.swift in Sources */,
+				AB12CD34EF56000000000708 /* GeoGebraImporter_Commands.swift in Sources */,
 				ADE537004BA43D354AEDB4C0 /* GeoGebraXML.swift in Sources */,
 				C5F44770A0C6B6BFAEACE341 /* GeometryEval.swift in Sources */,
 				E05B6870084FBB0D66228836 /* GeometryEval_Constructions.swift in Sources */,
@@ -951,6 +1033,7 @@
 				1B67FCB7C269AB9FCFF7034F /* GeometryStudioApp.swift in Sources */,
 				7B8DBF47D0F989C3C84328C5 /* GraphFeature.swift in Sources */,
 				FAF258BDB2FF006E9A7E1799 /* GridMetrics.swift in Sources */,
+				AB12CD34EF5600000000070A /* GridMetrics_Labels.swift in Sources */,
 				44F1AA63F8FBA25B046842FC /* InspectorBindings.swift in Sources */,
 				829DF0B3749AC48FCE6CE820 /* InspectorBindings_Editors.swift in Sources */,
 				4A063F666384882B98A6F03E /* InspectorBindings_Points.swift in Sources */,
@@ -979,6 +1062,7 @@
 				C0FFEE00112233445566AAEE /* ScriptSheet.swift in Sources */,
 				1465507F207260B38B32296B /* SettingsView.swift in Sources */,
 				A019F6D531FDC87164869059 /* SketchCanvas.swift in Sources */,
+				AB12CD34EF56000000000705 /* SketchCanvas_Interaction.swift in Sources */,
 				67D19938E4DAE806E7FB5863 /* SketchCommands.swift in Sources */,
 				D5D293FD367D5B4FC4843BE2 /* SketchExportFormat.swift in Sources */,
 				E0B82653D0FDD204D49209B1 /* SketchExporter.swift in Sources */,
@@ -1001,6 +1085,10 @@
 				AE06DF9EC9DFF11E39E69E3F /* SketchTool.swift in Sources */,
 				F9555411C5DAC348B8963C59 /* StressRunner.swift in Sources */,
 				9C745A89309EA3C1772A8E6D /* Strings.swift in Sources */,
+				AB12CD34EF56000000000704 /* Strings_Help.swift in Sources */,
+				AB12CD34EF56000000000703 /* Strings_Script.swift in Sources */,
+				AB12CD34EF56000000000702 /* Strings_Undo.swift in Sources */,
+				AB12CD34EF56000000000701 /* Strings_Status.swift in Sources */,
 				479B07ECA890D8CBCB13F05B /* Style.swift in Sources */,
 				F5DD342E54656AF22FC703B4 /* TransformKind.swift in Sources */,
 				CF1F1706357A26A35A21A785 /* TransformSpec.swift in Sources */,

@@ -1,8 +1,9 @@
 // Animation along a path, tracing and locus construction.
 
-import SwiftUI
 
 /// Playback constants shared by the clock, the inspector and the menu.
+import Foundation
+
 enum AnimationMetrics {
     /// One 60 Hz tick at normal speed.
     static let circleStep = 0.022

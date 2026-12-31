@@ -1,6 +1,7 @@
 // Object lookup, creation, labels and display names.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 
@@ -32,7 +33,7 @@ extension SketchModel {
     /// family for that kind and leaving the rest at `ObjectStyle` defaults. Graphs take
     /// their own thickness and dash so plotted curves can read as a separate family.
     func defaultObjectStyle(for kind: ObjectKind) -> ObjectStyle {
-        defaultObjectStyle(for: kind, appearance: AppPreferences.appearance())
+        defaultObjectStyle(for: kind, appearance: appearanceProvider())
     }
 
     /// Reports whether a kind is drawn as a graph: a function plot or one of its

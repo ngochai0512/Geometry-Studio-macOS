@@ -1,6 +1,7 @@
 // What a canvas click does for each tool, including point creation.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 

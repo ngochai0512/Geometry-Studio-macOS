@@ -1,6 +1,7 @@
 // Graph commands: function plots, derivatives, integrals, tangents, tables and roots.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 

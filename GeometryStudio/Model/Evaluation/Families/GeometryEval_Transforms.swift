@@ -125,8 +125,8 @@ extension GeometryEval {
         guard let mark = spec.ratioMark,
               let firstPath = path(mark.first),
               let secondPath = path(mark.second),
-              let first = firstPath.length(settings: settings),
-              let second = secondPath.length(settings: settings),
+              let first = firstPath.length(),
+              let second = secondPath.length(),
               second > Metrics.degenerate else {
             return nil
         }

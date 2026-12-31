@@ -204,9 +204,8 @@ enum EvalPath {
     }
 
     /// Returns the path's finite length in world units, or nil for rays, lines and
-    /// function plots. `settings` is accepted for call-site uniformity and does not
-    /// affect the result.
-    func length(settings: CanvasSettings) -> Double? {
+    /// function plots.
+    func length() -> Double? {
         switch self {
         case .segment(let a, let b):
             return a.distance(to: b)

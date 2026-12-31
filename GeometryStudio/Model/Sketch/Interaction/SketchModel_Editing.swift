@@ -1,6 +1,7 @@
 // Editing: selection, labels, locking, layers and ordering.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 

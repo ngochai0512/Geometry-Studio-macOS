@@ -278,15 +278,8 @@ struct SketchCommands: Commands {
         }
         .disabled(model == nil)
         Divider()
-        Toggle("Show Grid", isOn: Binding(
-            get: { model?.settings.grid ?? true },
-            set: { model?.settings.grid = $0 }
-        ))
-        .disabled(model == nil)
-        Toggle("Show Axes", isOn: Binding(
-            get: { model?.settings.axes ?? true },
-            set: { model?.settings.axes = $0 }
-        ))
+        menuButton(.toggleGrid)
+        menuButton(.toggleAxes)
         .disabled(model == nil)
         Toggle("Show Labels", isOn: Binding(
             get: { model?.settings.showLabels ?? true },
@@ -294,21 +287,9 @@ struct SketchCommands: Commands {
         ))
         .disabled(model == nil)
         Menu("Snapping") {
-            Toggle("Snap to Points", isOn: Binding(
-                get: { model?.settings.snapToPoints ?? true },
-                set: { model?.settings.snapToPoints = $0 }
-            ))
-            .disabled(model == nil)
-            Toggle("Snap to Intersections", isOn: Binding(
-                get: { model?.settings.snapToIntersections ?? true },
-                set: { model?.settings.snapToIntersections = $0 }
-            ))
-            .disabled(model == nil)
-            Toggle("Snap to Grid", isOn: Binding(
-                get: { model?.settings.snap ?? false },
-                set: { model?.settings.snap = $0 }
-            ))
-            .disabled(model == nil)
+            menuButton(.togglePointSnapping)
+            menuButton(.toggleIntersectionSnapping)
+            menuButton(.toggleGridSnapping)
             Toggle("Smart Guides", isOn: Binding(
                 get: { model?.settings.smartGuides ?? true },
                 set: { model?.settings.smartGuides = $0 }
@@ -365,13 +346,22 @@ struct SketchCommands: Commands {
 
     /// One menu item built from the shared table: title, shortcut, availability
     /// and action all come from the command, so the menu and palette agree.
+    @ViewBuilder
     @MainActor
     private func menuButton(_ command: SketchCommand) -> some View {
-        Button(command.title) {
-            command.perform(on: model)
+        if let on = command.isToggled(in: model) {
+            Toggle(command.title, isOn: Binding(
+                get: { command.isToggled(in: model) ?? on },
+                set: { _ in command.perform(on: model) }
+            ))
+            .disabled(!command.isAvailable(in: model))
+        } else {
+            Button(command.title) {
+                command.perform(on: model)
+            }
+            .commandShortcut(command)
+            .disabled(!command.isAvailable(in: model))
         }
-        .commandShortcut(command)
-        .disabled(!command.isAvailable(in: model))
     }
 }
 

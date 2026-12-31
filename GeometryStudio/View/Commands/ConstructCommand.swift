@@ -298,3 +298,37 @@ func constructCommandMenu(for model: SketchModel?) -> some View {
         }
     }
 }
+
+/// Builds the Measure menu items from `MeasureKind` and the shared command
+/// table: Coordinates begins a new group, Measure All, Calculate and Measurement
+/// Table follow their own dividers, and rows disable when unavailable.
+@MainActor
+@ViewBuilder
+func measureCommandMenu(for model: SketchModel?) -> some View {
+    ForEach(MeasureKind.allCases) { kind in
+        if kind == .coordinates {
+            Divider()
+        }
+        Button(kind.title) {
+            if let model {
+                model.measure(kind)
+            }
+        }
+        .disabled(model.map { !$0.canMeasure(kind) } ?? true)
+    }
+    Divider()
+    Button(SketchCommand.measureAll.title) {
+        SketchCommand.measureAll.perform(on: model)
+    }
+    .disabled(!SketchCommand.measureAll.isAvailable(in: model))
+    Divider()
+    Button(SketchCommand.calculate.title) {
+        SketchCommand.calculate.perform(on: model)
+    }
+    .disabled(!SketchCommand.calculate.isAvailable(in: model))
+    Divider()
+    Button(SketchCommand.measurementTable.title) {
+        SketchCommand.measurementTable.perform(on: model)
+    }
+    .disabled(!SketchCommand.measurementTable.isAvailable(in: model))
+}

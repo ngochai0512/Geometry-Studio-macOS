@@ -38,7 +38,7 @@ extension GeometryEval {
         case .length:
             if let first = refs.first,
                let evaluated = path(first),
-               let value = evaluated.length(settings: settings) {
+               let value = evaluated.length() {
                 result.value = value
                 result.text = "m\(nameSuffix(first)) = \(formatLength(value))"
                 result.anchor = (evaluated.boundingBox?.center ?? .zero) + Vec2(0, 0.28)
@@ -119,8 +119,8 @@ extension GeometryEval {
             if refs.count >= 2,
                let firstPath = path(refs[0]),
                let secondPath = path(refs[1]),
-               let firstLength = firstPath.length(settings: settings),
-               let secondLength = secondPath.length(settings: settings),
+               let firstLength = firstPath.length(),
+               let secondLength = secondPath.length(),
                secondLength > Metrics.degenerate {
                 let value = firstLength / secondLength
                 let names = [refs[0], refs[1]].map { name(of: $0) }.filter { !$0.isEmpty }

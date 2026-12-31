@@ -1,6 +1,7 @@
 // Undo history: checkpoints, snapshots and the undo manager bridge.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 

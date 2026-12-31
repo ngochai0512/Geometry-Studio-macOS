@@ -1,6 +1,7 @@
 // Measurement commands: measure, measure all and calculations.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 
@@ -58,7 +59,7 @@ extension SketchModel {
         case .length:
             var chosen: UUID?
             for id in ids {
-                if let path = evaluator.path(id), path.length(settings: settings) != nil {
+                if let path = evaluator.path(id), path.length() != nil {
                     chosen = id
                     break
                 }
@@ -214,8 +215,8 @@ extension SketchModel {
             guard refs.count >= 2,
                   let firstPath = evaluator.path(refs[0]),
                   let secondPath = evaluator.path(refs[1]),
-                  firstPath.length(settings: settings) != nil,
-                  let second = secondPath.length(settings: settings) else {
+                  firstPath.length() != nil,
+                  let second = secondPath.length() else {
                 return false
             }
             return second > 1e-9
@@ -223,7 +224,7 @@ extension SketchModel {
             guard let first = refs.first, let path = evaluator.path(first) else {
                 return false
             }
-            return path.length(settings: settings) != nil
+            return path.length() != nil
         case .perimeter:
             guard let first = refs.first,
                   let path = evaluator.path(first),

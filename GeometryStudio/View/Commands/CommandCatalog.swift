@@ -145,15 +145,15 @@ enum SketchCommand: String, CaseIterable, Identifiable {
         case .centerOrigin:
             return String(localized: "Center Origin")
         case .toggleGrid:
-            return String(localized: "Toggle Grid")
+            return String(localized: "Show Grid")
         case .toggleAxes:
-            return String(localized: "Toggle Axes")
+            return String(localized: "Show Axes")
         case .toggleGridSnapping:
-            return String(localized: "Toggle Grid Snapping")
+            return String(localized: "Snap to Grid")
         case .togglePointSnapping:
-            return String(localized: "Toggle Point Snapping")
+            return String(localized: "Snap to Points")
         case .toggleIntersectionSnapping:
-            return String(localized: "Toggle Intersection Snapping")
+            return String(localized: "Snap to Intersections")
         case .toggleInspector:
             return String(localized: "Toggle Inspector")
         }
@@ -276,6 +276,44 @@ enum SketchCommand: String, CaseIterable, Identifiable {
             return CommandShortcut(key: "i", modifiers: [.command, .option])
         default:
             return nil
+        }
+    }
+
+    /// The current on/off state for toggle commands, or nil for actions that
+    /// are plain buttons. Menus use this to show a checkmark without keeping a
+    /// second copy of the command's title or action.
+    @MainActor
+    func isToggled(in model: SketchModel?) -> Bool? {
+        guard let model else {
+            return nil
+        }
+        switch self {
+        case .toggleGrid, .toggleAxes, .toggleGridSnapping,
+             .togglePointSnapping, .toggleIntersectionSnapping:
+            return isOn(in: model)
+        case .toggleInspector:
+            return model.inspectorVisible
+        default:
+            return nil
+        }
+    }
+
+    /// Reads a toggle command's current state from the sketch.
+    @MainActor
+    private func isOn(in model: SketchModel) -> Bool {
+        switch self {
+        case .toggleGrid:
+            return model.settings.grid
+        case .toggleAxes:
+            return model.settings.axes
+        case .toggleGridSnapping:
+            return model.settings.snap
+        case .togglePointSnapping:
+            return model.settings.snapToPoints
+        case .toggleIntersectionSnapping:
+            return model.settings.snapToIntersections
+        default:
+            return false
         }
     }
 
@@ -420,64 +458,4 @@ enum SketchCommand: String, CaseIterable, Identifiable {
             perform(on: model)
         }
     }
-}
-
-/// The SF Symbol shown beside one measurement kind in the command palette.
-extension MeasureKind {
-    var symbol: String {
-        switch self {
-        case .distance, .length, .perimeter, .circumference:
-            return "ruler"
-        case .angle, .arcAngle, .polarDirection:
-            return "angle"
-        case .arcLength:
-            return "circle.dotted"
-        case .area:
-            return "square.dashed"
-        case .radius:
-            return "circle"
-        case .ratio:
-            return "divide"
-        case .coordinates, .abscissa, .ordinate, .polarDistance, .coordinateDistance:
-            return "location"
-        case .equation:
-            return "function"
-        case .slope:
-            return "line.diagonal"
-        }
-    }
-}
-
-/// Builds the Measure menu items from `MeasureKind` and the shared command
-/// table: Coordinates begins a new group, Measure All, Calculate and Measurement
-/// Table follow their own dividers, and rows disable when unavailable.
-@MainActor
-@ViewBuilder
-func measureCommandMenu(for model: SketchModel?) -> some View {
-    ForEach(MeasureKind.allCases) { kind in
-        if kind == .coordinates {
-            Divider()
-        }
-        Button(kind.title) {
-            if let model {
-                model.measure(kind)
-            }
-        }
-        .disabled(model.map { !$0.canMeasure(kind) } ?? true)
-    }
-    Divider()
-    Button(SketchCommand.measureAll.title) {
-        SketchCommand.measureAll.perform(on: model)
-    }
-    .disabled(!SketchCommand.measureAll.isAvailable(in: model))
-    Divider()
-    Button(SketchCommand.calculate.title) {
-        SketchCommand.calculate.perform(on: model)
-    }
-    .disabled(!SketchCommand.calculate.isAvailable(in: model))
-    Divider()
-    Button(SketchCommand.measurementTable.title) {
-        SketchCommand.measurementTable.perform(on: model)
-    }
-    .disabled(!SketchCommand.measurementTable.isAvailable(in: model))
 }

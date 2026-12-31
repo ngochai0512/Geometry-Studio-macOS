@@ -1,6 +1,7 @@
 // Selection metrics and measurement tables for the status bar and inspector.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 
@@ -146,7 +147,7 @@ extension SketchModel {
             if let path = result.path {
                 switch path {
                 case .polygon:
-                    perimeter += path.length(settings: settings) ?? 0
+                    perimeter += path.length() ?? 0
                     area += polygonArea(of: path)
                 case .circle(_, let radius):
                     area += Double.pi * radius * radius
@@ -154,9 +155,9 @@ extension SketchModel {
                 case .arc(_, let radius, _, let sweep):
                     perimeter += radius * abs(sweep)
                 case .segment:
-                    perimeter += path.length(settings: settings) ?? 0
+                    perimeter += path.length() ?? 0
                 case .polyline:
-                    perimeter += path.length(settings: settings) ?? 0
+                    perimeter += path.length() ?? 0
                 case .ray, .line, .functionPlot:
                     break
                 }

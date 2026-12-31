@@ -11398,39 +11398,6 @@
         }
       }
     },
-    "Toggle Axes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật/tắt trục"
-          }
-        }
-      }
-    },
-    "Toggle Grid" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật/tắt lưới"
-          }
-        }
-      }
-    },
-    "Toggle Grid Snapping" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật/tắt bám lưới"
-          }
-        }
-      }
-    },
     "Toggle Inspector" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11442,17 +11409,6 @@
         }
       }
     },
-    "Toggle Intersection Snapping" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật/tắt bám giao điểm"
-          }
-        }
-      }
-    },
     "Toggle Labels" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11460,17 +11416,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bật/tắt nhãn"
-          }
-        }
-      }
-    },
-    "Toggle Point Snapping" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật/tắt bám điểm"
           }
         }
       }

@@ -1,6 +1,8 @@
 // Screen and world conversion, viewport, zoom and fit.
 
-import SwiftUI
+
+import Foundation
+import CoreGraphics
 
 extension SketchModel {
 

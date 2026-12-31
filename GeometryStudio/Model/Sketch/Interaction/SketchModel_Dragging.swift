@@ -1,6 +1,7 @@
 // Pointer dragging, coordinate moves and label placement.
 
-import SwiftUI
+
+import Foundation
 
 extension SketchModel {
 

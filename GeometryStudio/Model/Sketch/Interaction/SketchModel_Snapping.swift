@@ -1,8 +1,9 @@
 // Smart guides, angle snapping and crossing lookups.
 
-import SwiftUI
 
 /// A transient alignment aid drawn while a point is being placed or dragged.
+import Foundation
+
 struct SmartGuide: Hashable {
     enum Kind: Hashable {
         case point

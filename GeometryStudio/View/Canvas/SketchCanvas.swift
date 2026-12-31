@@ -9,32 +9,8 @@ struct SketchCanvas: View {
     /// Printing renders a clean white page instead of the screen tint.
     var printing: Bool = false
 
-    @State var dragStartScreen: CGPoint?
-    @State var panStartCenter: Vec2 = .zero
-    @State var isPanning = false
-    @State var dragPointID: UUID?
-    @State var dragObjectID: UUID?
-    @State var dragObjectBasePositions: [UUID: Vec2] = [:]
-    @State var dragObjectStartWorld: Vec2 = .zero
-    @State var lastMoveSnap: Vec2?
-    @State var dragLabelID: UUID?
-    @State var dragLabelBaseOffset: Vec2 = .zero
-    @State var dragLabelBasePosition: Vec2 = .zero
-    @State var dragLabelIsCaption = false
-    @State var dragCheckpointed = false
-    @State var didMove = false
-    @State var pressHitID: UUID?
-    @State var pressStartedAt: Date = .distantPast
-    @State var holdReached = false
-    @State var holdSelectionDone = false
-    @State var lastSnapWorld: Vec2?
-    @State var lastRotationDetent: Int?
-    @State var marqueeStart: CGPoint?
-    @State var marqueeCurrent: CGPoint?
-    @State var magnifyBase: Double?
-    @State var lastClickAt: Date = .distantPast
-    @State var dragPreviewStart: Vec2?
-    @State var dragPreviewCurrent: Vec2?
+    @State var interaction = CanvasInteractionState()
+
     @Environment(\.displayScale) var displayScale
     @State var editingLabelID: UUID?
     @State var labelDraft = ""
@@ -42,19 +18,7 @@ struct SketchCanvas: View {
     @State var coordinateDraftX = ""
     @State var coordinateDraftY = ""
     @FocusState var coordinateFieldFocused: Bool
-    @State var hoveredObjectID: UUID?
-    @State var dragNeedsHold = false
     @Environment(\.colorScheme) private var colorScheme
-    @State var hudScreen: CGPoint?
-    @State var selectionHandle: SelectionHandleKind?
-    @State var handleBasePositions: [UUID: Vec2] = [:]
-    @State var handleCenter: Vec2 = .zero
-    @State var handleStartVector: Vec2 = .zero
-
-    enum SelectionHandleKind: Hashable {
-        case rotate
-        case scale(corner: Int)
-    }
 
     /// A press on an unselected object waits this long before it drags, so the
     /// click can select instead. Already-selected geometry drags immediately.
