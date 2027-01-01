@@ -22,6 +22,8 @@ Built with **Swift and SwiftUI** for Apple silicon. Free and open source under t
 | --- | --- |
 | ![Canvas settings](Screenshots/settings_canvas.png) | ![Appearance settings](Screenshots/settings_appearance.png) |
 
+- Keyboard shortcuts: 
+![Keyboard shortcuts](Screenshots/settings_shortcuts.png)
 ## Getting started
 
 1. Open Geometry Studio and start blank.
