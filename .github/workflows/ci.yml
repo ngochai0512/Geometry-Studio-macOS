@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-and-test:
+  package:
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -21,8 +21,70 @@ jobs:
           swift --version
           xcodebuild -version
 
+      - name: Check string catalog
+        run: python3 Scripts/check-strings.py
+
+      - name: Cache SwiftPM build
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/swift-build
+          key: ${{ runner.os }}-swiftpm-${{ hashFiles('Package.swift', 'GeometryStudio/**/*.swift', 'GeometryStudioTests/**/*.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-swiftpm-
+
+      # The zero-warning rule is enforced: both compiler invocations treat any
+      # new warning as an error. Build both targets once so the test run skips
+      # rebuilding.
+      - name: Build package
+        run: |
+          swift build --build-tests --scratch-path "$RUNNER_TEMP/swift-build" \
+            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110 \
+            -Xswiftc -warnings-as-errors
+
+      - name: Test package
+        run: |
+          set +e
+          swift test --skip-build --scratch-path "$RUNNER_TEMP/swift-build" \
+            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110 \
+            -Xswiftc -warnings-as-errors \
+            2>&1 | tee "$RUNNER_TEMP/test.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            # Surface the failing tests as annotations; the raw log needs
+            # admin rights, annotations are readable on a public repository.
+            grep -E "✘|recorded an issue|error:" "$RUNNER_TEMP/test.log" | head -20 |
+              while IFS= read -r line; do
+                echo "::error::${line//'%'/'%25'}"
+              done
+            exit "$status"
+          fi
+
+      # Every screenshot scene is rendered in one run, so the inspector, dark
+      # mode, graphs, Script View, help window and settings are checked
+      # alongside the main canvas.
+      - name: Screenshot smoke test
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          "$RUNNER_TEMP/swift-build/debug/GeometryStudio" \
+            --screenshot "$RUNNER_TEMP/shots" --scene all
+          for scene in main dark selected help settings graph script; do
+            test -s "$RUNNER_TEMP/shots/$scene.png"
+          done
+          ls -lh "$RUNNER_TEMP/shots"
+
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
 
       - name: Validate checked-in project
         run: |
@@ -58,35 +120,13 @@ jobs:
           xcodegen generate --spec project.yml --project "$GENERATED" --project-root "$PWD" --quiet
           test -d "$GENERATED/GeometryStudio.xcodeproj"
 
-      - name: Check string catalog
-        run: python3 Scripts/check-strings.py
-
-      # The zero-warning rule is enforced: both compiler invocations treat any
-      # new warning as an error.
-      - name: Build package
-        run: |
-          swift build --scratch-path "$RUNNER_TEMP/swift-build" \
-            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110 \
-            -Xswiftc -warnings-as-errors
-
-      - name: Test package
-        run: |
-          set +e
-          swift test --scratch-path "$RUNNER_TEMP/swift-build" \
-            -Xswiftc -Xfrontend -Xswiftc -solver-expression-time-threshold=110 \
-            -Xswiftc -warnings-as-errors \
-            2>&1 | tee "$RUNNER_TEMP/test.log"
-          status=${PIPESTATUS[0]}
-          set -e
-          if [ "$status" -ne 0 ]; then
-            # Surface the failing tests as annotations: the raw log needs
-            # admin rights, annotations are readable on a public repository.
-            grep -E "✘|recorded an issue|error:" "$RUNNER_TEMP/test.log" | head -20 |
-              while IFS= read -r line; do
-                echo "::error::${line//'%'/'%25'}"
-              done
-            exit "$status"
-          fi
+      - name: Cache Xcode build
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/DerivedData
+          key: ${{ runner.os }}-xcode-27-${{ hashFiles('GeometryStudio.xcodeproj/project.pbxproj', 'project.yml', 'GeometryStudio/**/*.swift', 'App/**', 'PreviewExtension/**') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-27-
 
       - name: Build app target
         run: |
@@ -98,6 +138,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             build
 
       - name: Package DMG
@@ -115,16 +156,3 @@ jobs:
             -ov -format UDZO "$RUNNER_TEMP/GeometryStudio.dmg"
           hdiutil verify "$RUNNER_TEMP/GeometryStudio.dmg"
           ls -lh "$RUNNER_TEMP/GeometryStudio.dmg"
-
-      # Every screenshot scene is rendered in one run, so the inspector, dark
-      # mode, graphs, Script View, help window and settings are checked
-      # alongside the main canvas.
-      - name: Screenshot smoke test
-        run: |
-          mkdir -p "$RUNNER_TEMP/shots"
-          "$RUNNER_TEMP/swift-build/debug/GeometryStudio" \
-            --screenshot "$RUNNER_TEMP/shots" --scene all
-          for scene in main dark selected help settings graph script; do
-            test -s "$RUNNER_TEMP/shots/$scene.png"
-          done
-          ls -lh "$RUNNER_TEMP/shots"

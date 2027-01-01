@@ -76,6 +76,14 @@ jobs:
           # Xcode upgrades the project in place; the release archives it as
           # checked in rather than regenerating over that upgrade.
 
+      - name: Cache SwiftPM build
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/swift-build
+          key: ${{ runner.os }}-swiftpm-${{ hashFiles('Package.swift', 'GeometryStudio/**/*.swift', 'GeometryStudioTests/**/*.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-swiftpm-
+
       - name: Test package
         run: |
           swift test --scratch-path "$RUNNER_TEMP/swift-build" \
@@ -102,6 +110,14 @@ jobs:
           security list-keychains -d user -s "$KEYCHAIN" \
             $(security list-keychains -d user | tr -d '"')
 
+      - name: Cache Xcode build
+        uses: actions/cache@v4
+        with:
+          path: build/DerivedData
+          key: ${{ runner.os }}-xcode-27-release-${{ hashFiles('GeometryStudio.xcodeproj/project.pbxproj', 'project.yml', 'GeometryStudio/**/*.swift', 'App/**', 'PreviewExtension/**') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-27-release-
+
       - name: Archive app
         env:
           SIGNED: ${{ steps.signing.outputs.signed }}
@@ -126,7 +142,9 @@ jobs:
             -scheme "$SCHEME" \
             -configuration Release \
             -destination 'generic/platform=macOS' \
+            -derivedDataPath build/DerivedData \
             -archivePath build/GeometryStudio.xcarchive \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             ARCHS="arm64" \
             ONLY_ACTIVE_ARCH=NO \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
