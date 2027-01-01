@@ -15,7 +15,7 @@ Built with **Swift and SwiftUI** for Apple silicon. Free and open source under t
 - **Animate and trace** — animate points along paths at 0.25×–4× speed, trace moving objects with fading tails, and build adaptive loci.
 - **Documents and sharing** — `.gso` archives, autosave, tabs, multiple windows, recovery checkpoints, printing, PDF/SVG/2× PNG export, and GeoGebra `.ggb` open/export.
 - **Script View** — edit the whole sketch as commands with live diagnostics, completion, snippets, and saved drafts.
-- **Canvas tools** — smart guides and snapping, haptics, command palette, double-click object actions, named undo history, math labels, point marker shapes, light/dark/paper themes, customizable toolbar, customizable tool and Script View shortcuts in Settings > Shortcuts, Help guide, and VoiceOver support.
+- **Canvas tools** — smart guides and snapping, haptics, command palette, right-click object actions, named undo history, math labels, point marker shapes, light/dark/paper themes, customizable toolbar, customizable tool and Script View shortcuts in Settings > Shortcuts, Help guide, and VoiceOver support.
 - **Localization** — English and Tiếng Việt.
 
 | Canvas settings | Appearance settings |

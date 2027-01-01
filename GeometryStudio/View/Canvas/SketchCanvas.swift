@@ -8,7 +8,7 @@ struct SketchCanvas: View {
     var onTextAt: (Vec2) -> Void
     /// Printing renders a clean white page instead of the screen tint.
     var printing: Bool = false
-    /// Offscreen renderers and tests turn off the AppKit pointer overlay.
+    /// Offscreen renderers and tests turn off the AppKit right-click overlay.
     var tracksPointer: Bool = true
 
     @State var interaction = CanvasInteractionState()
@@ -86,7 +86,10 @@ struct SketchCanvas: View {
             .gesture(dragGesture(size: geo.size))
             .overlay {
                 if !printing, tracksPointer {
-                    PanMouseTracker(model: model, interaction: interaction)
+                    CanvasRightClickTracker(model: model,
+                                            onRightClick: { id in
+                                                showObjectMenu(for: id)
+                                            })
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .accessibilityHidden(true)
                 }

@@ -12,7 +12,6 @@ extension Notification.Name {
     static let openProtocol = Notification.Name("openProtocol")
     static let openCommandPalette = Notification.Name("openCommandPalette")
     static let openUndoHistory = Notification.Name("openUndoHistory")
-    static let openTips = Notification.Name("openTips")
     static let openTextAnnotation = Notification.Name("openTextAnnotation")
     static let openScript = Notification.Name("openScript")
     static let exportFinished = Notification.Name("exportFinished")

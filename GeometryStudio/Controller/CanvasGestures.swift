@@ -340,12 +340,6 @@ extension SketchCanvas {
                     } else {
                         model.clearSelection()
                     }
-                    let clickCount = NSApp.currentEvent?.clickCount ?? 1
-                    // Double-click opens the object's action menu.
-                    if !didMove, clickCount >= 2,
-                       let id = pressHitID ?? model.hitTest(end, tolerance: tol) {
-                        showObjectMenu(for: id)
-                    }
                     return
                 }
 

@@ -3,143 +3,103 @@
 import AppKit
 import SwiftUI
 
-/// Drives pan-tool and Space-drag panning with an AppKit view over the canvas.
-/// SwiftUI defers a Canvas redraw until a DragGesture ends, so live pan ticks
-/// from the gesture callback leave the view frozen until mouse-up; this view
-/// takes the mouse events directly, updates the viewport outside the gesture
-/// and flushes the hosted view so the canvas renders every tick.
-struct PanMouseTracker: NSViewRepresentable {
+/// Watches for right-clicks over the canvas and opens the object action menu.
+/// The view sits above the canvas only to map window points into canvas bounds;
+/// `hitTest` returns nil so every pointer event still reaches SwiftUI.
+struct CanvasRightClickTracker: NSViewRepresentable {
     var model: SketchModel
-    var interaction: CanvasInteractionState
+    /// Opens the object action menu for the object under a right-click.
+    var onRightClick: (UUID) -> Void
 
-    /// Builds the tracking view that owns the pan mouse events.
-    func makeNSView(context: Context) -> PanTrackingView {
-        let view = PanTrackingView()
+    /// Builds the tracking view that owns the right-click monitor.
+    func makeNSView(context: Context) -> RightClickTrackingView {
+        let view = RightClickTrackingView()
         view.model = model
-        view.interaction = interaction
+        view.onRightClick = onRightClick
         return view
     }
 
-    /// Keeps the model and interaction state current across view updates.
-    func updateNSView(_ view: PanTrackingView, context: Context) {
+    /// Keeps the model and menu callback current across updates.
+    func updateNSView(_ view: RightClickTrackingView, context: Context) {
         view.model = model
-        view.interaction = interaction
+        view.onRightClick = onRightClick
     }
 
-    /// Ends any pan still in progress when SwiftUI removes the canvas.
-    static func dismantleNSView(_ view: PanTrackingView, coordinator: ()) {
-        view.cancelPan()
+    /// Removes the monitor when SwiftUI removes the canvas.
+    static func dismantleNSView(_ view: RightClickTrackingView, coordinator: ()) {
+        view.stopMonitoring()
     }
 }
 
-/// The AppKit view inside `PanMouseTracker`. It covers the canvas and takes
-/// mouse events only while the pan tool is armed or Space is held; otherwise
-/// it is transparent to hit testing so SwiftUI keeps every other gesture.
-final class PanTrackingView: NSView {
+/// The AppKit view inside `CanvasRightClickTracker`. It covers the canvas only
+/// to map window points into canvas coordinates and is transparent to hit testing.
+final class RightClickTrackingView: NSView {
     var model: SketchModel?
-    var interaction: CanvasInteractionState?
-    private var panActive = false
-    private var panStartLocation: CGPoint = .zero
-    private var panStartCenter: Vec2 = .zero
+    var onRightClick: ((UUID) -> Void)?
+    private var rightClickMonitor: Any?
 
     /// Transparent: the SwiftUI canvas draws everything underneath.
     override var isOpaque: Bool {
         false
     }
 
-    /// Takes pointer events only while panning is armed, so normal canvas
-    /// gestures continue to reach SwiftUI the rest of the time.
+    /// Lets every pointer event reach the SwiftUI canvas underneath.
     override func hitTest(_ point: NSPoint) -> NSView? {
-        let local = superview.map { convert(point, from: $0) } ?? point
-        guard let model, bounds.contains(local),
-              model.tool == .pan || model.spacePanning else {
-            return nil
-        }
-        return self
+        nil
     }
 
-    /// Starts a pan even when the window is not yet key, so the first click
-    /// over the canvas pans instead of only activating the window.
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
-        true
-    }
-
-    /// Latches the pan start and consumes the press so no SwiftUI drag starts.
-    override func mouseDown(with event: NSEvent) {
-        guard let model, model.tool == .pan || model.spacePanning else {
-            super.mouseDown(with: event)
-            return
-        }
-        panActive = true
-        panStartLocation = event.locationInWindow
-        panStartCenter = model.viewport.center
-        interaction?.isPanning = true
-        interaction?.dragStartScreen = convert(event.locationInWindow, from: nil)
-        interaction?.panStartCenter = panStartCenter
-        NSCursor.closedHand.set()
-    }
-
-    /// Moves the viewport by the pointer travel since the press, using AppKit's
-    /// upward y axis, and forces the hosted canvas to render this tick.
-    override func mouseDragged(with event: NSEvent) {
-        guard panActive, let model else {
-            super.mouseDragged(with: event)
-            return
-        }
-        let dx = event.locationInWindow.x - panStartLocation.x
-        let dy = event.locationInWindow.y - panStartLocation.y
-        model.updateViewport(
-            center: panStartCenter - Vec2(dx / model.scaleX, dy / model.scaleY),
-            scale: model.viewport.scale
-        )
-        flushDisplay()
-    }
-
-    /// Ends the pan and chooses the cursor for the current tool and pointer.
-    override func mouseUp(with event: NSEvent) {
-        guard panActive else {
-            super.mouseUp(with: event)
-            return
-        }
-        finishPan()
-    }
-
-    /// Releases a pan when the canvas leaves the view hierarchy.
-    func cancelPan() {
-        if panActive {
-            panActive = false
-            interaction?.isPanning = false
-            interaction?.dragStartScreen = nil
-            interaction?.panStartCenter = .zero
-            NSCursor.arrow.set()
-        }
-    }
-
-    /// Ends the pan and restores the hand or arrow cursor.
-    private func finishPan() {
-        panActive = false
-        interaction?.isPanning = false
-        interaction?.dragStartScreen = nil
-        interaction?.panStartCenter = .zero
-        if let model, (model.tool == .pan || model.spacePanning),
-           model.isPointerOverCanvas {
-            NSCursor.openHand.set()
+    /// Installs the right-click monitor while hosted and removes it when detached.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil {
+            stopMonitoring()
         } else {
-            NSCursor.arrow.set()
+            startMonitoring()
         }
-        flushDisplay()
     }
 
-    /// Forces the window's hosting view through layout and display right away,
-    /// so SwiftUI commits the viewport change even inside AppKit's event loop.
-    private func flushDisplay() {
-        guard let content = window?.contentView else {
+    /// Starts watching for right-clicks over this canvas.
+    func startMonitoring() {
+        guard rightClickMonitor == nil else {
             return
         }
-        content.needsLayout = true
-        content.layoutSubtreeIfNeeded()
-        content.needsDisplay = true
-        content.displayIfNeeded()
+        rightClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .rightMouseDown) { [weak self] event in
+            guard let self, let window = self.window, event.window === window else {
+                return event
+            }
+            return self.handleRightClick(event)
+        }
+    }
+
+    /// Removes the right-click monitor.
+    func stopMonitoring() {
+        if let rightClickMonitor {
+            NSEvent.removeMonitor(rightClickMonitor)
+            self.rightClickMonitor = nil
+        }
+    }
+
+    /// Opens the action menu for the object under a right-click, or passes the
+    /// event on when the click is on empty canvas or inside a text editor.
+    private func handleRightClick(_ event: NSEvent) -> NSEvent? {
+        guard let model, let window,
+              !(window.firstResponder is NSTextView) else {
+            return event
+        }
+        let local = convert(event.locationInWindow, from: nil)
+        guard bounds.contains(local) else {
+            return event
+        }
+        // AppKit's y axis points up; the canvas and hit testing use y down.
+        let point = CGPoint(x: local.x, y: bounds.height - local.y)
+        let world = model.worldPoint(point, size: bounds.size)
+        let tolerance = 9 / model.settings.scale
+        guard let hit = model.hitTestLabel(world, tolerance: tolerance)
+            ?? model.hitTest(world, tolerance: tolerance) else {
+            return event
+        }
+        onRightClick?(hit)
+        return nil
     }
 }
 
@@ -332,7 +292,7 @@ extension SketchCanvas {
 }
 
 extension SketchCanvas {
-    /// Shows the object action menu at a double-click: editing, locking,
+    /// Shows the object action menu on a right-click: editing, locking,
     /// visibility, layering, animation, tracing and deletion for that object.
     /// The menu pops up synchronously, so the targets it keeps alive stay alive
     /// until it closes.

@@ -21,7 +21,6 @@
 		FD12799F00F53E0414C6E5F8 /* ProtocolSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B598233B13DBD799473C844 /* ProtocolSheet.swift */; };
 		018EB6AF617599879AB9F798 /* SheetFooter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D195C741C499803CE29906DB /* SheetFooter.swift */; };
 		FF08587F4B33862EB94D4D85 /* UndoHistorySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C05EC59FE7BC395EDA46F939 /* UndoHistorySheet.swift */; };
-		97F046BB12BED3AC9C0BB7DE /* WelcomeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5DB2AE3E51286BB9D5B317D /* WelcomeSheet.swift */; };
 		78C723D4BE7E9D3C8136EEF9 /* ScriptEditorCoordinator_Completion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C1F806EF357ED2FA94F9271 /* ScriptEditorCoordinator_Completion.swift */; };
 		7CA39B87E8289E2F901BE748 /* ScriptEditorCoordinator_Highlighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC5304F7B0F836DACC7C4F3B /* ScriptEditorCoordinator_Highlighting.swift */; };
 		76F1E695F5838B72908C08FC /* CommandCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFFDB3E9D05BD1CB47BF03E6 /* CommandCatalog.swift */; };
@@ -224,7 +223,6 @@
 		1B598233B13DBD799473C844 /* ProtocolSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolSheet.swift; sourceTree = "<group>"; };
 		D195C741C499803CE29906DB /* SheetFooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetFooter.swift; sourceTree = "<group>"; };
 		C05EC59FE7BC395EDA46F939 /* UndoHistorySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoHistorySheet.swift; sourceTree = "<group>"; };
-		E5DB2AE3E51286BB9D5B317D /* WelcomeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeSheet.swift; sourceTree = "<group>"; };
 		3C1F806EF357ED2FA94F9271 /* ScriptEditorCoordinator_Completion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptEditorCoordinator_Completion.swift; sourceTree = "<group>"; };
 		DC5304F7B0F836DACC7C4F3B /* ScriptEditorCoordinator_Highlighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptEditorCoordinator_Highlighting.swift; sourceTree = "<group>"; };
 		CFFDB3E9D05BD1CB47BF03E6 /* CommandCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandCatalog.swift; sourceTree = "<group>"; };
@@ -604,7 +602,6 @@
 				1B598233B13DBD799473C844 /* ProtocolSheet.swift */,
 				D195C741C499803CE29906DB /* SheetFooter.swift */,
 				C05EC59FE7BC395EDA46F939 /* UndoHistorySheet.swift */,
-				E5DB2AE3E51286BB9D5B317D /* WelcomeSheet.swift */,
 			);
 			path = Sheets;
 			sourceTree = "<group>";
@@ -999,7 +996,6 @@
 				FD12799F00F53E0414C6E5F8 /* ProtocolSheet.swift in Sources */,
 				018EB6AF617599879AB9F798 /* SheetFooter.swift in Sources */,
 				FF08587F4B33862EB94D4D85 /* UndoHistorySheet.swift in Sources */,
-				97F046BB12BED3AC9C0BB7DE /* WelcomeSheet.swift in Sources */,
 				78C723D4BE7E9D3C8136EEF9 /* ScriptEditorCoordinator_Completion.swift in Sources */,
 				7CA39B87E8289E2F901BE748 /* ScriptEditorCoordinator_Highlighting.swift in Sources */,
 				76F1E695F5838B72908C08FC /* CommandCatalog.swift in Sources */,

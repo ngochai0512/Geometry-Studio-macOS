@@ -194,6 +194,6 @@ extension ContentView {
 }
 
 #Preview("Input") {
-    ContentView(model: SketchModel.sample(), presentsOnboarding: false)
+    ContentView(model: SketchModel.sample())
         .frame(width: 1100, height: 760)
 }

@@ -415,7 +415,7 @@ struct ToolIcon: View {
 }
 
 #Preview("Toolbar menus") {
-    let view = ContentView(model: SketchModel.sample(), presentsOnboarding: false)
+    let view = ContentView(model: SketchModel.sample())
     VStack(alignment: .leading, spacing: 16) {
         view.constructMenu
         view.measureMenu

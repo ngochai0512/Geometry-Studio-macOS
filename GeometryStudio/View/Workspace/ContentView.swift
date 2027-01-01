@@ -7,9 +7,7 @@ import Combine
 struct ContentView: View {
     @Bindable var model: SketchModel
     @Environment(\.controlActiveState) var controlActiveState
-    @Environment(\.newDocument) var newDocument
     @Environment(\.openSettings) var openSettings
-    var presentsOnboarding: Bool = true
     /// Stable document identity for persisted Script View drafts.
     var scriptDraftKey: String?
 
@@ -20,8 +18,6 @@ struct ContentView: View {
     @State var showProtocol = false
     @State var showFunction = false
     @State var showCalculation = false
-    @State var showWelcome = false
-    @State var welcomeFirstRun = true
     @State var showPalette = false
     @State var showHistory = false
     @State var showCustomTools = false
@@ -43,12 +39,8 @@ struct ContentView: View {
     }
 
     /// Creates the document window's content for a sketch model.
-    /// `presentsOnboarding` is false for previews and the screenshot runner, so
-    /// neither shows the first-run welcome sheet.
-    init(model: SketchModel, presentsOnboarding: Bool = true,
-         scriptDraftKey: String? = nil) {
+    init(model: SketchModel, scriptDraftKey: String? = nil) {
         _model = Bindable(wrappedValue: model)
-        self.presentsOnboarding = presentsOnboarding
         self.scriptDraftKey = scriptDraftKey
     }
 
@@ -125,7 +117,7 @@ struct ContentView: View {
     }
 
     /// Hooks the view into the model and the window: state changes, focus, event
-    /// monitors, Escape and the first-run welcome sheet.
+    /// monitors and Escape.
     func interactions<V: View>(_ content: V) -> some View {
         content
             // Drop a half-built draft when the tool changes.
@@ -183,13 +175,6 @@ struct ContentView: View {
                     model.tool = .select
                 } else {
                     model.cancelDraft()
-                }
-            }
-            // Offer the welcome sheet once, when onboarding is unfinished.
-            .onAppear {
-                if presentsOnboarding, !AppPreferences.hasCompletedOnboarding() {
-                    welcomeFirstRun = true
-                    showWelcome = true
                 }
             }
     }
@@ -275,13 +260,6 @@ struct ContentView: View {
                 }
                 openScriptWindow()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openTips)) { note in
-                guard targetsThisWindow(note) else {
-                    return
-                }
-                welcomeFirstRun = false
-                showWelcome = true
-            }
     }
 
     /// Whether a notification targets this window. Commands post the model they
@@ -294,8 +272,8 @@ struct ContentView: View {
         return target === model
     }
 
-    /// Presents every modal sheet the window owns; closing the welcome sheet marks
-    /// onboarding complete and a caption is added as one undoable step.
+    /// Presents every modal sheet the window owns; a caption is added as one
+    /// undoable step.
     func dialogs<V: View>(_ content: V) -> some View {
         content
             .sheet(isPresented: $showTextSheet) {
@@ -326,14 +304,6 @@ struct ContentView: View {
                 CalculationSheet(text: $calculationText, names: measurementNames()) { expression in
                     model.addCalculation(expression: expression)
                 }
-            }
-            .sheet(isPresented: $showWelcome, onDismiss: {
-                AppPreferences.markOnboardingCompleted()
-            }) {
-                WelcomeSheet(isFirstRun: welcomeFirstRun,
-                             onTemplate: { template in
-                                 openTemplate(template)
-                             })
             }
             .sheet(isPresented: $showHistory) {
                 UndoHistorySheet(model: model)
@@ -410,29 +380,6 @@ struct ContentView: View {
         )
     }
 
-    // MARK: palette and templates
-
-    /// Starts a new document from a template through the app's new-document action.
-    /// The pending template is dropped after 2 seconds so a cancelled or failed
-    /// action does not seed the next ordinary sketch.
-    func openTemplate(_ template: SketchTemplate) {
-        TemplateLibrary.pending = template
-        newDocument(contentType: SketchFileDocument.defaultContentType)
-        // A failed or abandoned new-document action must not turn the next
-        // ordinary new sketch into the starter sample.
-        Task { @MainActor in
-            do {
-                try await Task.sleep(for: .seconds(2))
-            } catch {
-                // Cancellation means the window is gone, so nothing is left to clear.
-                return
-            }
-            if TemplateLibrary.pending != nil {
-                TemplateLibrary.pending = nil
-            }
-        }
-    }
-
     // MARK: selection helpers
 
     /// Lists the measurement labels offered as chips, with spaces turned into
@@ -469,6 +416,6 @@ struct ContentView: View {
 }
 
 #Preview("Workspace") {
-    ContentView(model: SketchModel.sample(), presentsOnboarding: false)
+    ContentView(model: SketchModel.sample())
         .frame(width: 1100, height: 760)
 }

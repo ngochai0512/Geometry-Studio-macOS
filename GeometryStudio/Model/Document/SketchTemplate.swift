@@ -1,11 +1,11 @@
-// The starter triangle sample, its template library and the welcome-sheet hand-off.
+// The built-in starter triangle sample.
 
 import Foundation
 
 // MARK: - Starter sample
 
-/// The one built-in sample offered by the welcome sheet. It is deliberately
-/// not a browsable gallery; a new sketch still starts blank by default.
+/// The built-in triangle sample with its midsegment. New sketches start blank;
+/// this remains the starter construction used by sample tests.
 enum SketchTemplate {
     case triangle
 
@@ -75,14 +75,4 @@ enum SketchTemplate {
         note.style.color = .secondaryInk
         return [a, b, c, polygon, ab, bc, ca, d, e, f, de, note]
     }
-}
-
-/// A one-shot carrier for the starter sample chosen in the welcome sheet.
-/// `DocumentGroup` builds the new document synchronously after the sheet calls
-/// `newDocument`, so the choice only has to survive that call. Both the sheet
-/// and the document builder run on the main actor, which is why this state is
-/// isolated there rather than shared unsafely.
-@MainActor
-enum TemplateLibrary {
-    static var pending: SketchTemplate?
 }

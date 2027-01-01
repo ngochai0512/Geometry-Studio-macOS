@@ -196,7 +196,7 @@ enum ScreenshotRunner {
         switch scene {
         case .main, .dark:
             return AnyView(
-                ContentView(model: SketchModel.sample(), presentsOnboarding: false)
+                ContentView(model: SketchModel.sample())
                     .frame(width: size.width, height: size.height)
                     .environment(\.colorScheme, scheme)
             )
@@ -211,13 +211,13 @@ enum ScreenshotRunner {
                 model.select(segment.id)
             }
             return AnyView(
-                ContentView(model: model, presentsOnboarding: false)
+                ContentView(model: model)
                     .frame(width: size.width, height: size.height)
                     .environment(\.colorScheme, scheme)
             )
         case .graph:
             return AnyView(
-                ContentView(model: graphModel(), presentsOnboarding: false)
+                ContentView(model: graphModel())
                     .frame(width: size.width, height: size.height)
                     .environment(\.colorScheme, scheme)
             )

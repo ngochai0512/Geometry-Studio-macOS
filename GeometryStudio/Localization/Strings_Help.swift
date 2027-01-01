@@ -7,7 +7,6 @@ extension Strings {
         // MARK: window and navigation
 
         static var windowTitle: String { String(localized: "Geometry Studio Help") }
-        static var tipsMenuTitle: String { String(localized: "Geometry Studio Tips") }
         static var searchPrompt: String { String(localized: "Search help") }
         static var chooseTopic: String { String(localized: "Choose a topic") }
         static var chooseTopicDetail: String {

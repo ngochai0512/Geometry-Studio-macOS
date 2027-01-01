@@ -198,10 +198,6 @@ struct SketchCommands: Commands {
                 openWindow(id: "help")
             }
             .keyboardShortcut("?", modifiers: .command)
-            Divider()
-            Button(Strings.Help.tipsMenuTitle) {
-                NotificationCenter.default.post(name: .openTips, object: model)
-            }
         }
     }
 

@@ -110,7 +110,6 @@ enum AppPreferences {
         static let traceFade = "newSketch.traceFade"
         static let angleSnap = "newSketch.angleSnap"
         static let appearance = "appearance.defaults"
-        static let onboardingCompleted = "onboarding.completed"
         static let haptics = "interaction.haptics"
         static let defaultDocumentFormat = "documents.defaultFormat"
         static let language = "app.language"
@@ -333,17 +332,6 @@ enum AppPreferences {
         }
         // Flush before the relaunching instance reads the language list.
         _ = defaults.synchronize()
-    }
-
-    /// Reports whether the welcome sheet has already run for this install; Help > Tips
-    /// clears the flag to bring it back.
-    static func hasCompletedOnboarding(from defaults: UserDefaults = .standard) -> Bool {
-        defaults.bool(forKey: Keys.onboardingCompleted)
-    }
-
-    /// Records that the welcome sheet has run for this install.
-    static func markOnboardingCompleted(in defaults: UserDefaults = .standard) {
-        defaults.set(true, forKey: Keys.onboardingCompleted)
     }
 
     /// Reads recently accepted script commands, newest first, in canonical
