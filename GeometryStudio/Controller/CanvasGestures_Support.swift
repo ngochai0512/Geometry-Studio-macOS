@@ -3,6 +3,146 @@
 import AppKit
 import SwiftUI
 
+/// Drives pan-tool and Space-drag panning with an AppKit view over the canvas.
+/// SwiftUI defers a Canvas redraw until a DragGesture ends, so live pan ticks
+/// from the gesture callback leave the view frozen until mouse-up; this view
+/// takes the mouse events directly, updates the viewport outside the gesture
+/// and flushes the hosted view so the canvas renders every tick.
+struct PanMouseTracker: NSViewRepresentable {
+    var model: SketchModel
+    var interaction: CanvasInteractionState
+
+    /// Builds the tracking view that owns the pan mouse events.
+    func makeNSView(context: Context) -> PanTrackingView {
+        let view = PanTrackingView()
+        view.model = model
+        view.interaction = interaction
+        return view
+    }
+
+    /// Keeps the model and interaction state current across view updates.
+    func updateNSView(_ view: PanTrackingView, context: Context) {
+        view.model = model
+        view.interaction = interaction
+    }
+
+    /// Ends any pan still in progress when SwiftUI removes the canvas.
+    static func dismantleNSView(_ view: PanTrackingView, coordinator: ()) {
+        view.cancelPan()
+    }
+}
+
+/// The AppKit view inside `PanMouseTracker`. It covers the canvas and takes
+/// mouse events only while the pan tool is armed or Space is held; otherwise
+/// it is transparent to hit testing so SwiftUI keeps every other gesture.
+final class PanTrackingView: NSView {
+    var model: SketchModel?
+    var interaction: CanvasInteractionState?
+    private var panActive = false
+    private var panStartLocation: CGPoint = .zero
+    private var panStartCenter: Vec2 = .zero
+
+    /// Transparent: the SwiftUI canvas draws everything underneath.
+    override var isOpaque: Bool {
+        false
+    }
+
+    /// Takes pointer events only while panning is armed, so normal canvas
+    /// gestures continue to reach SwiftUI the rest of the time.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = superview.map { convert(point, from: $0) } ?? point
+        guard let model, bounds.contains(local),
+              model.tool == .pan || model.spacePanning else {
+            return nil
+        }
+        return self
+    }
+
+    /// Starts a pan even when the window is not yet key, so the first click
+    /// over the canvas pans instead of only activating the window.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    /// Latches the pan start and consumes the press so no SwiftUI drag starts.
+    override func mouseDown(with event: NSEvent) {
+        guard let model, model.tool == .pan || model.spacePanning else {
+            super.mouseDown(with: event)
+            return
+        }
+        panActive = true
+        panStartLocation = event.locationInWindow
+        panStartCenter = model.viewport.center
+        interaction?.isPanning = true
+        interaction?.dragStartScreen = convert(event.locationInWindow, from: nil)
+        interaction?.panStartCenter = panStartCenter
+        NSCursor.closedHand.set()
+    }
+
+    /// Moves the viewport by the pointer travel since the press, using AppKit's
+    /// upward y axis, and forces the hosted canvas to render this tick.
+    override func mouseDragged(with event: NSEvent) {
+        guard panActive, let model else {
+            super.mouseDragged(with: event)
+            return
+        }
+        let dx = event.locationInWindow.x - panStartLocation.x
+        let dy = event.locationInWindow.y - panStartLocation.y
+        model.updateViewport(
+            center: panStartCenter - Vec2(dx / model.scaleX, dy / model.scaleY),
+            scale: model.viewport.scale
+        )
+        flushDisplay()
+    }
+
+    /// Ends the pan and chooses the cursor for the current tool and pointer.
+    override func mouseUp(with event: NSEvent) {
+        guard panActive else {
+            super.mouseUp(with: event)
+            return
+        }
+        finishPan()
+    }
+
+    /// Releases a pan when the canvas leaves the view hierarchy.
+    func cancelPan() {
+        if panActive {
+            panActive = false
+            interaction?.isPanning = false
+            interaction?.dragStartScreen = nil
+            interaction?.panStartCenter = .zero
+            NSCursor.arrow.set()
+        }
+    }
+
+    /// Ends the pan and restores the hand or arrow cursor.
+    private func finishPan() {
+        panActive = false
+        interaction?.isPanning = false
+        interaction?.dragStartScreen = nil
+        interaction?.panStartCenter = .zero
+        if let model, (model.tool == .pan || model.spacePanning),
+           model.isPointerOverCanvas {
+            NSCursor.openHand.set()
+        } else {
+            NSCursor.arrow.set()
+        }
+        flushDisplay()
+    }
+
+    /// Forces the window's hosting view through layout and display right away,
+    /// so SwiftUI commits the viewport change even inside AppKit's event loop.
+    private func flushDisplay() {
+        guard let content = window?.contentView else {
+            return
+        }
+        content.needsLayout = true
+        content.layoutSubtreeIfNeeded()
+        content.needsDisplay = true
+        content.displayIfNeeded()
+    }
+}
+
 extension SketchCanvas {
     /// Clears every gesture-scoped editing field without touching the pan
     /// latch, cursor or gesture start, so a pan can begin from a clean slate.

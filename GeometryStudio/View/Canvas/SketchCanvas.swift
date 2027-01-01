@@ -41,10 +41,12 @@ struct SketchCanvas: View {
     }
 
     /// The Canvas closure draws outside the body's observation scope, so read its
-    /// inputs here to tie redraws to model changes. Hover is a drawing input only
-    /// while a draft is being placed or the point tool previews its snap. The
-    /// viewport revision ties redraws to pan and zoom, which live outside the
-    /// document so the rest of the window does not observe them.
+    /// inputs here and capture them in the renderer to tie redraws to model
+    /// changes. SwiftUI otherwise re-evaluates this body but keeps the cached
+    /// Canvas renderer when the captured inputs are unchanged. Hover is a drawing
+    /// input only while a draft is being placed or the point tool previews its
+    /// snap. The viewport revision ties redraws to pan and zoom, which live outside
+    /// the document so the rest of the window does not observe them.
     private var observedDrawingState: (
         SketchDocument,
         [UUID],
@@ -65,9 +67,10 @@ struct SketchCanvas: View {
     }
 
     var body: some View {
-        let _ = observedDrawingState
+        let drawingInputs = observedDrawingState
         GeometryReader { geo in
             Canvas { context, size in
+                _ = drawingInputs
                 draw(context: &context, size: size)
             }
             .background {
@@ -79,6 +82,13 @@ struct SketchCanvas: View {
             }
             .contentShape(Rectangle())
             .gesture(dragGesture(size: geo.size))
+            .overlay {
+                if !printing {
+                    PanMouseTracker(model: model, interaction: interaction)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .accessibilityHidden(true)
+                }
+            }
             .overlay(alignment: .topLeading) {
                 canvasOverlay(size: geo.size)
             }
