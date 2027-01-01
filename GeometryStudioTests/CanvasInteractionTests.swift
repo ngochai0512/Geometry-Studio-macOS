@@ -199,7 +199,7 @@ struct CanvasInteractionTests {
         model.clickCanvas(at: Vec2(0, 0), tolerance: 0.2, additive: false)
         model.clickCanvas(at: Vec2(0, 2), tolerance: 0.2, additive: false)
 
-        let view = SketchCanvas(model: model, onTextAt: { _ in })
+        let view = SketchCanvas(model: model, onTextAt: { _ in }, tracksPointer: false)
             .frame(width: 320, height: 240)
             .environment(\.displayScale, 2)
             .environment(\.colorScheme, .light)
