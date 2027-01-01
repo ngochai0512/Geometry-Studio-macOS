@@ -277,15 +277,18 @@ extension SketchModel {
 
     /// Adds a calculation card for the typed expression.
     /// Trims whitespace and ignores an empty expression rather than recording an undo step.
-    func addCalculation(expression: String) {
+    @discardableResult
+    func addCalculation(expression: String) -> Bool {
         let trimmed = expression.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            return
+        guard !trimmed.isEmpty, Expression(trimmed) != nil else {
+            statusMessage = Strings.Status.expressionUnreadable
+            return false
         }
         checkpoint(String(localized: "Add Calculation"))
         let id = commit(kind: .calculation(trimmed), label: "")
         selection = [id]
         statusMessage = Strings.Status.calculationAdded
+        return true
     }
 
     /// Measures every selected object with one sensible measurement each.

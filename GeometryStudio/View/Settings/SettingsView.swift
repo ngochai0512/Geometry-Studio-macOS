@@ -89,6 +89,9 @@ struct SettingsView: View {
         }
         // Settings follows the key document window, rather than keeping the
         // settings of whichever sketch happened to be active when it opened.
+        .onReceive(NotificationCenter.default.publisher(for: .openSettingsCanvas)) { _ in
+            tab = .canvas
+        }
         .onReceive(NotificationCenter.default.publisher(for: .activeSketchChanged)) { _ in
             // The notification can be posted while another view is updating, so
             // the reload waits for the next main-actor turn.

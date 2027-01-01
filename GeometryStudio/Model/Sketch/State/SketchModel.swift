@@ -80,6 +80,10 @@ final class SketchModel {
     var tool: SketchTool = .select
     var draft: [UUID] = []
     var hoverWorld: Vec2?
+    /// Last pointer position in canvas coordinates, so viewport updates can
+    /// recompute the world point under a stationary pointer while panning or zooming.
+    @ObservationIgnored
+    var lastPointerScreen: CGPoint?
     /// Last pointer position on the canvas, kept after the pointer leaves so
     /// menu commands can place new objects where the user was working.
     @ObservationIgnored
@@ -100,7 +104,28 @@ final class SketchModel {
     /// show unequal x and y scales. Presentation state only — not persisted.
     var verticalScale: Double = 1
     var inspectorVisible = true
-    var statusMessage: String = ""
+    @ObservationIgnored
+    private let statusRegistrar = ObservationRegistrar()
+    @ObservationIgnored
+    private var storedStatusMessage = ""
+    /// The transient status-bar message. Its computed accessor uses the
+    /// observation registrar directly so assigning the same text still bumps
+    /// `statusRevision` and restarts the fade timer.
+    var statusMessage: String {
+        get {
+            statusRegistrar.access(self, keyPath: \.statusMessage)
+            return storedStatusMessage
+        }
+        set {
+            statusRegistrar.withMutation(of: self, keyPath: \.statusMessage) {
+                storedStatusMessage = newValue
+                statusRevision &+= 1
+            }
+        }
+    }
+    /// Bumped whenever `statusMessage` is assigned, even to the same text, so
+    /// the status bar can restart its fade timer for repeated feedback.
+    var statusRevision = 0
     /// Transient guides drawn while a point is placed or dragged.
     var smartGuides: [SmartGuide] = []
     /// A parallel record of undo step names for the history panel. Snapshots
@@ -214,6 +239,7 @@ final class SketchModel {
         if scaleChanged {
             zoomRevision &+= 1
         }
+        refreshHoverWorld()
         scheduleViewportCommit()
     }
 
@@ -230,15 +256,28 @@ final class SketchModel {
         viewport = CanvasViewport(center: safeCenter, scale: safeScale)
         viewportRevision &+= 1
         zoomRevision &+= 1
+        refreshHoverWorld()
+    }
+
+    /// Recomputes the world point under the last known pointer position after
+    /// the viewport moves, so the status readout follows a pan or zoom even
+    /// while the pointer is stationary.
+    private func refreshHoverWorld() {
+        guard let screen = lastPointerScreen, isPointerOverCanvas else {
+            return
+        }
+        hoverWorld = worldPoint(screen, size: canvasSize)
     }
 
     /// Returns `center` limited so the world origin stays within
     /// `GridMetrics.maximumPanPoints` screen points of the viewport at `scale`,
     /// accounting for any vertical stretch.
     func clampedCenter(_ center: Vec2, scale: Double) -> Vec2 {
-        let maxX = GridMetrics.maximumPanPoints / max(scale, GridMetrics.minimumScale)
+        let rawX = GridMetrics.maximumPanPoints / max(scale, GridMetrics.minimumScale)
+        let maxX = rawX.isFinite ? rawX : Double.greatestFiniteMagnitude / 4
         let vertical = max(verticalScale, 1e-9)
-        let maxY = GridMetrics.maximumPanPoints / max(scale * vertical, GridMetrics.minimumScale)
+        let rawY = GridMetrics.maximumPanPoints / max(scale * vertical, GridMetrics.minimumScale)
+        let maxY = rawY.isFinite ? rawY : Double.greatestFiniteMagnitude / 4
         return Vec2(min(max(center.x, -maxX), maxX),
                     min(max(center.y, -maxY), maxY))
     }

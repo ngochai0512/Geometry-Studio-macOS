@@ -165,6 +165,27 @@ struct SketchPDFShare: Transferable {
     }
 }
 
+struct SketchSVGShare: Transferable {
+    let document: SketchDocument
+    let name: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .svg) { item in
+            let url = try await writeTemporaryExport(named: item.name,
+                                                     pathExtension: "svg") {
+                let snapshot = SketchRenderOutput.snapshot(of: item.document,
+                                                           fitting: SketchExportMetrics.size)
+                let svg = SVGExporter(objects: snapshot.objects,
+                                      settings: snapshot.settings,
+                                      size: SketchExportMetrics.size,
+                                      title: snapshot.document.title).svg()
+                return svg.data(using: .utf8)
+            }
+            return SentTransferredFile(url)
+        }
+    }
+}
+
 struct SketchPNGShare: Transferable {
     let document: SketchDocument
     let name: String

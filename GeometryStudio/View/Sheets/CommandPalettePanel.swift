@@ -182,7 +182,7 @@ struct CommandPalettePanel: View {
                     .foregroundStyle(.tint)
                     .frame(width: 18)
                 Text(verbatim: row.command.title)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(row.command.isEnabled ? Color.primary : Color.secondary)
                 Spacer(minLength: 12)
                 if !row.command.shortcut.isEmpty {
                     Text(verbatim: row.command.shortcut)
@@ -200,8 +200,10 @@ struct CommandPalettePanel: View {
                         : Color.clear,
                         in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
+            .opacity(row.command.isEnabled ? 1 : 0.45)
         }
         .buttonStyle(.plain)
+        .disabled(!row.command.isEnabled)
         .onHover { hovering in
             if hovering {
                 selectedIndex = index
@@ -247,13 +249,26 @@ struct CommandPalettePanel: View {
         guard !visible.isEmpty else {
             return
         }
+        var index = selectedIndex
+        for _ in 0..<visible.count {
+            index = min(max(index + delta, 0), visible.count - 1)
+            if visible[index].command.isEnabled {
+                selectedIndex = index
+                return
+            }
+            let next = index + delta
+            if next < 0 || next >= visible.count {
+                break
+            }
+        }
         selectedIndex = min(max(selectedIndex + delta, 0), visible.count - 1)
     }
 
     /// Runs the highlighted command, doing nothing when the list is empty or the
     /// index is stale.
     private func runSelected() {
-        guard visible.indices.contains(selectedIndex) else {
+        guard visible.indices.contains(selectedIndex),
+              visible[selectedIndex].command.isEnabled else {
             return
         }
         run(visible[selectedIndex].command)
@@ -264,6 +279,9 @@ struct CommandPalettePanel: View {
     /// a language change never breaks them. The panel closes first so a sheet it
     /// opens appears in front of a shut palette.
     private func run(_ command: PaletteCommand) {
+        guard command.isEnabled else {
+            return
+        }
         // Move the command to the front of the recent list.
         recents.removeAll { $0 == command.id }
         recents.insert(command.id, at: 0)

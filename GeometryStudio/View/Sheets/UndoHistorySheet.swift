@@ -43,7 +43,7 @@ struct UndoHistorySheet: View {
             dismiss()
         } label: {
             HStack(spacing: 8) {
-                Text("\(index)")
+                Text("\(index + 1)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .frame(width: 22, alignment: .trailing)

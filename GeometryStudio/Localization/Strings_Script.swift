@@ -76,6 +76,21 @@ extension Strings {
         static func notANumber(_ text: String) -> String {
             String(format: String(localized: "%@ is not a number"), text)
         }
+        static var scriptGenerated: String { String(localized: "Script generated from the sketch") }
+        static var scriptCopied: String { String(localized: "Copied the script") }
+        static var scriptPrinted: String { String(localized: "Printed the script") }
+        static var alreadyBuilt: String { String(localized: "Already built") }
+        static var nothingToAdd: String { String(localized: "Nothing to add") }
+        static func skippedCount(_ count: Int) -> String {
+            String(format: String(localized: "%lld skipped"), count)
+        }
+        static var copyEmptyHelp: String { String(localized: "Nothing to copy") }
+        static var copyHelp: String { String(localized: "Copy the script to the clipboard") }
+        static var printEmptyHelp: String { String(localized: "Nothing to print") }
+        static var printHelp: String { String(localized: "Print the script") }
+        static func suggestionsHint(_ trigger: String, _ accept: String) -> String {
+            String(format: String(localized: "Press %@ or %@ for suggestions on demand."), trigger, accept)
+        }
         static func statementCount(_ count: Int) -> String {
             String(format: String(localized: "%lld statements"), count)
         }

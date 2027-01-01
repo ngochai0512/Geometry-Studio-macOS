@@ -24,9 +24,11 @@ enum GridMetrics {
     /// guard against a caller passing a rectangle inconsistent with its scale.
     static let maximumAxisLines = 20_000
 
-    /// The zoom range the canvas permits, in points per world unit. Tested
-    /// through `spacing` far beyond this range.
-    static let minimumScale: Double = 1e-3
+    /// The zoom range the canvas permits, in points per world unit. The lower
+    /// bound is the Double-precision floor where the visible world span and
+    /// grid steps still stay finite, not a user-facing zoom-out limit; the grid
+    /// keeps recomputing as the scale shrinks toward it.
+    static let minimumScale: Double = 1e-300
     static let maximumScale: Double = 1e6
 
     /// Pan is limited so the world origin's screen coordinate stays within this
@@ -171,7 +173,7 @@ enum GridMetrics {
         }
         // Clamp the exponent before pow so extreme inputs cannot overflow.
         let rawExponent = floor(log10(target))
-        let exponent = min(300, max(-300, rawExponent))
+        let exponent = min(305, max(-305, rawExponent))
         let decade = pow(10, exponent)
         var best: (value: Double, subdivisions: Int)?
         for multiplier in [1.0, 2.0, 5.0, 10.0] {

@@ -92,7 +92,19 @@ struct HelpTopic: Identifiable, Hashable, Sendable {
 /// same enums the menus use, so a renamed tool or command cannot leave the help
 /// behind; a test enforces one page per case.
 enum HelpLibrary {
-    static let topics: [HelpTopic] = basics + toolTopics + constructionTopics + scriptTopics + recipeTopics
+    static var topics: [HelpTopic] {
+        basics + toolTopics + constructionTopics + scriptTopics + recipeTopics + referenceTopics
+    }
+
+    /// Current display text for the script suggestion trigger shortcut.
+    private static var scriptTriggerShortcut: String {
+        AppPreferences.scriptKeyBindings()[.triggerSuggestions]?.first?.display ?? "⌃Space"
+    }
+
+    /// Current display text for accepting a suggestion in the list.
+    private static var scriptAcceptShortcut: String {
+        AppPreferences.scriptKeyBindings()[.acceptList]?.first?.display ?? "↩"
+    }
 
     /// Returns the topic with `id`, or nil when a related link is stale.
     static func topic(with id: String) -> HelpTopic? {
@@ -209,8 +221,10 @@ enum HelpLibrary {
         [HelpTopic(id: "script.commands", category: .scripts,
                    title: Strings.Help.scriptTitle,
                    summary: Strings.Help.scriptSummary,
-                   steps: Strings.Help.scriptSteps,
-                   shortcut: "⌃Space",
+                   steps: Strings.Help.scriptSteps.map {
+                       $0.replacingOccurrences(of: "⌃Space", with: scriptTriggerShortcut)
+                   },
+                   shortcut: scriptTriggerShortcut,
                    keywords: ["script", "command", "completion", "snippet",
                               "autocomplete", "kịch bản", "lệnh", "gợi ý"]
                        + ScriptCatalog.commands.map(\.name)
@@ -229,6 +243,76 @@ enum HelpLibrary {
                 aliases: command.aliases
             )
         }
+    }
+
+    // MARK: reference topics
+
+    private static var referenceTopics: [HelpTopic] {
+        [
+            HelpTopic(id: "reference.graphs", category: .basics,
+                      title: "Graphs and functions",
+                      summary: "Plot functions, derivatives, integrals, tangents and value tables.",
+                      steps: ["Type an expression in x in the Plot Function sheet.",
+                              "Select a function plot before adding a derivative, integral, tangent or table.",
+                              "Edit the source expression or range in the Inspector."],
+                      keywords: ["graph", "function", "plot", "derivative", "integral", "tangent", "table", "đồ thị", "hàm"]),
+            HelpTopic(id: "reference.measure", category: .basics,
+                      title: "Measurements and calculations",
+                      summary: "Measure lengths, angles, areas and more, or combine them in a calculation.",
+                      steps: ["Select objects and choose a measurement from the Measure menu.",
+                              "Use Calculate for arithmetic over measurement names.",
+                              "Edit values and ranges in the Inspector."],
+                      keywords: ["measure", "calculate", "area", "angle", "đo", "tính toán"]),
+            HelpTopic(id: "reference.transform", category: .basics,
+                      title: "Transforms and marks",
+                      summary: "Reflect, rotate, dilate and translate selections with persistent marks.",
+                      steps: ["Set marks from Transform or the Inspector Marks menu.",
+                              "Select the objects to copy and run the transform.",
+                              "Marks stay live when their points move."],
+                      keywords: ["transform", "mark", "reflect", "rotate", "dilate", "translate", "biến hình"]),
+            HelpTopic(id: "reference.layers", category: .basics,
+                      title: "Inspector and layers",
+                      summary: "Inspect properties, toggle visibility, lock and reorder objects.",
+                      steps: ["Select an object to edit its style and numeric fields.",
+                              "Use the Layers list eye button or context menu to hide or show objects.",
+                              "Right-click the canvas for the object action menu."],
+                      keywords: ["inspector", "layers", "hide", "show", "lock", "rename", "lớp"]),
+            HelpTopic(id: "reference.palette", category: .basics,
+                      title: "Command palette",
+                      summary: "Search and run commands from the keyboard.",
+                      steps: ["Press ⌘K to open the command palette.",
+                              "Type to filter, use ↑↓ to move and Return to run.",
+                              "Recent commands appear first when the search is empty."],
+                      keywords: ["command", "palette", "search", "lệnh", "bảng lệnh"]),
+            HelpTopic(id: "reference.settings", category: .basics,
+                      title: "Settings and shortcuts",
+                      summary: "Configure canvas defaults, appearance, units, scripting and shortcuts.",
+                      steps: ["Open Settings from the app menu or the Grid menu’s Canvas Settings… item.",
+                              "Choose the Shortcuts tab to remap tools and script actions.",
+                              "Duplicate shortcut assignments are flagged in the list."],
+                      keywords: ["settings", "shortcut", "preferences", "cài đặt", "phím tắt"]),
+            HelpTopic(id: "reference.export", category: .basics,
+                      title: "Export and share",
+                      summary: "Save sketches as PDF, SVG or PNG and share them with other apps.",
+                      steps: ["Choose File > Export for a destination you pick.",
+                              "Use the toolbar Share menu for PDF, SVG or PNG.",
+                              "Print from File > Print with page setup."],
+                      keywords: ["export", "share", "print", "pdf", "svg", "png", "xuất", "chia sẻ"]),
+            HelpTopic(id: "reference.presentation", category: .basics,
+                      title: "Presentation mode",
+                      summary: "Show the sketch full screen without the inspector or toolbar.",
+                      steps: ["Choose View > Enter Presentation.",
+                              "Use ← and → to page between open sketches.",
+                              "Press Escape to leave presentation mode."],
+                      keywords: ["presentation", "full screen", "trình bày"]),
+            HelpTopic(id: "reference.animation", category: .basics,
+                      title: "Animation and tracing",
+                      summary: "Move a point along its path and trace geometry as it moves.",
+                      steps: ["Select a point on a path and choose Animate.",
+                              "Adjust speed and direction in the Inspector.",
+                              "Use Trace to draw a fading path, or erase traces from the menu."],
+                      keywords: ["animate", "trace", "locus", "hoạt hình", "vết"])
+        ]
     }
 
     // MARK: recipes

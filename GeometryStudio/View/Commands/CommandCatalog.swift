@@ -454,7 +454,8 @@ enum SketchCommand: String, CaseIterable, Identifiable {
                        title: title,
                        category: category.title,
                        symbol: symbol,
-                       shortcut: shortcut?.display ?? "") {
+                       shortcut: shortcut?.display ?? "",
+                       isEnabled: isAvailable(in: model)) {
             perform(on: model)
         }
     }

@@ -103,12 +103,13 @@ extension ContentView {
         .toggleStyle(.button)
         .help(toolHelp(tool))
         // Toolbar content caches its selected look; rebuild it when the
-        // active tool changes so the highlight follows the model.
-        .id(model.tool)
+        // active tool or a shortcut changes.
+        .id("\(model.tool.rawValue)-\(shortcutRevision)")
     }
 
     /// Help text naming a tool's current shortcut when it has one.
     private func toolHelp(_ tool: SketchTool) -> String {
+        let _ = shortcutRevision
         let shortcut = AppPreferences.toolShortcutLabel(for: tool)
         return shortcut.isEmpty ? tool.title : "\(tool.title) (\(shortcut))"
     }
@@ -169,9 +170,9 @@ extension ContentView {
     var exportToast: some View {
         if let notice = exportNotice {
             HStack(spacing: 10) {
-                Image(systemName: notice.url == nil
+                Image(systemName: notice.url == nil || notice.hasWarning
                       ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    .foregroundStyle(notice.url == nil ? .orange : .green)
+                    .foregroundStyle(notice.url == nil || notice.hasWarning ? .orange : .green)
                 Text(verbatim: notice.message)
                     .font(.callout)
                     .lineLimit(2)
@@ -265,6 +266,7 @@ extension ContentView {
             Divider()
 
             Button("Canvas Settings…") {
+                NotificationCenter.default.post(name: .openSettingsCanvas, object: nil)
                 openSettings()
             }
         } label: {
@@ -275,13 +277,17 @@ extension ContentView {
         .help("Grid, axes and snapping options")
     }
 
-    /// Shares the sketch as a lazily rendered PDF or PNG.
+    /// Shares the sketch as a lazily rendered PDF, SVG or PNG.
     var shareMenu: some View {
         let name = SketchExporter.suggestedName(for: model)
         return Menu {
             ShareLink(item: SketchPDFShare(document: model.document, name: name),
                       preview: SharePreview("\(name).pdf")) {
                 Label("PDF", systemImage: "doc.richtext")
+            }
+            ShareLink(item: SketchSVGShare(document: model.document, name: name),
+                      preview: SharePreview("\(name).svg")) {
+                Label("SVG", systemImage: "scribble")
             }
             ShareLink(item: SketchPNGShare(document: model.document, name: name),
                       preview: SharePreview("\(name).png")) {
@@ -291,7 +297,7 @@ extension ContentView {
             Label("Share", systemImage: "square.and.arrow.up")
                 .labelStyle(.iconOnly)
         }
-        .help("Share the sketch as PDF or PNG")
+        .help("Share the sketch as PDF, SVG or PNG")
     }
 
     var constructMenu: some View {

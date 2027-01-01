@@ -45,17 +45,27 @@ extension InspectorView {
 
                 Menu {
                     Button("Reflect") { model.reflectSelection() }
+                        .disabled(!model.canReflectSelection)
                     Button("Rotate") { model.rotateSelection() }
+                        .disabled(!model.canRotateSelection)
                     Button("Dilate") { model.dilateSelection() }
+                        .disabled(!model.canDilateSelection)
                     Button("Translate") { model.translateSelection() }
+                        .disabled(!model.canTranslateSelection)
                     Divider()
                     Button("Mark Mirror") { model.markMirror() }
+                        .disabled(!model.canMarkMirror)
                     Button("Mark Center") { model.markCenter() }
+                        .disabled(!model.canMarkCenter)
                     Button("Mark Angle") { model.markAngle() }
+                        .disabled(!model.canMarkAngle)
                     Button("Mark Ratio") { model.markRatio() }
+                        .disabled(!model.canMarkRatio)
                     Button("Mark Vector") { model.markVector() }
+                        .disabled(!model.canMarkVector)
                     Divider()
                     Button("Clear Marks") { model.clearMarks() }
+                        .disabled(model.marks.isEmpty)
                 } label: {
                     Label("Transform Selection", systemImage: "arrow.triangle.2.circlepath")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -71,6 +81,17 @@ extension InspectorView {
                     Text("Angle: \(angleMarkName)")
                     Text("Ratio: \(ratioMarkName)")
                     Text("Vector: \(vectorMarkName)")
+                    Divider()
+                    Button("Mark Mirror") { model.markMirror() }
+                        .disabled(!model.canMarkMirror)
+                    Button("Mark Center") { model.markCenter() }
+                        .disabled(!model.canMarkCenter)
+                    Button("Mark Angle") { model.markAngle() }
+                        .disabled(!model.canMarkAngle)
+                    Button("Mark Ratio") { model.markRatio() }
+                        .disabled(!model.canMarkRatio)
+                    Button("Mark Vector") { model.markVector() }
+                        .disabled(!model.canMarkVector)
                     Divider()
                     Button("Clear Marks") { model.clearMarks() }
                         .disabled(model.marks.isEmpty)
@@ -88,7 +109,8 @@ extension InspectorView {
 
     @ViewBuilder
     var animationSection: some View {
-        if !model.selection.isEmpty {
+        if !model.selection.isEmpty,
+           model.animatablePoint != nil || model.animationPointID != nil {
             Section("Animation") {
                 // Three labelled buttons share one row; equal widths and a small
                 // scale floor keep every word visible at the narrowest width.

@@ -65,6 +65,7 @@ struct PaletteCommand: Identifiable {
     let category: String
     let symbol: String
     var shortcut: String = ""
+    var isEnabled: Bool = true
     var action: () -> Void
 }
 

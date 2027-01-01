@@ -182,9 +182,17 @@ extension InspectorView {
         HStack(spacing: 7) {
             Image(systemName: model.symbol(for: object))
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: model.displayName(for: object))
-                    .foregroundStyle(object.visible ? .primary : .secondary)
-                    .lineLimit(1)
+                if renamingRowID == object.id {
+                    TextField("Name", text: $renameDraft)
+                        .textFieldStyle(.plain)
+                        .lineLimit(1)
+                        .onSubmit { commitRowRename(object.id) }
+                        .onExitCommand { renamingRowID = nil }
+                } else {
+                    Text(verbatim: model.displayName(for: object))
+                        .foregroundStyle(object.visible ? .primary : .secondary)
+                        .lineLimit(1)
+                }
                 if let detail {
                     Text(verbatim: detail)
                         .font(.caption2)
@@ -194,22 +202,54 @@ extension InspectorView {
                 }
             }
             Spacer(minLength: 4)
+            if object.visible {
+                Button {
+                    model.hideObject(object.id)
+                } label: {
+                    Image(systemName: "eye.slash")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+                .disabled(object.isLocked)
+                .accessibilityLabel("Hide")
+                .help("Hide")
+            } else {
+                Image(systemName: "eye.slash")
+                    .foregroundStyle(.tertiary)
+                    .accessibilityLabel("Hidden")
+            }
             if object.isLocked {
                 Image(systemName: "lock.fill")
                     .foregroundStyle(.tertiary)
                     .accessibilityLabel("Locked")
             }
-            if !object.visible {
-                Image(systemName: "eye.slash")
-                    .foregroundStyle(.tertiary)
-                    .accessibilityLabel("Hidden")
-            }
         }
         .contextMenu {
+            if object.visible {
+                Button("Hide") {
+                    model.hideObject(object.id)
+                }
+                .disabled(object.isLocked)
+            }
+            Button("Rename…") {
+                renamingRowID = object.id
+                renameDraft = model.displayName(for: object)
+            }
             Button(object.isLocked ? "Unlock" : "Lock") {
                 selectForRow(object.id)
                 model.toggleLockSelection()
             }
+            Button(model.selectionIsSingleGroup ? "Ungroup" : "Group") {
+                selectForRow(object.id)
+                if model.selectionIsSingleGroup {
+                    model.ungroupSelection()
+                } else {
+                    model.groupSelection()
+                }
+            }
+            .disabled(!model.canGroupSelection && !model.canUngroupSelection)
+            Divider()
             Button("Bring to Front") {
                 selectForRow(object.id)
                 model.bringSelectionToFront()
@@ -228,6 +268,16 @@ extension InspectorView {
                 model.deleteSelection()
             }
         }
+    }
+
+    /// Writes an inline row rename and closes the field.
+    private func commitRowRename(_ id: UUID) {
+        let text = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        renamingRowID = nil
+        guard !text.isEmpty else {
+            return
+        }
+        model.setLabelText(id, text)
     }
 
     /// Selects the row's object when a context action targets it, leaving an

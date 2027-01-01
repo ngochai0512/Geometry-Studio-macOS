@@ -1,12 +1,14 @@
 // The Help window: a searchable guide to tools, constructions and recipes.
 
 import SwiftUI
+import Combine
 
 /// The app-wide guide opened from the Help menu. It stays open beside the
 /// document, so a recipe can be followed while drawing.
 struct HelpView: View {
     @State private var selection: String? = HelpLibrary.topics.first?.id
     @State private var query = ""
+    @State private var shortcutRevision = 0
 
     private var matchingTopics: [HelpTopic] {
         HelpLibrary.topics.filter { $0.matches(query) }
@@ -26,12 +28,19 @@ struct HelpView: View {
     }
 
     var body: some View {
+        let _ = shortcutRevision
         NavigationSplitView {
             sidebar
         } detail: {
             detail
         }
         .frame(minWidth: 880, minHeight: 580)
+        .onReceive(NotificationCenter.default.publisher(for: .toolKeyBindingsChanged)) { _ in
+            shortcutRevision += 1
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .scriptKeyBindingsChanged)) { _ in
+            shortcutRevision += 1
+        }
         .onChange(of: query) { _, _ in
             // Keep the detail in step with the filtered list.
             if let selection, matchingTopics.contains(where: { $0.id == selection }) {

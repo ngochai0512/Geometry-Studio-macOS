@@ -33,6 +33,10 @@ struct CustomToolsSheet: View {
                     Label("Save a Tool", systemImage: "hammer")
                 } footer: {
                     Text("Select the construction you want to reuse; its free points become the tool's inputs. Apply it by selecting one point per input.")
+                    if !model.canCreateCustomTool, !trimmedName.isEmpty {
+                        Text("Select a construction with at least one free point and one step")
+                            .foregroundStyle(.orange)
+                    }
                 }
 
                 Section("Tools") {
@@ -89,6 +93,9 @@ struct CustomToolsSheet: View {
                 }
             }
             .disabled(!model.canApplyCustomTool(tool))
+            .help(model.canApplyCustomTool(tool)
+                  ? "Apply this tool to the selected points"
+                  : "Select one point for each tool input")
             Button(role: .destructive) {
                 model.deleteCustomTool(tool.id)
             } label: {

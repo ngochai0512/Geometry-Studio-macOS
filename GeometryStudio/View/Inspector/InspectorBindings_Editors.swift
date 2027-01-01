@@ -287,6 +287,119 @@ extension InspectorView {
         )
     }
 
+
+    /// Binds the source expression of a function plot, calculation or graph
+    /// feature. Invalid text is rejected instead of breaking the object.
+    func sourceExpressionBinding(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: {
+                guard let object = model.objectByID(id) else {
+                    return ""
+                }
+                switch object.kind {
+                case .functionPlot(let expression), .calculation(let expression):
+                    return expression
+                case .graph(.derivative(let source)),
+                     .graph(.integral(let source, _, _)),
+                     .graph(.tangent(let source, _)),
+                     .graph(.table(let source, _, _, _)):
+                    return source
+                default:
+                    return ""
+                }
+            },
+            set: { value in
+                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard let i = model.index(of: id),
+                      Expression(trimmed) != nil else {
+                    return
+                }
+                switch model.objects[i].kind {
+                case .functionPlot:
+                    model.checkpoint(String(localized: "Edit Expression"), coalescing: "expression-\(id)")
+                    model.objects[i].kind = .functionPlot(trimmed)
+                case .calculation:
+                    model.checkpoint(String(localized: "Edit Expression"), coalescing: "expression-\(id)")
+                    model.objects[i].kind = .calculation(trimmed)
+                case .graph(.derivative):
+                    model.checkpoint(String(localized: "Edit Expression"), coalescing: "expression-\(id)")
+                    model.objects[i].kind = .graph(.derivative(trimmed))
+                case .graph(.integral(_, let from, let to)):
+                    model.checkpoint(String(localized: "Edit Expression"), coalescing: "expression-\(id)")
+                    model.objects[i].kind = .graph(.integral(trimmed, from: from, to: to))
+                case .graph(.tangent(_, let x)):
+                    model.checkpoint(String(localized: "Edit Expression"), coalescing: "expression-\(id)")
+                    model.objects[i].kind = .graph(.tangent(trimmed, x: x))
+                case .graph(.table(_, let from, let to, let step)):
+                    model.checkpoint(String(localized: "Edit Expression"), coalescing: "expression-\(id)")
+                    model.objects[i].kind = .graph(.table(trimmed, from: from, to: to, step: step))
+                default:
+                    break
+                }
+            }
+        )
+    }
+
+    /// Binds a transformed image's numeric parameter for its transform kind.
+    func transformParameterBinding(_ id: UUID, field: String) -> Binding<Double> {
+        Binding(
+            get: {
+                guard let object = model.objectByID(id),
+                      case .transformed(_, let spec) = object.kind else {
+                    return 0
+                }
+                switch field {
+                case "angle": return spec.angle
+                case "factor": return spec.factor
+                case "dx": return spec.dx
+                default: return spec.dy
+                }
+            },
+            set: { value in
+                guard let i = model.index(of: id),
+                      case .transformed(let source, var spec) = model.objects[i].kind,
+                      value.isFinite else {
+                    return
+                }
+                switch field {
+                case "angle": spec.angle = value
+                case "factor": spec.factor = value
+                case "dx": spec.dx = value
+                default: spec.dy = value
+                }
+                model.checkpoint(String(localized: "Change Transform"), coalescing: "transform-\(id)")
+                model.objects[i].kind = .transformed(source: source, spec: spec)
+            }
+        )
+    }
+
+    /// Binds a locus driver point's path parameter so the driven target can be
+    /// adjusted without dragging the point along the path.
+    func locusParameterBinding(_ id: UUID) -> Binding<Double> {
+        Binding(
+            get: {
+                guard let object = model.objectByID(id),
+                      case .locus(let driver, _) = object.kind,
+                      let d = model.objectByID(driver),
+                      case .pointOnPath(_, let param) = d.kind else {
+                    return 0
+                }
+                return param
+            },
+            set: { value in
+                guard let object = model.objectByID(id),
+                      case .locus(let driver, _) = object.kind,
+                      let di = model.index(of: driver),
+                      case .pointOnPath(let path, _) = model.objects[di].kind,
+                      value.isFinite else {
+                    return
+                }
+                model.checkpoint(String(localized: "Change Locus Driver"), coalescing: "locus-\(id)")
+                model.objects[di].kind = .pointOnPath(path: path, param: min(max(value, 0), 1))
+                _ = object
+            }
+        )
+    }
     /// Binds a caption object's text; other kinds ignore the write.
     func captionBinding(_ id: UUID) -> Binding<String> {
         Binding(

@@ -23,6 +23,7 @@ struct ContentView: View {
     @State var showCustomTools = false
     /// The standalone Script View window, created the first time it opens.
     @State var scriptWindow: ScriptWindowController?
+    @State var shortcutRevision = 0
     @AppStorage(AppPreferences.Keys.scriptingEnabled) var scriptingEnabled = true
     @State var recentPalette: [String] = []
     @State var exportNotice: ExportNotice?
@@ -36,6 +37,7 @@ struct ContentView: View {
     struct ExportNotice: Equatable {
         var message: String
         var url: URL?
+        var hasWarning: Bool = false
     }
 
     /// Creates the document window's content for a sketch model.
@@ -156,6 +158,12 @@ struct ContentView: View {
             .onAppear {
                 ActiveSketch.model = model
             }
+            .onReceive(NotificationCenter.default.publisher(for: .toolKeyBindingsChanged)) { _ in
+                shortcutRevision += 1
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .scriptKeyBindingsChanged)) { _ in
+                shortcutRevision += 1
+            }
             // Remove the monitors and release the menu focus on the way out.
             .onDisappear {
                 removeEventMonitors()
@@ -202,12 +210,13 @@ struct ContentView: View {
                 }
                 // A file URL wins over a plain message; both fill the toast.
                 if let url = note.userInfo?["url"] as? URL {
-                    // Append a skipped-object note when the export carried one.
-                    var message = "Exported \(url.lastPathComponent)"
-                    if let warning = note.userInfo?["warning"] as? String {
-                        message += ". \(warning)"
+                    var message = Strings.Status.exported(url.lastPathComponent)
+                    let warning = note.userInfo?["warning"] as? String
+                    if let warning, !warning.isEmpty {
+                        message += "\n\(warning)"
                     }
-                    exportNotice = ExportNotice(message: message, url: url)
+                    exportNotice = ExportNotice(message: message, url: url,
+                                                hasWarning: warning?.isEmpty == false)
                 } else if let message = note.userInfo?["message"] as? String {
                     exportNotice = ExportNotice(message: message, url: nil)
                 }

@@ -91,6 +91,7 @@ This project is an independent implementation, not a port. The code and its test
 
 ## 1. Verify, Don't Assume
 
+- When finding or fixing a bug, inspect carefully — do not guess. Read the actual code path and reproduce or otherwise verify the failure before changing it.
 - Read the code before changing it. Never edit from memory of an earlier turn.
 - Use the two build paths directly, with no wrapper scripts:
 

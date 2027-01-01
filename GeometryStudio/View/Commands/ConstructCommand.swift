@@ -258,7 +258,8 @@ enum ConstructCommand: String, CaseIterable, Identifiable {
                        title: title,
                        category: CommandCategory.construct.title,
                        symbol: symbol,
-                       shortcut: shortcut?.display ?? "") {
+                       shortcut: shortcut?.display ?? "",
+                       isEnabled: isAvailable(in: model)) {
             perform(on: model)
         }
     }

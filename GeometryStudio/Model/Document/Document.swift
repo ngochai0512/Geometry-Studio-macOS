@@ -147,7 +147,8 @@ struct CanvasSettings: Codable, Hashable {
             center = Vec2(0, 0)
         }
         // Keep a saved pan inside the same Double-safe window the live model uses.
-        let maximumOffset = GridMetrics.maximumPanPoints / max(scale, GridMetrics.minimumScale)
+        let rawOffset = GridMetrics.maximumPanPoints / max(scale, GridMetrics.minimumScale)
+        let maximumOffset = rawOffset.isFinite ? rawOffset : Double.greatestFiniteMagnitude / 4
         center = Vec2(min(max(center.x, -maximumOffset), maximumOffset),
                       min(max(center.y, -maximumOffset), maximumOffset))
     }

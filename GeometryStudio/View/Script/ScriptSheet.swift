@@ -148,9 +148,11 @@ struct ScriptSheet: View {
 
     /// First-use guidance shown over an empty editor.
     private var firstUseHint: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let trigger = keyBindings[.triggerSuggestions]?.first?.display ?? "⌃Space"
+        let accept = keyBindings[.acceptList]?.first?.display ?? "↩"
+        return VStack(alignment: .leading, spacing: 4) {
             Text("Type “se” to complete Segment · ↑↓ browse · Tab accept")
-            Text("Press ⌃Space or ⌥Esc for suggestions on demand.")
+            Text(verbatim: Strings.Script.suggestionsHint(trigger, accept))
         }
         .font(.callout)
         .foregroundStyle(.secondary)
@@ -209,9 +211,27 @@ struct ScriptSheet: View {
     /// Replaces the editor with a generated script and reports it.
     private func applyGenerate(_ generated: String) {
         text = generated
-        report = "Script generated from the sketch"
+        report = Strings.Script.scriptGenerated
         reportIsError = false
         reportLine = nil
+    }
+
+    private var copyHelp: String {
+        if text.isEmpty {
+            return Strings.Script.copyEmptyHelp
+        }
+        return ScriptSnippet.hasPlaceholder(text)
+            ? String(localized: "Fill the highlighted arguments first")
+            : Strings.Script.copyHelp
+    }
+
+    private var printHelp: String {
+        if text.isEmpty {
+            return Strings.Script.printEmptyHelp
+        }
+        return ScriptSnippet.hasPlaceholder(text)
+            ? String(localized: "Fill the highlighted arguments first")
+            : Strings.Script.printHelp
     }
 
     /// The footer: file and print actions with Run and Done on the first row,
@@ -233,14 +253,14 @@ struct ScriptSheet: View {
                     Label("Copy", systemImage: "doc.on.doc")
                 }
                 .disabled(text.isEmpty || ScriptSnippet.hasPlaceholder(text))
-                .help(Text(verbatim: String(localized: "Fill the highlighted arguments first")))
+                .help(Text(verbatim: copyHelp))
                 Button {
                     printScript()
                 } label: {
                     Label("Print", systemImage: "printer")
                 }
                 .disabled(text.isEmpty || ScriptSnippet.hasPlaceholder(text))
-                .help(Text(verbatim: String(localized: "Fill the highlighted arguments first")))
+                .help(Text(verbatim: printHelp))
 
                 Spacer(minLength: 8)
 
@@ -388,12 +408,14 @@ struct ScriptSheet: View {
         reportLine = nil
         if result.created.isEmpty {
             report = result.skipped > 0
-                ? "Already built · \(result.skipped) skipped"
-                : "Nothing to add"
+                ? "\(Strings.Script.alreadyBuilt) · \(Strings.Script.skippedCount(result.skipped))"
+                : Strings.Script.nothingToAdd
             return
         }
-        let added = "Added \(result.created.count) object\(result.created.count == 1 ? "" : "s")"
-        report = result.skipped > 0 ? "\(added) · \(result.skipped) skipped" : added
+        let added = Strings.Status.scriptAdded(result.created.count)
+        report = result.skipped > 0
+            ? "\(added) · \(Strings.Script.skippedCount(result.skipped))"
+            : added
     }
 
     /// Copies the script to the clipboard.
@@ -401,7 +423,7 @@ struct ScriptSheet: View {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
-        report = "Copied the script"
+        report = Strings.Script.scriptCopied
         reportIsError = false
         reportLine = nil
     }
@@ -412,7 +434,7 @@ struct ScriptSheet: View {
         let printed = MainActor.assumeIsolated {
             SketchPrinter.printScript(text)
         }
-        report = printed ? "Printed the script" : "Printing cancelled"
+        report = printed ? Strings.Script.scriptPrinted : Strings.Status.printingCancelled
         reportIsError = false
         reportLine = nil
     }

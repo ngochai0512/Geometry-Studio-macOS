@@ -105,6 +105,7 @@ struct SketchCanvas: View {
                     if entered {
                         model.isPointerOverCanvas = true
                     }
+                    model.lastPointerScreen = point
                     let world = model.worldPoint(point, size: geo.size)
                     if model.hoverWorld != world {
                         model.hoverWorld = world
@@ -144,6 +145,7 @@ struct SketchCanvas: View {
                     }
                 case .ended:
                     lastSnapWorld = nil
+                    model.lastPointerScreen = nil
                     if model.isPointerOverCanvas {
                         model.isPointerOverCanvas = false
                     }

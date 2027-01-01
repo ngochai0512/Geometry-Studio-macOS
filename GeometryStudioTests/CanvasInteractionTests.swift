@@ -180,6 +180,29 @@ struct CanvasInteractionTests {
         #expect(model.zoomRevision == zoomBefore + 1)
     }
 
+    /// Verifies zooming out keeps lowering the live scale well past the old
+    /// 1e-3 floor and that the grid still computes a finite visible plan.
+    @Test("zooming out recomputes the grid without a practical lower floor")
+    func zoomOutHasNoPracticalFloor() {
+        let model = SketchModel()
+        model.setZoom(1e-12)
+        #expect(abs(model.viewport.scale - 1e-12) < 1e-24)
+        let rect = model.visibleRect(size: model.canvasSize)
+        #expect(rect.minX.isFinite && rect.maxX.isFinite)
+        #expect(rect.maxX > 1e14)
+        let plan = GridMetrics.plan(rect: rect,
+                                    scaleX: model.scaleX, scaleY: model.scaleY)
+        #expect(plan.x.majorCount > 0)
+        #expect(plan.y.majorCount > 0)
+        #expect(plan.x.minorCount <= 40)
+
+        model.setZoom(1e-200)
+        #expect(model.viewport.scale == 1e-200)
+        let far = model.visibleRect(size: model.canvasSize)
+        #expect(far.minX.isFinite && far.maxX.isFinite)
+        #expect(far.maxX > 1e200)
+    }
+
     /// Renders the actual canvas after drawing an angle and checks that both
     /// legs are visible at their midpoints. This exercises the tool, the
     /// evaluator and the SwiftUI drawing path together.

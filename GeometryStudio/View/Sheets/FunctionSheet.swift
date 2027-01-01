@@ -21,6 +21,11 @@ struct FunctionSheet: View {
                     Label("Plot a Function", systemImage: "function")
                 } footer: {
                     Text("Type an expression in x. Examples: sin(x), sin x, 2x + 1, x^2 - 2, 3cos(2x) + 1. Plots use radians.")
+                    if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                       Expression(text) == nil {
+                        Text("Enter a valid expression")
+                            .foregroundStyle(.orange)
+                    }
                 }
             }
             .formStyle(.grouped)

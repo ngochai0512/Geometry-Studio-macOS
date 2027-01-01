@@ -38,6 +38,9 @@ struct CircleRadiusSheet: View {
                     if centerName == nil {
                         Text("Select a center point first.")
                             .foregroundStyle(.orange)
+                    } else if !(radius.isFinite && radius > 0) {
+                        Text("Enter a radius greater than zero")
+                            .foregroundStyle(.orange)
                     } else {
                         Text("Draw a circle with a fixed radius around the selected point.")
                     }

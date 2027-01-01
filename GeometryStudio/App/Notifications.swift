@@ -19,6 +19,7 @@ extension Notification.Name {
     static let scriptKeyBindingsChanged = Notification.Name("scriptKeyBindingsChanged")
     static let toolKeyBindingsChanged = Notification.Name("toolKeyBindingsChanged")
     /// Posted when the key document window changes, so Settings can follow it.
+    static let openSettingsCanvas = Notification.Name("openSettingsCanvas")
     static let activeSketchChanged = Notification.Name("activeSketchChanged")
     /// Posted when the app could not open a fresh copy of itself after a
     /// language change, so Settings can tell the user to relaunch by hand.

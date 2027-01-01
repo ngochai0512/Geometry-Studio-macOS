@@ -10,7 +10,7 @@ struct GridMetricsTests {
     /// lands in the 250–500 point window at ordinary and extreme zooms.
     @Test("1-2-5 spacing stays near the target at every zoom")
     func spacingAtExtremeZooms() {
-        for scale in [1e-9, 1e-3, 1.0, 28.35, 1e3, 1e9] {
+        for scale in [1e-300, 1e-12, 1e-9, 1e-3, 1.0, 28.35, 1e3, 1e9] {
             let spacing = GridMetrics.spacing(pointsPerWorldUnit: scale)
             let majorPixels = spacing.major * scale
             #expect(majorPixels >= GridMetrics.targetSpacing / 1.6)
@@ -120,6 +120,13 @@ struct GridMetricsTests {
         #expect(farOut.x.majorCount <= 12)
         #expect(farOut.y.majorCount <= 12)
         #expect(farOut.x.minorCount <= 40)
+
+        let extremeOut = GridMetrics.plan(rect: WorldRect(minX: -5e302, minY: -5e302,
+                                                          maxX: 5e302, maxY: 5e302),
+                                          scaleX: 1e-300, scaleY: 1e-300)
+        #expect(extremeOut.x.majorCount <= 12)
+        #expect(extremeOut.y.majorCount <= 12)
+        #expect(extremeOut.x.minorCount <= 40)
 
         let farIn = GridMetrics.plan(rect: WorldRect(minX: -5e-7, minY: -5e-7,
                                                      maxX: 5e-7, maxY: 5e-7),

@@ -11,6 +11,8 @@ struct InspectorView: View {
     @State var browserQuery = ""
     @State var browserFilter: ObjectBrowserFilter = .all
     @State private var collapsedGroups: Set<String> = []
+    @State var renamingRowID: UUID?
+    @State var renameDraft = ""
 
     /// Creates the inspector for one sketch model, bound so its controls write
     /// to the same object the canvas reads.
@@ -51,7 +53,7 @@ struct InspectorView: View {
         VStack(alignment: .leading, spacing: 1) {
             Text("Inspector")
                 .font(.title3.weight(.semibold))
-            Text("\(model.objects.filter(\.visible).count) objects")
+            Text("\(model.objects.count) objects")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

@@ -11,7 +11,7 @@ Built with **Swift and SwiftUI** for Apple silicon. Free and open source under t
 - **Construct** — points, segments, rays, lines, circles, arcs, polygons, midpoints, intersections, perpendiculars, parallels, angle bisectors, tangents, vectors, parameters, loci, and reusable custom tools.
 - **Measure** — lengths, angles, area, radius, ratio, coordinates, slope, equations, and a calculator; measurement tables update as a point moves. Units: cm, inches, pixels; degrees or radians; 0–5 decimal places.
 - **Transform** — reflect, rotate, dilate, and translate with live marks and linked images.
-- **Graph** — orthogonal, dense, triangular, polar, and isometric grids with adaptive 1-2-5 spacing, independent x/y scales, axis ticks and arrows, function plots, derivatives, integrals, tangents, value tables, and root/intersection solving.
+- **Graph** — orthogonal, dense, triangular, polar, and isometric grids with adaptive 1-2-5 spacing that keep recomputing as you zoom out without a practical limit, independent x/y scales, axis ticks and arrows, function plots, derivatives, integrals, tangents, value tables, and root/intersection solving.
 - **Animate and trace** — animate points along paths at 0.25×–4× speed, trace moving objects with fading tails, and build adaptive loci.
 - **Documents and sharing** — `.gso` archives, autosave, tabs, multiple windows, recovery checkpoints, printing, PDF/SVG/2× PNG export, and GeoGebra `.ggb` open/export.
 - **Script View** — edit the whole sketch as commands with live diagnostics, completion, snippets, and saved drafts.
@@ -24,7 +24,7 @@ Built with **Swift and SwiftUI** for Apple silicon. Free and open source under t
 
 ## Getting started
 
-1. Open Geometry Studio and start blank or from the built-in triangle sample.
+1. Open Geometry Studio and start blank.
 2. Pick a tool — `V` select, `P` point, `S` segment, `C` circle, `G` polygon, and so on — then draw and drag.
 3. Construct, measure, transform, and style objects from the menus, `⌘K` command palette, or Inspector.
 

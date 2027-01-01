@@ -75,7 +75,7 @@ struct SketchStatusBar: View {
                 }
             }
 
-            Text("\(model.objects.filter(\.visible).count) objects")
+            Text("\(model.objects.count) objects")
                 .font(.system(.caption, design: .rounded, weight: .medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -97,7 +97,7 @@ struct SketchStatusBar: View {
         .background(.bar)
         .overlay(alignment: .top) { Divider().opacity(0.5) }
         .animation(.easeInOut(duration: 0.25), value: fadingStatus)
-        .task(id: model.statusMessage) {
+        .task(id: "\(model.statusMessage)#\(model.statusRevision)") {
             let message = model.statusMessage
             fadingStatus = message
             guard !message.isEmpty else {

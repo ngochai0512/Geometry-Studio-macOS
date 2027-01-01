@@ -184,6 +184,59 @@ extension SketchModel {
 
     // MARK: transform commands
 
+    /// Whether the current selection and marks can run each transform.
+    var canReflectSelection: Bool {
+        let mirror = marks.mirror ?? selectedStraights().last
+        guard let mirror, objectByID(mirror) != nil else {
+            return false
+        }
+        return selection.contains { $0 != mirror }
+    }
+
+    /// True when a center and valid angle mark exist with movable sources.
+    var canRotateSelection: Bool {
+        guard let center = marks.center, objectByID(center) != nil,
+              markedAngleRadians() != nil else {
+            return false
+        }
+        var excluded: Set<UUID> = [center]
+        if let angle = marks.angle {
+            excluded.formUnion([angle.a, angle.vertex, angle.c])
+        }
+        return selection.contains { !excluded.contains($0) }
+    }
+
+    /// True when a center and valid ratio mark exist with movable sources.
+    var canDilateSelection: Bool {
+        guard let center = marks.center, objectByID(center) != nil,
+              markedRatio() != nil else {
+            return false
+        }
+        var excluded: Set<UUID> = [center]
+        if let ratio = marks.ratio {
+            excluded.formUnion([ratio.first, ratio.second])
+        }
+        return selection.contains { !excluded.contains($0) }
+    }
+
+    /// True when a valid vector mark exists with movable sources.
+    var canTranslateSelection: Bool {
+        guard let vector = marks.vector,
+              objectByID(vector.from) != nil,
+              objectByID(vector.to) != nil else {
+            return false
+        }
+        return selection.contains { $0 != vector.from && $0 != vector.to }
+    }
+
+    /// Availability of each mark-setting command for menu and inspector
+    /// disabling, so an unavailable action cannot report a transient status only.
+    var canMarkMirror: Bool { !selectedStraights().isEmpty }
+    var canMarkCenter: Bool { !selectedPoints().isEmpty }
+    var canMarkAngle: Bool { selectedPoints().count >= 3 }
+    var canMarkRatio: Bool { selectedPaths().count >= 2 }
+    var canMarkVector: Bool { selectedPoints().count >= 2 }
+
     /// Reflects the selected objects across the marked or a selected straight object.
     /// Prefers the mirror mark, falls back to the last selected straight, and never copies
     /// the mirror itself.

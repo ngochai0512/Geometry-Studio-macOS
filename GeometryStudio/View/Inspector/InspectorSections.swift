@@ -89,8 +89,21 @@ extension InspectorView {
                 if case .coordinateSystem(_, _, _, let unit) = object.kind {
                     coordinateControls(id, unit: unit)
                 }
+                if case .functionPlot = object.kind {
+                    expressionRow(id)
+                }
+                if case .calculation = object.kind {
+                    expressionRow(id)
+                }
                 if case .graph(let feature) = object.kind {
+                    expressionRow(id)
                     graphControls(id, feature: feature)
+                }
+                if case .transformed(_, let spec) = object.kind {
+                    transformControls(id, spec: spec)
+                }
+                if case .locus = object.kind {
+                    locusControls(id)
                 }
             } else if model.selection.count > 1 {
                 Text(verbatim: model.selectionIsSingleGroup
@@ -245,6 +258,43 @@ extension InspectorView {
             graphField("To", field: "To", value: graphToBinding(id))
             graphField("Step", field: "Step", value: graphStepBinding(id))
         }
+    }
+
+    /// Editable source expression for function plots, calculations and graph
+    /// features; invalid text is rejected by the binding.
+    private func expressionRow(_ id: UUID) -> some View {
+        LabeledContent("Source Expression") {
+            TextField("Source Expression", text: sourceExpressionBinding(id))
+                .textFieldStyle(.roundedBorder)
+                .font(.system(.caption, design: .monospaced))
+                .frame(minWidth: 120)
+        }
+    }
+
+    /// Editable transform parameters for a transformed image.
+    @ViewBuilder
+    private func transformControls(_ id: UUID, spec: TransformSpec) -> some View {
+        switch spec.kind {
+        case .reflect:
+            EmptyView()
+        case .rotate:
+            graphField("Angle", field: "Angle",
+                       value: transformParameterBinding(id, field: "angle"))
+        case .dilate:
+            graphField("Factor", field: "Factor",
+                       value: transformParameterBinding(id, field: "factor"))
+        case .translate:
+            graphField("dx", field: "dx",
+                       value: transformParameterBinding(id, field: "dx"))
+            graphField("dy", field: "dy",
+                       value: transformParameterBinding(id, field: "dy"))
+        }
+    }
+
+    /// Shows and edits the locus driver's path parameter.
+    private func locusControls(_ id: UUID) -> some View {
+        graphField("Driver parameter", field: "Parameter",
+                   value: locusParameterBinding(id))
     }
 
     /// One labelled numeric field for a graph feature's range or step.

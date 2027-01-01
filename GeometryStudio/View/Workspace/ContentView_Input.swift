@@ -165,7 +165,8 @@ extension ContentView {
                     PaletteCommand(id: "measure.\(kind.rawValue)",
                                    title: kind.title,
                                    category: category.title,
-                                   symbol: kind.symbol) {
+                                   symbol: kind.symbol,
+                                   isEnabled: model.canMeasure(kind)) {
                         model.measure(kind)
                     }
                 })

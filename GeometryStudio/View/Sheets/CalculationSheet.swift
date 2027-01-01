@@ -24,6 +24,10 @@ struct CalculationSheet: View {
                     Label("Calculate", systemImage: "function")
                 } footer: {
                     Text("Use measurement names (spaces become underscores), numbers, + − × ÷, ^ and functions such as sqrt, sin and cos.")
+                    if !trimmedText.isEmpty, Expression(trimmedText) == nil {
+                        Text("Enter a valid expression")
+                            .foregroundStyle(.orange)
+                    }
                 }
 
                 if !names.isEmpty {
@@ -39,7 +43,7 @@ struct CalculationSheet: View {
             }
             .formStyle(.grouped)
 
-            SheetFooter("Add", isEnabled: !trimmedText.isEmpty) { onAdd(text) }
+            SheetFooter("Add", isEnabled: !trimmedText.isEmpty && Expression(trimmedText) != nil) { onAdd(text) }
         }
         .frame(minWidth: 420, minHeight: 240)
     }

@@ -293,6 +293,17 @@ extension SketchModel {
         statusMessage = Strings.Status.objectsHidden
     }
 
+    /// Hides one object directly for a Layers row action without changing the
+    /// current selection.
+    func hideObject(_ id: UUID) {
+        guard let i = index(of: id), !objects[i].isLocked, objects[i].visible else {
+            return
+        }
+        checkpoint(Strings.Undo.hide(1))
+        objects[i].visible = false
+        statusMessage = Strings.Status.objectsHidden
+    }
+
     /// Makes every hidden object visible again, in one undo step.
     func showAll() {
         checkpoint(String(localized: "Show All Objects"))

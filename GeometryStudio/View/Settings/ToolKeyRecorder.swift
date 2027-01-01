@@ -48,6 +48,13 @@ final class ToolKeyRecorder: ObservableObject {
         }
     }
 
+    /// Restores one tool's built-in shortcut without touching the others.
+    func reset(_ tool: SketchTool) {
+        var updated = bindings
+        updated[tool] = tool.defaultKeyChord
+        commit(updated)
+    }
+
     /// Restores the built-in tool shortcut table.
     func reset() {
         commit(Dictionary(uniqueKeysWithValues: SketchTool.allCases.map {
